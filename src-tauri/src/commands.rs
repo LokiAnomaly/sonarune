@@ -81,12 +81,19 @@ impl SessionNotice {
     }
 
     fn ended(&self, ended: SessionEnded) {
-        *self.last.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(ended.clone());
+        *self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(ended.clone());
         let _ = self.app.emit("session:ended", ended);
     }
 
     fn repeat(&self) {
-        let last = self.last.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+        let last = self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         if let Some(ended) = last {
             let _ = self.app.emit("session:ended", ended);
         }
@@ -94,7 +101,10 @@ impl SessionNotice {
 
     /// A sign-in starts or a session works again: nothing left to repeat.
     fn clear(&self) {
-        *self.last.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        *self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 }
 
@@ -1375,7 +1385,9 @@ pub async fn quick_connect_start(
     let server_url = server_address(&server_url)?;
     let device_id = state.store.device_id()?;
     let client = new_client(&state.store, &server_url, &device_id)?;
-    *QUICK_CONNECT_TRUST.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    *QUICK_CONNECT_TRUST
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     let result = match client.quick_connect_initiate().await {
         Err(AppError::Network(err)) => {
             // Quick Connect has no confirmation UI, so it can only reach a
@@ -1389,11 +1401,14 @@ pub async fn quick_connect_start(
             )? {
                 Some((trusting, fingerprint)) => {
                     let result = trusting.quick_connect_initiate().await?;
-                    *QUICK_CONNECT_TRUST.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(QuickConnectTrust {
-                        server_url,
-                        secret: result.secret.clone(),
-                        fingerprint,
-                    });
+                    *QUICK_CONNECT_TRUST
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                        Some(QuickConnectTrust {
+                            server_url,
+                            secret: result.secret.clone(),
+                            fingerprint,
+                        });
                     result
                 }
                 None => return Err(AppError::Network(err)),
@@ -1443,7 +1458,9 @@ pub async fn quick_connect_poll(
         // Only now, with the sign-in through on this certificate, does it
         // become trusted.
         client = trust_after_login(&state.store, &server_url, &device_id, client, candidate)?;
-        *QUICK_CONNECT_TRUST.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        *QUICK_CONNECT_TRUST
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
     let server_id = identify(&state.store, &client, Identify::SignIn).await;
@@ -1555,8 +1572,10 @@ fn delete_all(keys: &[&str], mut delete: impl FnMut(&str) -> AppResult<()>) {
 
 /// Every pinned certificate across all servers, for the settings list.
 #[tauri::command]
-pub async fn list_trusted_certificates(state: State<'_, AppState>) -> Vec<crate::store::TrustedCert> {
-    state.store.trusted_certs()
+pub async fn list_trusted_certificates(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<crate::store::TrustedCert>> {
+    Ok(state.store.trusted_certs())
 }
 
 /// Forget one pinned certificate. The next connection to that server has to
@@ -2149,15 +2168,15 @@ fn write_unique(
 pub async fn queue_downloads(
     downloads: State<'_, crate::download::DownloadManager>,
     requests: Vec<crate::download::DownloadRequest>,
-) -> Vec<crate::download::DownloadTask> {
-    downloads.enqueue(requests)
+) -> AppResult<Vec<crate::download::DownloadTask>> {
+    Ok(downloads.enqueue(requests))
 }
 
 #[tauri::command]
 pub async fn get_downloads(
     downloads: State<'_, crate::download::DownloadManager>,
-) -> crate::download::DownloadSnapshot {
-    downloads.snapshot()
+) -> AppResult<crate::download::DownloadSnapshot> {
+    Ok(downloads.snapshot())
 }
 
 #[tauri::command]
@@ -2179,20 +2198,28 @@ pub async fn retry_download(
 /// Retry every failed and cancelled download; how many went back into the
 /// queue.
 #[tauri::command]
-pub async fn retry_failed_downloads(downloads: State<'_, crate::download::DownloadManager>) -> usize {
-    downloads.retry_failed()
+pub async fn retry_failed_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<usize> {
+    Ok(downloads.retry_failed())
 }
 
 /// Cancel every queued and running download at once: the panel lists only
 /// the next few waiting, the rest could not be reached otherwise.
 #[tauri::command]
-pub async fn cancel_all_downloads(downloads: State<'_, crate::download::DownloadManager>) {
+pub async fn cancel_all_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<()> {
     downloads.cancel_all();
+    Ok(())
 }
 
 #[tauri::command]
-pub async fn clear_finished_downloads(downloads: State<'_, crate::download::DownloadManager>) {
+pub async fn clear_finished_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<()> {
     downloads.clear_finished();
+    Ok(())
 }
 
 #[tauri::command]
@@ -2516,15 +2543,18 @@ pub fn queue_undo(state: State<'_, AppState>) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub async fn get_player_state(state: State<'_, AppState>) -> PlayerState {
-    state.player.state()
+pub async fn get_player_state(state: State<'_, AppState>) -> AppResult<PlayerState> {
+    Ok(state.player.state())
 }
 
 /// Seek-bar peaks of an already analysed track; `None` until its download
 /// has finished. New ones arrive as the `player:waveform` event.
 #[tauri::command]
-pub async fn get_waveform(state: State<'_, AppState>, item_id: String) -> Option<Vec<u8>> {
-    state.player.waveform(&item_id)
+pub async fn get_waveform(
+    state: State<'_, AppState>,
+    item_id: String,
+) -> AppResult<Option<Vec<u8>>> {
+    Ok(state.player.waveform(&item_id))
 }
 
 /// Tempo and key of a track analysed earlier (this session or stored). New
@@ -2533,13 +2563,13 @@ pub async fn get_waveform(state: State<'_, AppState>, item_id: String) -> Option
 pub async fn get_track_analysis(
     state: State<'_, AppState>,
     item_id: String,
-) -> Option<player::TrackAnalysisInfo> {
-    state.player.track_analysis(&item_id)
+) -> AppResult<Option<player::TrackAnalysisInfo>> {
+    Ok(state.player.track_analysis(&item_id))
 }
 
 #[tauri::command]
-pub async fn get_queue(state: State<'_, AppState>) -> player::QueueSnapshot {
-    state.player.queue_snapshot()
+pub async fn get_queue(state: State<'_, AppState>) -> AppResult<player::QueueSnapshot> {
+    Ok(state.player.queue_snapshot())
 }
 
 /// The visualizer opens a binary IPC channel; the player's PCM tap streams the
@@ -2687,7 +2717,7 @@ fn extras_without_token(stored: Option<&str>) -> (player::ExtrasSettings, Option
 /// The token itself never goes back to the WebView — the UI only learns
 /// whether one is configured.
 #[tauri::command]
-pub async fn get_extras_settings(state: State<'_, AppState>) -> player::ExtrasSettings {
+pub async fn get_extras_settings(state: State<'_, AppState>) -> AppResult<player::ExtrasSettings> {
     let mut settings: player::ExtrasSettings = state
         .store
         .get(crate::store::keys::EXTRAS)
@@ -2706,7 +2736,7 @@ pub async fn get_extras_settings(state: State<'_, AppState>) -> player::ExtrasSe
         }
     }
     settings.listenbrainz_configured = listenbrainz_token().is_some();
-    settings
+    Ok(settings)
 }
 
 /// Token semantics: `Some(token)` stores it, `Some("")` clears it, `None`
@@ -2842,12 +2872,14 @@ pub async fn import_settings(
 }
 
 #[tauri::command]
-pub async fn get_playback_settings(state: State<'_, AppState>) -> player::PlaybackSettings {
-    state
+pub async fn get_playback_settings(
+    state: State<'_, AppState>,
+) -> AppResult<player::PlaybackSettings> {
+    Ok(state
         .store
         .get(crate::store::keys::PLAYBACK)
         .and_then(|json| serde_json::from_str(&json).ok())
-        .unwrap_or_default()
+        .unwrap_or_default())
 }
 
 /// How long a settings change may wait for the player to try an output
@@ -2902,8 +2934,8 @@ pub async fn restore_output_device(
 }
 
 #[tauri::command]
-pub async fn get_desktop_settings(state: State<'_, AppState>) -> DesktopSettings {
-    crate::desktop::load(&state.store)
+pub async fn get_desktop_settings(state: State<'_, AppState>) -> AppResult<DesktopSettings> {
+    Ok(crate::desktop::load(&state.store))
 }
 
 #[tauri::command]
@@ -2957,7 +2989,7 @@ pub async fn export_diagnostics(
         None => None,
     };
     let desktop = crate::desktop::load(&state.store);
-    let playback = get_playback_settings(state.clone()).await;
+    let playback = get_playback_settings(state.clone()).await?;
     let player_state = state.player.state();
     // A directory walk over the whole cover cache: keep it off the async
     // worker, like `get_cache_info`.
@@ -3186,13 +3218,16 @@ mod reveal_tests {
 }
 
 #[tauri::command]
-pub async fn get_audio_settings(state: State<'_, AppState>) -> player::DspParams {
-    state.player.dsp().params()
+pub async fn get_audio_settings(state: State<'_, AppState>) -> AppResult<player::DspParams> {
+    Ok(state.player.dsp().params())
 }
 
 /// Applies live (the DSP chain re-reads its parameters mid-stream).
 #[tauri::command]
-pub async fn set_audio_settings(state: State<'_, AppState>, params: player::DspParams) -> AppResult<()> {
+pub async fn set_audio_settings(
+    state: State<'_, AppState>,
+    params: player::DspParams,
+) -> AppResult<()> {
     state.player.dsp().update(params.clone());
     let json = serde_json::to_string(&params)
         .map_err(|e| AppError::Other(format!("cannot serialize settings: {e}")))?;
@@ -3204,8 +3239,13 @@ pub async fn set_audio_settings(state: State<'_, AppState>, params: player::DspP
 }
 
 #[tauri::command]
-pub async fn get_audio_profiles(state: State<'_, AppState>) -> crate::audio_profiles::AudioProfilesInfo {
-    crate::audio_profiles::info(&state.store, crate::audio_devices::active_device())
+pub async fn get_audio_profiles(
+    state: State<'_, AppState>,
+) -> AppResult<crate::audio_profiles::AudioProfilesInfo> {
+    Ok(crate::audio_profiles::info(
+        &state.store,
+        crate::audio_devices::active_device(),
+    ))
 }
 
 #[tauri::command]
@@ -3244,9 +3284,9 @@ pub async fn delete_audio_profile(
 /// window was hidden went out to a suspended WebView, and the watcher's
 /// baseline has moved on since: the UI compares the count instead.
 #[tauri::command]
-pub async fn check_library_now(state: State<'_, AppState>) -> u64 {
+pub async fn check_library_now(state: State<'_, AppState>) -> AppResult<u64> {
     state.library_watch.check_now();
-    state.library_watch.revision()
+    Ok(state.library_watch.revision())
 }
 
 /// What the shell shows about the server: whether the session reaches it (the

@@ -970,10 +970,11 @@ fn open_folder(path: &Path) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        display_name, failed, finalize, free_space, part_path, progress_wait, DownloadEvent,
-        DownloadManager, DownloadRequest, DownloadStatus, DownloadTask, RunError,
-        PROGRESS_EMIT_INTERVAL,
+        display_name, failed, finalize, part_path, progress_wait, DownloadEvent, DownloadManager,
+        DownloadRequest, DownloadStatus, DownloadTask, RunError, PROGRESS_EMIT_INTERVAL,
     };
+    #[cfg(windows)]
+    use super::free_space;
     use crate::commands::{collision_filename, filename_len, sanitize_filename, MAX_FILENAME_LEN};
     use crate::player::SharedSession;
     use std::collections::HashMap;

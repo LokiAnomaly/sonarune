@@ -45,13 +45,17 @@ fn not_in(state: &AppState, index: &SonicIndex, ids: &[&str]) -> AppError {
 }
 
 #[tauri::command]
-pub async fn sonic_status(state: State<'_, AppState>) -> ScanStatus {
-    state.sonic_scan.status()
+pub async fn sonic_status(state: State<'_, AppState>) -> AppResult<ScanStatus> {
+    Ok(state.sonic_scan.status())
 }
 
 #[tauri::command]
-pub async fn sonic_set_scan(state: State<'_, AppState>, enabled: bool) {
+pub async fn sonic_set_scan(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> AppResult<()> {
     state.sonic_scan.set_enabled(&state.store, enabled);
+    Ok(())
 }
 
 /// The index of the session's server, holding `needed` if they have been

@@ -29,7 +29,9 @@ static MISSING: AtomicBool = AtomicBool::new(false);
 /// Lock `MEMORY`, recovering from poisoning: a panicking writer must not
 /// take every later secret with it.
 fn lock_memory() -> MutexGuard<'static, Option<HashMap<(String, String), String>>> {
-    MEMORY.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    MEMORY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn note_present() {
@@ -52,7 +54,8 @@ fn note_missing(err: &keyring::Error) {
 }
 
 fn remember(key: &(String, String), secret: &str) {
-    let mut memory = lock_memory().get_or_insert_with(HashMap::new);
+    let mut binding = lock_memory();
+    let memory = binding.get_or_insert_with(HashMap::new);
     // Wipe the superseded copy before dropping it.
     if let Some(old) = memory.insert(key.clone(), secret.to_string()) {
         let mut old = old;
@@ -65,9 +68,7 @@ fn recall(key: &(String, String)) -> Option<String> {
 }
 
 fn forget(key: &(String, String)) -> bool {
-    let removed = lock_memory()
-        .as_mut()
-        .and_then(|memory| memory.remove(key));
+    let removed = lock_memory().as_mut().and_then(|memory| memory.remove(key));
     if let Some(mut secret) = removed {
         secret.zeroize();
         return true;

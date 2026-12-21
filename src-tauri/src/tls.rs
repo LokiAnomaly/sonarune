@@ -119,7 +119,7 @@ fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
+    let mp = ((m + 9) % 12) as i64;
     let doy = (153 * mp + 2) / 5 + d.saturating_sub(1) as i64;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146097 + doe - 719468
@@ -137,7 +137,10 @@ fn parse_asn1_time(tag: u8, content: &[u8]) -> Option<i64> {
         slice.parse().ok()
     };
     let (year, mut at) = match tag {
-        0x17 => (2000 + digits(0, 2)? - if digits(0, 2)? >= 50 { 100 } else { 0 }, 2),
+        0x17 => (
+            2000 + digits(0, 2)? - if digits(0, 2)? >= 50 { 100 } else { 0 },
+            2,
+        ),
         0x18 => (digits(0, 4)?, 4),
         _ => return None,
     };
@@ -151,7 +154,13 @@ fn parse_asn1_time(tag: u8, content: &[u8]) -> Option<i64> {
         seconds = digits(at, 2)?;
         at += 2;
     }
-    if !(1..=12).contains(&month) || day == 0 || day > 31 || hour >= 24 || minute >= 60 || seconds > 60 {
+    if !(1..=12).contains(&month)
+        || day == 0
+        || day > 31
+        || hour >= 24
+        || minute >= 60
+        || seconds > 60
+    {
         return None;
     }
     // Fractional seconds, then the zone: `Z` or +/-HHMM (or +/-HH:MM).
@@ -174,9 +183,7 @@ fn parse_asn1_time(tag: u8, content: &[u8]) -> Option<i64> {
         }
         _ => return None,
     };
-    Some(
-        days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + seconds - offset,
-    )
+    Some(days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + seconds - offset)
 }
 
 /// Whether `der` is a certificate whose validity window covers `now`.
@@ -213,7 +220,8 @@ fn cert_valid_at(der: &[u8], now: UnixTime) -> Option<bool> {
     }
     let not_before = parse_asn1_time(not_before_tag, not_before)?;
     let not_after = parse_asn1_time(not_after_tag, not_after)?;
-    Some(now.as_secs() >= not_before && now.as_secs() <= not_after)
+    let now = i64::try_from(now.as_secs()).ok()?;
+    Some(now >= not_before && now <= not_after)
 }
 
 impl ServerCertVerifier for PinningVerifier {
@@ -232,7 +240,10 @@ impl ServerCertVerifier for PinningVerifier {
             // Nothing public to validate against: record the fingerprint for
             // the trust prompt and accept only a pinned leaf, still inside
             // its validity window when that window can be read.
-            *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
+            *self
+                .observed
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
             return if pinned && cert_valid_at(end_entity.as_ref(), now) != Some(false) {
                 Ok(ServerCertVerified::assertion())
             } else {
@@ -248,7 +259,10 @@ impl ServerCertVerifier for PinningVerifier {
                 // next unrelated network failure (server down, DNS, timeout)
                 // read as "untrusted certificate" and raise a trust prompt for
                 // a certificate that is perfectly fine.
-                *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+                *self
+                    .observed
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
                 Ok(verified)
             }
             // Public validation failed (self-signed / unknown CA). Record the
@@ -264,7 +278,10 @@ impl ServerCertVerifier for PinningVerifier {
             // can be read: an expired or not-yet-valid pinned certificate
             // is rejected until the user re-confirms it.
             Err(err) => {
-                *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
+                *self
+                    .observed
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
                 if pinned && cert_valid_at(end_entity.as_ref(), now) != Some(false) {
                     Ok(ServerCertVerified::assertion())
                 } else {
@@ -522,12 +539,21 @@ mod tests {
         let verifier = pinning(Arc::new(Fixed(true)), Vec::new());
         // A fingerprint left over from an earlier failed handshake must not
         // turn the next unrelated network error into a trust prompt.
-        *verifier.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint(b"earlier"));
+        *verifier
+            .observed
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint(b"earlier"));
         let name = ServerName::try_from("music.example.com").unwrap();
         assert!(verifier
             .verify_server_cert(&leaf, &[], &name, &[], UnixTime::now())
             .is_ok());
-        assert_eq!(*verifier.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()), None);
+        assert_eq!(
+            *verifier
+                .observed
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            None
+        );
     }
 
     #[test]
@@ -544,7 +570,11 @@ mod tests {
             ))
         ));
         assert_eq!(
-            unpinned.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_deref(),
+            unpinned
+                .observed
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .as_deref(),
             Some(fingerprint(leaf.as_ref()).as_str()),
             "the fingerprint is offered for confirmation"
         );
@@ -600,7 +630,11 @@ mod tests {
             .verify_server_cert(&leaf, &[], &name, &[], now)
             .is_err());
         assert_eq!(
-            unpinned.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_deref(),
+            unpinned
+                .observed
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .as_deref(),
             Some(fingerprint(leaf.as_ref()).as_str()),
             "the fingerprint is offered for confirmation"
         );
@@ -618,7 +652,7 @@ mod tests {
         if n < 0x80 {
             vec![n as u8]
         } else {
-            let mut bytes = n.to_be_bytes();
+            let mut bytes = n.to_be_bytes().to_vec();
             while bytes.len() > 1 && bytes[0] == 0 {
                 bytes.remove(0);
             }
@@ -668,19 +702,25 @@ mod tests {
             (0x17, "010101000000Z"),
             (0x17, "200101000000Z"),
         ));
-        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_err());
+        assert!(verifier
+            .verify_server_cert(&leaf, &[], &name, &[], now)
+            .is_err());
         // Not yet valid: starts in the future (GeneralizedTime).
         let (verifier, leaf) = pinned_verifier(synthetic_cert(
             (0x18, "20990101000000Z"),
             (0x18, "21000101000000Z"),
         ));
-        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_err());
+        assert!(verifier
+            .verify_server_cert(&leaf, &[], &name, &[], now)
+            .is_err());
         // Inside the window: passes on the pin alone.
         let (verifier, leaf) = pinned_verifier(synthetic_cert(
             (0x17, "010101000000Z"),
             (0x18, "20990101000000Z"),
         ));
-        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_ok());
+        assert!(verifier
+            .verify_server_cert(&leaf, &[], &name, &[], now)
+            .is_ok());
         // Unparseable DER falls back to the pin alone (existing behaviour).
         assert_eq!(cert_valid_at(b"not really a certificate", now), None);
     }
