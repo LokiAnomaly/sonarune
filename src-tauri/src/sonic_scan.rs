@@ -90,13 +90,13 @@ pub struct ScanHandle {
 
 impl ScanHandle {
     pub fn status(&self) -> ScanStatus {
-        self.status.lock().unwrap().clone()
+        self.status.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     pub fn set_enabled(&self, store: &Store, enabled: bool) {
         let _ = store.set(keys::SONIC_SCAN, if enabled { "true" } else { "false" });
         self.enabled.store(enabled, Ordering::Relaxed);
-        self.status.lock().unwrap().enabled = enabled;
+        self.status.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).enabled = enabled;
         self.notify.notify_one();
     }
 
@@ -420,7 +420,7 @@ impl Scan {
 
     fn publish(&self, update: impl FnOnce(&mut ScanStatus)) {
         let snapshot = {
-            let mut status = self.handle.status.lock().unwrap();
+            let mut status = self.handle.status.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             update(&mut status);
             status.clone()
         };
@@ -603,7 +603,7 @@ impl Scan {
             }
         }
         let shown = {
-            let status = self.handle.status.lock().unwrap();
+            let status = self.handle.status.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             (status.analysed, status.total)
         };
         let (mut analysed, total) = counts_after(listed, done, seen.len() as u64 - too_long, shown);

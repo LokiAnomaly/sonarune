@@ -305,7 +305,7 @@ impl AnalysisCache {
     }
 
     fn remember(&self, item_id: &str, analysis: Arc<TrackAnalysis>) {
-        let mut recent = self.recent.lock().unwrap();
+        let mut recent = self.recent.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         recent.retain(|(id, _)| id != item_id);
         recent.push_back((item_id.to_string(), analysis));
         while recent.len() > RECENT_ANALYSES {

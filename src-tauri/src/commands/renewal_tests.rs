@@ -143,7 +143,7 @@ impl Host {
     }
 
     fn answering(self: &Arc<Self>, answer: Answer) -> &Arc<Self> {
-        *self.answer.lock().unwrap() = answer;
+        *self.answer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = answer;
         self
     }
 
@@ -156,7 +156,7 @@ impl Host {
     }
 
     fn ended(&self) -> Vec<SessionEnded> {
-        self.ended.lock().unwrap().clone()
+        self.ended.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 }
 
@@ -175,14 +175,14 @@ impl SessionHost for Host {
     }
 
     fn signed_in(&self) -> Option<(String, String)> {
-        self.signed_in.lock().unwrap().clone()
+        self.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     fn stored_login(&self) -> AppResult<Option<StoredLogin>> {
         Ok(Some(StoredLogin {
             server_url: self.server_url.clone(),
             username: "alice".into(),
-            password: self.password.lock().unwrap().clone(),
+            password: self.password.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone(),
         }))
     }
 
@@ -196,7 +196,7 @@ impl SessionHost for Host {
         if self.end_during_sign_in.load(Ordering::SeqCst) {
             *self.session.write().await = None;
         }
-        let answer = *self.answer.lock().unwrap();
+        let answer = *self.answer.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let (client, result) = match answer {
             Answer::As(user_id) => (
                 client_of(&login.server_url, user_id, &format!("fresh-{n}")),
@@ -225,8 +225,8 @@ impl SessionHost for Host {
     /// `commands::identify`'s fallbacks, without the store: the id the
     /// server says, else the renewed session's.
     async fn identify(&self, _client: &JellyfinClient, how: Identify) -> Option<String> {
-        self.identified.lock().unwrap().push(how.clone());
-        let said = self.says_id.lock().unwrap().clone();
+        self.identified.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(how.clone());
+        let said = self.says_id.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
         match how {
             Identify::Renewal(previous) => said.or(previous),
             Identify::SignIn => said,
@@ -236,7 +236,7 @@ impl SessionHost for Host {
 
     fn forget_password(&self, _login: &StoredLogin) {
         self.forgotten.fetch_add(1, Ordering::SeqCst);
-        *self.password.lock().unwrap() = None;
+        *self.password.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
     fn keep_login(
@@ -245,10 +245,10 @@ impl SessionHost for Host {
         sign_in: SignIn,
         user: &UserDto,
     ) -> AppResult<JellyfinClient> {
-        let takes = *self.keep_login_takes.lock().unwrap();
+        let takes = *self.keep_login_takes.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         self.keeping.notify_one();
         std::thread::sleep(takes);
-        *self.signed_in.lock().unwrap() = Some((login.server_url.clone(), user.id.clone()));
+        *self.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((login.server_url.clone(), user.id.clone()));
         Ok(sign_in.client)
     }
 
@@ -265,7 +265,7 @@ impl SessionHost for Host {
     }
 
     fn announce_end(&self, ended: SessionEnded) {
-        self.ended.lock().unwrap().push(ended);
+        self.ended.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(ended);
     }
 }
 
@@ -413,7 +413,7 @@ async fn an_account_that_is_not_signed_in_any_more_is_not_renewed() {
     // Bob's sign-in is under way: the store names him, the old session is
     // still installed (`forget_previous_login` ran).
     let (host, stale) = Host::new(&server);
-    *host.signed_in.lock().unwrap() = Some((server.url.clone(), BOB.into()));
+    *host.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((server.url.clone(), BOB.into()));
     let result = renew_after_401(&*host, &stale, Instant::now(), unauthorized()).await;
     let err = failure(result);
     assert!(matches!(err, AppError::NotConnected), "{err:?}");
@@ -525,7 +525,7 @@ async fn a_sign_in_waits_for_a_relogin_that_is_keeping_its_login() {
     let server = stand_in("401 Unauthorized");
     let (host, stale) = Host::new(&server);
     // The re-login has its answer and is storing it when Bob signs in.
-    *host.keep_login_takes.lock().unwrap() = Duration::from_millis(400);
+    *host.keep_login_takes.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Duration::from_millis(400);
     let renewal = {
         let (host, stale) = (host.clone(), stale.clone());
         tokio::spawn(async move {
@@ -534,7 +534,7 @@ async fn a_sign_in_waits_for_a_relogin_that_is_keeping_its_login() {
     };
     host.keeping.notified().await;
     let bob = commit_sign_in(&*host, None, || {
-        *host.signed_in.lock().unwrap() = Some((server.url.clone(), BOB.into()));
+        *host.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((server.url.clone(), BOB.into()));
         Ok(client_of(&server.url, BOB, "bobs"))
     })
     .await
@@ -578,7 +578,7 @@ async fn a_restore_installs_only_over_what_it_found() {
     let (host, _) = Host::new(&server);
     let bob = Arc::new(client_of(&server.url, BOB, "bobs"));
     *host.session.write().await = Some(bob.clone());
-    *host.signed_in.lock().unwrap() = Some((server.url.clone(), BOB.into()));
+    *host.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((server.url.clone(), BOB.into()));
     let kept = AtomicBool::new(false);
     let back = commit_restore(&*host, alice, None, None, || {
         kept.store(true, Ordering::SeqCst);
@@ -603,7 +603,7 @@ async fn a_restore_installs_only_over_what_it_found() {
     // Signed out meanwhile: nothing comes back.
     let (host, _) = Host::new(&server);
     *host.session.write().await = None;
-    *host.signed_in.lock().unwrap() = None;
+    *host.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     let back = commit_restore(&*host, alice, None, None, restored)
         .await
         .unwrap();
@@ -625,7 +625,7 @@ async fn a_restore_waits_for_a_sign_in_that_is_storing_its_login() {
             commit_sign_in(&*host, None, || {
                 storing.notify_one();
                 std::thread::sleep(Duration::from_millis(300));
-                *host.signed_in.lock().unwrap() = Some((url.clone(), BOB.into()));
+                *host.signed_in.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((url.clone(), BOB.into()));
                 Ok(client_of(&url, BOB, "bobs"))
             })
             .await
@@ -662,14 +662,14 @@ async fn a_renewed_session_keeps_its_server_when_the_server_does_not_say() {
     // Asked once, after the login and before the session was installed,
     // with the renewed session's server to fall back on.
     assert_eq!(
-        *host.identified.lock().unwrap(),
+        *host.identified.lock().unwrap_or_else(|poisoned| poisoned.into_inner()),
         [Identify::Renewal(Some("server-a".into()))]
     );
     assert_eq!(renewed.server_id(), Some("server-a"));
 
     // A server that says its id is taken at its word.
     let (host, stale) = Host::new(&server);
-    *host.says_id.lock().unwrap() = Some("server-b".into());
+    *host.says_id.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some("server-b".into());
     let renewed = renew_after_401(&*host, &stale, Instant::now(), unauthorized())
         .await
         .expect("renewed");
@@ -679,7 +679,7 @@ async fn a_renewed_session_keeps_its_server_when_the_server_does_not_say() {
     let (host, stale) = Host::new(&server);
     host.answering(Answer::Status(503));
     let _ = renew_after_401(&*host, &stale, Instant::now(), unauthorized()).await;
-    assert!(host.identified.lock().unwrap().is_empty());
+    assert!(host.identified.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

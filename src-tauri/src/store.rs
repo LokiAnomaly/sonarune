@@ -184,8 +184,15 @@ impl Store {
             .map_err(|e| crate::error::AppError::Other(format!("cannot create data dir: {e}")))?;
         crate::legacy::migrate_db_file(dir, DB_FILE);
         let conn = Connection::open(dir.join(DB_FILE))?;
+        // One connection behind one mutex serves every subsystem, so a
+        // locked database must wait briefly instead of failing outright,
+        // and foreign keys / durability need stating (rusqlite defaults
+        // foreign_keys off and leaves synchronous untouched).
         conn.execute_batch(
-            "PRAGMA journal_mode = WAL;
+            "PRAGMA busy_timeout = 5000;
+             PRAGMA foreign_keys = ON;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA journal_mode = WAL;
              CREATE TABLE IF NOT EXISTS kv (
                  key   TEXT PRIMARY KEY,
                  value TEXT NOT NULL
@@ -246,7 +253,7 @@ impl Store {
     /// with their analyses in them, and the release dates through their own
     /// partial index (`INDEXES`).
     fn tidy(&self, now: i64) -> AppResult<()> {
-        let mut conn = self.conn.lock().unwrap();
+        let mut conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let tx = conn.transaction()?;
         tx.execute(TIDY_STALE_IDS, [])?;
         tx.execute(TIDY_CLAIMED_BACK, [])?;
@@ -257,7 +264,7 @@ impl Store {
     }
 
     pub fn get(&self, key: &str) -> Option<String> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.query_row("SELECT value FROM kv WHERE key = ?1", [key], |row| {
             row.get(0)
         })
@@ -265,7 +272,7 @@ impl Store {
     }
 
     pub fn set(&self, key: &str, value: &str) -> AppResult<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.execute(
             "INSERT INTO kv (key, value) VALUES (?1, ?2)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -281,7 +288,7 @@ impl Store {
     /// there for the first time — again, when another server answered there
     /// since it last did.
     pub fn record_server(&self, address: &str, id: &str) -> AppResult<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.execute(
             "INSERT INTO server_address (address, server_id, first_seen, last_seen)
              SELECT ?1, ?2, seen, seen FROM (
@@ -305,7 +312,7 @@ impl Store {
     /// The id of the server seen last at `address`, if one ever answered
     /// there.
     pub fn server_id_at(&self, address: &str) -> Option<String> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.query_row(
             "SELECT server_id FROM server_address WHERE address = ?1
              ORDER BY last_seen DESC LIMIT 1",
@@ -357,7 +364,7 @@ impl Store {
 
     /// Tempo/key analysis of a track (see player/analysis.rs), as JSON.
     pub fn get_analysis(&self, item_id: &str) -> Option<String> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.query_row(
             "SELECT json FROM track_analysis WHERE item_id = ?1",
             [item_id],
@@ -368,7 +375,7 @@ impl Store {
 
     /// [`get_analysis`](Self::get_analysis), with whose it is.
     pub fn analysis_row(&self, item_id: &str) -> Option<AnalysisRow> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.query_row(
             "SELECT json, server_url, server_id FROM track_analysis WHERE item_id = ?1",
             [item_id],
@@ -395,7 +402,7 @@ impl Store {
         item_id: &str,
         json: &str,
     ) -> AppResult<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.execute(
             "INSERT INTO track_analysis (item_id, json, server_url, server_id, released_at)
              VALUES (?1, ?2, ?3, ?4, NULL)
@@ -458,7 +465,7 @@ impl Store {
     /// goes through an index: nothing is read when nothing is to move.
     /// Returns how many moved.
     pub fn adopt_analyses(&self, server: &Server, addresses: &[String]) -> AppResult<usize> {
-        let mut conn = self.conn.lock().unwrap();
+        let mut conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let tx = conn.transaction()?;
         let mut moved = 0;
         let (address, id) = (server.address.as_str(), server.id.as_deref());
@@ -549,7 +556,7 @@ impl Store {
         if item_ids.is_empty() {
             return Ok(0);
         }
-        let mut conn = self.conn.lock().unwrap();
+        let mut conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         // One transaction for a page of a library, not a commit per track.
         let tx = conn.transaction()?;
         let mut changed = 0;
@@ -616,12 +623,12 @@ impl Store {
     /// Run `f` on the connection, for modules with tables of their own
     /// (`history`).
     pub fn with_conn<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> AppResult<T> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         Ok(f(&conn)?)
     }
 
     pub fn delete(&self, key: &str) -> AppResult<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         conn.execute("DELETE FROM kv WHERE key = ?1", [key])?;
         Ok(())
     }
@@ -808,7 +815,7 @@ impl Store {
                 "not a SHA-256 certificate fingerprint".into(),
             ));
         }
-        let _trust = self.trust.lock().unwrap();
+        let _trust = self.trust.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut map = self.trusted_map();
         // Re-pinning the certificate that is already pinned keeps its date.
         let pinned_at = map
@@ -830,7 +837,7 @@ impl Store {
     /// was removed. The next connection to that server has to be confirmed
     /// again (or is trusted on first use, when automatic trust is on).
     pub fn forget_fingerprint(&self, server_url: &str, fingerprint: &str) -> AppResult<bool> {
-        let _trust = self.trust.lock().unwrap();
+        let _trust = self.trust.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut map = self.trusted_map();
         let Some(entries) = map.get_mut(server_url).and_then(|v| v.as_array_mut()) else {
             return Ok(false);

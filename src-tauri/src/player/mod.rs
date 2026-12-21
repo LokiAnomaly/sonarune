@@ -1358,7 +1358,7 @@ mod open_renewing_tests {
                         .map(|value| value.trim().to_string())
                 };
                 let authorization = header("authorization:").unwrap_or_default();
-                log.lock().unwrap().push(authorization.clone());
+                log.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(authorization.clone());
                 if authorization.contains("revoked") {
                     let _ = stream.write_all(
                         b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
@@ -1444,7 +1444,7 @@ mod open_renewing_tests {
         let stop = tokio_util::sync::CancellationToken::new();
         let opened = open_revoked(&url, &stop, Ok(auth_for("fresh", &url)));
         assert!(opened.is_ok(), "{:?}", opened.err());
-        let seen = seen.lock().unwrap().clone();
+        let seen = seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
         assert_eq!(seen.len(), 2, "{seen:?}");
         assert!(seen[0].contains("revoked") && seen[1].contains("fresh"));
         // The failed try stopped only what it was given; the open as a whole
@@ -1458,7 +1458,7 @@ mod open_renewing_tests {
         let stop = tokio_util::sync::CancellationToken::new();
         let opened = open_revoked(&url, &stop, Err(AppError::NotConnected));
         assert!(matches!(opened, Err(AppError::NotConnected)));
-        assert_eq!(seen.lock().unwrap().len(), 1);
+        assert_eq!(seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len(), 1);
     }
 
     fn session(token: &str) -> Arc<JellyfinClient> {
@@ -1501,7 +1501,7 @@ mod open_renewing_tests {
             },
             |_, unauthorized| {
                 assert!(matches!(unauthorized, AppError::Server { status: 401, .. }));
-                *renewals.lock().unwrap() += 1;
+                *renewals.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) += 1;
                 async move { renewal }
             },
         )
@@ -2018,7 +2018,7 @@ impl Default for PlayRequests {
 impl PlayRequests {
     /// `number` no longer fetches: whoever waits on it looks again.
     fn settle(&self, number: u64) {
-        let was_pending = self.book.lock().unwrap().pending.remove(&number);
+        let was_pending = self.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).pending.remove(&number);
         if was_pending {
             self.wake();
         }
@@ -2080,7 +2080,7 @@ impl PlayerHandle {
     /// tracks. Taken before the fetch: what plays is what was asked for last,
     /// not whichever fetch happens to come back last.
     pub fn play_ticket(&self) -> PlayTicket {
-        let mut book = self.play_requests.book.lock().unwrap();
+        let mut book = self.play_requests.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         book.issued += 1;
         let number = book.issued;
         book.pending.insert(number);
@@ -2127,7 +2127,7 @@ impl PlayerHandle {
         let mut settled = self.play_requests.settled.subscribe();
         loop {
             {
-                let mut book = self.play_requests.book.lock().unwrap();
+                let mut book = self.play_requests.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 if book.sent > ticket.number {
                     drop(book);
                     tracing::debug!("play request overtaken by a newer one; dropped");
@@ -2161,7 +2161,7 @@ impl PlayerHandle {
     pub async fn enqueue_turn(&self) -> EnqueueTurn {
         // Before waiting for the turn: a play asked for while an earlier
         // addition still fetches came after this one.
-        let after = self.play_requests.book.lock().unwrap().issued;
+        let after = self.play_requests.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).issued;
         EnqueueTurn {
             _turn: self.enqueue_turn.clone().lock_owned().await,
             after,
@@ -2181,7 +2181,7 @@ impl PlayerHandle {
         let mut settled = self.play_requests.settled.subscribe();
         loop {
             {
-                let book = self.play_requests.book.lock().unwrap();
+                let book = self.play_requests.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 if book.pending.range(..=turn.after).next().is_none() {
                     // Under the lock, like a play: the two land in the order
                     // they were decided.
@@ -2256,11 +2256,11 @@ impl PlayerHandle {
     }
 
     pub fn state(&self) -> PlayerState {
-        self.state.lock().unwrap().clone()
+        self.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     pub fn queue_snapshot(&self) -> QueueSnapshot {
-        self.queue.lock().unwrap().clone()
+        self.queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     pub fn dsp(&self) -> &Arc<AudioDsp> {
@@ -6785,7 +6785,7 @@ impl Worker {
         let can_undo = self.queue_undo.is_some();
         if self.synced_revision == Some(self.queue_revision) {
             {
-                let mut shared = self.shared_queue.lock().unwrap();
+                let mut shared = self.shared_queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 shared.index = self.index;
                 shared.can_undo = can_undo;
                 shared.played_count = played;
@@ -6828,7 +6828,7 @@ impl Worker {
         };
         self.persist_queue();
         let _ = self.app.emit("player:queue", &snapshot);
-        *self.shared_queue.lock().unwrap() = snapshot;
+        *self.shared_queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = snapshot;
         self.synced_revision = Some(self.queue_revision);
     }
 
@@ -6963,7 +6963,7 @@ impl Worker {
             speed: self.speed.speed,
             preserve_pitch: self.speed.preserve_pitch,
         };
-        *self.shared_state.lock().unwrap() = state.clone();
+        *self.shared_state.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = state.clone();
         let _ = self.app.emit("player:state", &state);
         crate::tray::update_player(&self.app, &state);
     }

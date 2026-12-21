@@ -483,7 +483,7 @@ fn cache_scan<K>(
     key: K,
     ids: Arc<Vec<String>>,
 ) {
-    let mut slot = slot.lock().unwrap();
+    let mut slot = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if tickets.is_current(ticket) {
         *slot = Some(ScanCache {
             key,
@@ -1109,18 +1109,32 @@ const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 /// WebP and GIF (what Jellyfin's image encoder writes), BMP, and AVIF/HEIF.
 /// Shared by the cover fetch and the cover cache, which must never hold —
 /// let alone serve as immutable — the HTML page some portal answered with.
-pub(crate) fn looks_like_image(bytes: &[u8]) -> bool {
+/// The media type of an image by its magic bytes, or `None` when `bytes`
+/// do not start like a showable image. See [`looks_like_image`].
+pub(crate) fn image_content_type(bytes: &[u8]) -> Option<&'static str> {
     let at = |offset: usize, magic: &[u8]| bytes.get(offset..offset + magic.len()) == Some(magic);
-    at(0, &[0xFF, 0xD8, 0xFF])
-        || at(0, b"\x89PNG\r\n\x1a\n")
-        || (at(0, b"RIFF") && at(8, b"WEBP"))
-        || at(0, b"GIF87a")
-        || at(0, b"GIF89a")
-        || at(0, b"BM")
-        || (at(4, b"ftyp")
-            && [b"avif", b"avis", b"heic", b"heix", b"mif1"]
-                .iter()
-                .any(|brand| at(8, *brand)))
+    if at(0, &[0xFF, 0xD8, 0xFF]) {
+        Some("image/jpeg")
+    } else if at(0, b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if at(0, b"RIFF") && at(8, b"WEBP") {
+        Some("image/webp")
+    } else if at(0, b"GIF87a") || at(0, b"GIF89a") {
+        Some("image/gif")
+    } else if at(0, b"BM") {
+        Some("image/bmp")
+    } else if at(4, b"ftyp") && at(8, b"avif") {
+        Some("image/avif")
+    } else if at(4, b"ftyp") && [b"avis", b"heic", b"heix", b"mif1"].iter().any(|brand| at(8, *brand))
+    {
+        Some("image/heic")
+    } else {
+        None
+    }
+}
+
+pub(crate) fn looks_like_image(bytes: &[u8]) -> bool {
+    image_content_type(bytes).is_some()
 }
 
 /// How long a sign-out waits for the server to revoke the token.
@@ -1226,14 +1240,14 @@ impl JellyfinClient {
     /// publicly valid — pinned or not. `None` for a publicly trusted certificate
     /// (nothing to pin) or before any handshake.
     pub fn presented_fingerprint(&self) -> Option<String> {
-        self.observed.lock().unwrap().clone()
+        self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     /// The fingerprint the last handshake presented, but only when it is *not*
     /// already trusted — i.e. the certificate that a failed connection was
     /// rejected for, offered up for the user to confirm.
     pub fn untrusted_fingerprint(&self) -> Option<String> {
-        let observed = self.observed.lock().unwrap().clone()?;
+        let observed = self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()?;
         if self
             .trusted
             .iter()
@@ -1321,7 +1335,7 @@ impl JellyfinClient {
         // captive portal's) would turn every later outage — no DNS, no route,
         // a refused connection — into an untrusted certificate, offered for
         // trust instead of the offline banner (see `tls.rs`).
-        *self.observed.lock().unwrap() = None;
+        *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
         match self
             .http
             .get(&url)
@@ -1374,7 +1388,7 @@ impl JellyfinClient {
     /// Remember that an automatic re-login meant to replace this client,
     /// started at `started`, failed with `err`.
     pub fn record_failed_relogin(&self, started: Instant, err: &AppError) {
-        *self.failed_relogin.lock().unwrap() = Some((started, err.replay()));
+        *self.failed_relogin.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((started, err.replay()));
     }
 
     /// The failure of a re-login that started after a 401 at
@@ -1597,7 +1611,7 @@ impl JellyfinClient {
     /// another grid took its place) lays the same albums out in the same order
     /// instead of reshuffling mid-list.
     fn random_grid_seed(&self, query: &AlbumGridQuery, first_page: bool) -> u64 {
-        let mut shuffle = self.random_grid_shuffle.lock().unwrap();
+        let mut shuffle = self.random_grid_shuffle.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         match shuffle.as_ref() {
             Some((key, seed)) if !first_page && key == query => *seed,
             _ => {
@@ -3096,7 +3110,7 @@ impl JellyfinClient {
     ) -> AppResult<(Vec<Option<i64>>, Option<AppError>)> {
         let now = Instant::now();
         let mut counts = {
-            let known = self.collection_counts.lock().unwrap();
+            let known = self.collection_counts.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             sets.iter()
                 .map(|set| {
                     known.get(&set.id).copied().filter(|count| {
@@ -3166,7 +3180,7 @@ impl JellyfinClient {
             }
         }
         // Box sets that are gone are forgotten, uncounted ones asked again.
-        *self.collection_counts.lock().unwrap() = sets
+        *self.collection_counts.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = sets
             .iter()
             .zip(&counts)
             .filter_map(|(set, count)| count.map(|count| (set.id.clone(), count)))
@@ -5068,7 +5082,7 @@ mod library_flow_tests {
             [(ROCK, "Rock")]
         );
         // One lookup by id, of the well-formed ids, each once.
-        let lines = requests.lock().unwrap().clone();
+        let lines = requests.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
         assert_eq!(lines.len(), 1);
         assert!(
             lines[0].contains(&format!("ids={ROCK}%2C{ALBUM}&")),
@@ -5082,7 +5096,7 @@ mod library_flow_tests {
             .await
             .expect("genres_by_id");
         assert!(none.is_empty());
-        assert_eq!(requests.lock().unwrap().len(), 1);
+        assert_eq!(requests.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len(), 1);
     }
 
     #[tokio::test]

@@ -29,7 +29,7 @@ pub fn writer() -> DiagnosticMakeWriter {
 }
 
 pub fn recent_logs() -> Vec<String> {
-    logs().lock().unwrap().iter().map(render).collect()
+    logs().lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().map(render).collect()
 }
 
 /// Add a (redacted) line. One that repeats the line before it only counts up:
@@ -88,7 +88,7 @@ impl Drop for DiagnosticWriter {
     fn drop(&mut self) {
         let line = String::from_utf8_lossy(&self.buffer);
         for line in line.lines().map(str::trim).filter(|line| !line.is_empty()) {
-            push_line(&mut logs().lock().unwrap(), redact_log_line(line));
+            push_line(&mut logs().lock().unwrap_or_else(|poisoned| poisoned.into_inner()), redact_log_line(line));
         }
     }
 }

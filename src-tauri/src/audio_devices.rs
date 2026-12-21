@@ -35,11 +35,11 @@ fn fallback_device_slot() -> &'static Mutex<Option<String>> {
 static ACTIVE_DEVICE: Mutex<Option<OutputDevice>> = Mutex::new(None);
 
 pub fn set_active_device(device: Option<OutputDevice>) {
-    *ACTIVE_DEVICE.lock().unwrap() = device;
+    *ACTIVE_DEVICE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = device;
 }
 
 pub fn active_device() -> Option<OutputDevice> {
-    ACTIVE_DEVICE.lock().unwrap().clone()
+    ACTIVE_DEVICE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -66,15 +66,15 @@ pub fn snapshot() -> AudioDeviceSnapshot {
 }
 
 pub fn mark_fallback(device: String) {
-    *fallback_device_slot().lock().unwrap() = Some(device);
+    *fallback_device_slot().lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(device);
 }
 
 pub fn clear_fallback() {
-    *fallback_device_slot().lock().unwrap() = None;
+    *fallback_device_slot().lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 }
 
 pub fn fallback_device() -> Option<String> {
-    fallback_device_slot().lock().unwrap().clone()
+    fallback_device_slot().lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
 }
 
 #[cfg(test)]

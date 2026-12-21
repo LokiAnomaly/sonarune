@@ -282,7 +282,7 @@ impl DownloadManager {
     /// The whole list with its revision, as the UI reads it on start and
     /// when its window comes back.
     pub fn snapshot(&self) -> DownloadSnapshot {
-        self.inner.tasks.lock().unwrap().snapshot()
+        self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).snapshot()
     }
 
     pub fn enqueue(&self, requests: Vec<DownloadRequest>) -> Vec<DownloadTask> {
@@ -297,7 +297,7 @@ impl DownloadManager {
     fn add(&self, requests: Vec<DownloadRequest>) -> Vec<DownloadTask> {
         let mut added = Vec::new();
         {
-            let mut list = self.inner.tasks.lock().unwrap();
+            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             list.revision += 1;
             let revision = list.revision;
             for request in requests {
@@ -330,7 +330,7 @@ impl DownloadManager {
     }
 
     pub fn cancel(&self, id: &str) -> AppResult<()> {
-        let mut list = self.inner.tasks.lock().unwrap();
+        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = list
             .tasks
             .iter()
@@ -349,7 +349,7 @@ impl DownloadManager {
     /// update, the first download that winds down carries all of them to the
     /// panel.
     pub fn cancel_all(&self) {
-        let mut list = self.inner.tasks.lock().unwrap();
+        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         for index in 0..list.tasks.len() {
             cancel_at(&mut list, index);
         }
@@ -362,7 +362,7 @@ impl DownloadManager {
     pub fn reset(&self) {
         self.cancel_all();
         {
-            let mut list = self.inner.tasks.lock().unwrap();
+            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             list.tasks.clear();
             list.revision += 1;
         }
@@ -370,7 +370,7 @@ impl DownloadManager {
     }
 
     pub fn retry(&self, id: &str) -> AppResult<()> {
-        let mut list = self.inner.tasks.lock().unwrap();
+        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = list
             .tasks
             .iter()
@@ -389,7 +389,7 @@ impl DownloadManager {
     /// thousands in one call, and what an update hand-over cancelled.
     /// Returns how many went back into the queue.
     pub fn retry_failed(&self) -> usize {
-        let mut list = self.inner.tasks.lock().unwrap();
+        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut runs = Vec::new();
         for index in 0..list.tasks.len() {
             if let Some(attempt) = requeue_at(&mut list, index) {
@@ -407,7 +407,7 @@ impl DownloadManager {
 
     pub fn clear_finished(&self) {
         {
-            let mut list = self.inner.tasks.lock().unwrap();
+            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             list.tasks.retain(|task| {
                 matches!(
                     task.public.status,
@@ -432,7 +432,7 @@ impl DownloadManager {
 
     async fn run(&self, id: String, attempt: u64) {
         let (cancel, cancel_wake) = {
-            let list = self.inner.tasks.lock().unwrap();
+            let list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             let Some(index) = list.position(&id, attempt) else {
                 return;
             };
@@ -493,6 +493,17 @@ impl DownloadManager {
 
         let filename = sanitize_filename(&filename);
         let total = response.content_length();
+        // Fail before reserving a name when the volume plainly cannot hold
+        // the file: a mid-stream disk-full instead leaves a partial file and
+        // a confusing write error. Only a declared length can be checked;
+        // an unannounced one is still capped by `MAX_DOWNLOAD_BYTES` below.
+        if let Some(total) = total {
+            if let Some(free) = free_space(&self.inner.dir) {
+                if free < total.saturating_add(DOWNLOAD_OVERRUN_SLACK) {
+                    return Err(failed("not enough disk space for this download"));
+                }
+            }
+        }
         self.update(id, attempt, |task| {
             task.name = filename.clone();
             task.total_bytes = total;
@@ -585,7 +596,7 @@ impl DownloadManager {
     }
 
     fn task(&self, id: &str, attempt: u64) -> Option<DownloadTask> {
-        let list = self.inner.tasks.lock().unwrap();
+        let list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         list.position(id, attempt)
             .map(|index| list.tasks[index].public.clone())
     }
@@ -606,7 +617,7 @@ impl DownloadManager {
     }
 
     fn modify(&self, id: &str, attempt: u64, update: impl FnOnce(&mut DownloadTask)) -> bool {
-        let mut list = self.inner.tasks.lock().unwrap();
+        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         list.position(id, attempt)
             .is_some_and(|index| list.modify_at(index, update))
     }
@@ -634,7 +645,7 @@ impl DownloadManager {
     }
 
     fn reserve_destination(&self, filename: &str) -> std::io::Result<PathBuf> {
-        let mut reserved = self.inner.reserved_paths.lock().unwrap();
+        let mut reserved = self.inner.reserved_paths.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         for n in 0..1000u16 {
             let name = if n == 0 {
                 filename.to_string()
@@ -653,11 +664,11 @@ impl DownloadManager {
     }
 
     fn release_destination(&self, path: &Path) {
-        self.inner.reserved_paths.lock().unwrap().remove(path);
+        self.inner.reserved_paths.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(path);
     }
 
     fn send(&self, kind: Emit) {
-        let mut emit = self.inner.emit.lock().unwrap();
+        let mut emit = self.inner.emit.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         self.send_locked(&mut emit, kind);
     }
 
@@ -665,13 +676,13 @@ impl DownloadManager {
         let now = Instant::now();
         let event = match kind {
             Emit::List => {
-                let mut list = self.inner.tasks.lock().unwrap();
+                let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 // The list carries every change.
                 list.changed.clear();
                 DownloadEvent::State(list.snapshot())
             }
             Emit::Changes | Emit::Progress => {
-                let mut list = self.inner.tasks.lock().unwrap();
+                let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 if list.changed.is_empty() {
                     return;
                 }
@@ -699,7 +710,7 @@ impl DownloadManager {
         let manager = self.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(wait).await;
-            let mut emit = manager.inner.emit.lock().unwrap();
+            let mut emit = manager.inner.emit.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             emit.flush_scheduled = false;
             manager.send_locked(&mut emit, Emit::Progress);
         });
@@ -908,6 +919,39 @@ fn windows_dir() -> PathBuf {
     }
 }
 
+/// Bytes free on the volume holding `dir`, or `None` when it cannot be
+/// read (then the download proceeds and fails on write if it runs out).
+/// Windows only: the primary target. Other platforms keep `None` until a
+/// portable query is worth adding for them.
+#[cfg(target_os = "windows")]
+fn free_space(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+
+    let wide: Vec<u16> = dir
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut free_to_caller: u64 = 0;
+    // SAFETY: `wide` is a NUL-terminated path and the output pointer is
+    // valid for one `u64` write.
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free_to_caller as *mut u64,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(free_to_caller)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn free_space(_dir: &Path) -> Option<u64> {
+    None
+}
+
 fn open_folder(path: &Path) -> AppResult<()> {
     #[cfg(target_os = "windows")]
     let mut command = explorer();
@@ -926,8 +970,9 @@ fn open_folder(path: &Path) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        display_name, failed, finalize, part_path, progress_wait, DownloadEvent, DownloadManager,
-        DownloadRequest, DownloadStatus, DownloadTask, RunError, PROGRESS_EMIT_INTERVAL,
+        display_name, failed, finalize, free_space, part_path, progress_wait, DownloadEvent,
+        DownloadManager, DownloadRequest, DownloadStatus, DownloadTask, RunError,
+        PROGRESS_EMIT_INTERVAL,
     };
     use crate::commands::{collision_filename, filename_len, sanitize_filename, MAX_FILENAME_LEN};
     use crate::player::SharedSession;
@@ -952,7 +997,7 @@ mod tests {
         let sink = events.clone();
         let session: SharedSession = Arc::new(tokio::sync::RwLock::new(None));
         let manager = DownloadManager::with_sink(
-            Box::new(move |event| sink.lock().unwrap().push(event)),
+            Box::new(move |event| sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(event)),
             None,
             session,
             dir.clone(),
@@ -971,7 +1016,7 @@ mod tests {
     }
 
     fn take(events: &Events) -> Vec<DownloadEvent> {
-        std::mem::take(&mut *events.lock().unwrap())
+        std::mem::take(&mut *events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
     }
 
     fn changed(event: &DownloadEvent) -> &[DownloadTask] {
@@ -1021,6 +1066,12 @@ mod tests {
             }
         }
         tasks
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn free_space_reads_the_temp_volume() {
+        assert!(free_space(&std::env::temp_dir()).is_some_and(|free| free > 0));
     }
 
     #[test]
@@ -1090,7 +1141,7 @@ mod tests {
         // No further tick comes (a stalled server): the last one still
         // arrives, once.
         let deadline = Instant::now() + Duration::from_secs(5);
-        while events.lock().unwrap().is_empty() {
+        while events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty() {
             assert!(
                 Instant::now() < deadline,
                 "the held-back progress never went out"
@@ -1228,7 +1279,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         let failed_again = || {
             let mut all = sent.clone();
-            all.extend(events.lock().unwrap().iter().cloned());
+            all.extend(events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().cloned());
             let tasks = replay(
                 std::iter::once(&DownloadEvent::State(super::DownloadSnapshot {
                     revision: 0,
@@ -1325,7 +1376,7 @@ mod tests {
         // events tell.
         let deadline = Instant::now() + Duration::from_secs(10);
         let all_failed = || {
-            replay(events.lock().unwrap().iter())
+            replay(events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter())
                 .iter()
                 .filter(|task| task.status == DownloadStatus::Failed)
                 .count()

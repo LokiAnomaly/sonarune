@@ -726,6 +726,37 @@ mod tests {
         samples.into_iter().map(f32::to_bits).collect()
     }
 
+    /// Garbage in must come out as an error or silence, never a panic:
+    /// every truncation of a real file and a deterministic pseudo-random
+    /// blob are opened and drained (and seeked, which walks the index).
+    #[test]
+    fn truncated_and_garbage_streams_never_panic() {
+        for fixture in &FIXTURES {
+            let mut lengths: Vec<usize> = (0..64).collect();
+            lengths.extend((64..=fixture.data.len()).step_by(2048));
+            for len in lengths {
+                if let Ok(mut decoder) =
+                    IndexedMp3::new(Cursor::new(&fixture.data[..len]), len as u64, 0, false)
+                {
+                    decoder.by_ref().take(50_000).for_each(drop);
+                    let _ = decoder.try_seek(Duration::from_millis(500));
+                    decoder.by_ref().take(1_000).for_each(drop);
+                }
+            }
+        }
+        let mut state = 0x1234_5678u32;
+        let garbage: Vec<u8> = (0..4096)
+            .map(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (state >> 24) as u8
+            })
+            .collect();
+        if let Ok(mut decoder) = IndexedMp3::new(Cursor::new(garbage), 4096, 0, false)
+        {
+            decoder.by_ref().take(1_000).for_each(drop);
+        }
+    }
+
     #[test]
     fn it_plays_what_symphonia_plays_trimmed_to_the_track() {
         for fixture in &FIXTURES {

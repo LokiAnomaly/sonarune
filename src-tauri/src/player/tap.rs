@@ -377,7 +377,7 @@ impl TapShared {
 
     /// Forwarder thread: send one encoded frame to every consumer.
     fn fan_out(&self, frame: &[u8]) {
-        let mut guard = self.consumers.lock().unwrap();
+        let mut guard = self.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if guard.channels.is_empty() {
             return;
         }
@@ -460,7 +460,7 @@ impl VisualizerTap {
         channel: tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
     ) {
         self.shared.pool.get_or_init(ChunkPool::new);
-        let mut consumers = self.shared.consumers.lock().unwrap();
+        let mut consumers = self.shared.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         consumers.channels.insert(
             channel.id(),
             Subscription {
@@ -494,7 +494,7 @@ impl VisualizerTap {
     /// them again once it is resumed). Its subscriptions stay: the page picks
     /// up where it left off, with nothing to resubscribe.
     pub fn set_window_paused(&self, window_label: &str, paused: bool) {
-        let mut consumers = self.shared.consumers.lock().unwrap();
+        let mut consumers = self.shared.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if paused {
             consumers.paused.insert(window_label.to_string());
         } else {
@@ -511,7 +511,7 @@ impl VisualizerTap {
     /// is destroyed or starts loading a new document — see the comment on
     /// `TapShared::consumers`.
     pub fn unsubscribe_window(&self, window_label: &str) {
-        let mut consumers = self.shared.consumers.lock().unwrap();
+        let mut consumers = self.shared.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         consumers
             .channels
             .retain(|_, sub| sub.window != window_label);
@@ -521,7 +521,7 @@ impl VisualizerTap {
     /// Remove one consumer by channel id. Keying by id makes teardown races
     /// safe: a stale engine only removes its own channel, never a newer one.
     pub fn unsubscribe(&self, channel_id: u32) {
-        let mut consumers = self.shared.consumers.lock().unwrap();
+        let mut consumers = self.shared.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         consumers.channels.remove(&channel_id);
         self.shared.update_active(&consumers);
     }
@@ -845,7 +845,7 @@ pub(super) mod tests {
         pool.slots
             .iter()
             .map(|slot| {
-                let chunk = slot.chunk.lock().unwrap();
+                let chunk = slot.chunk.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 (chunk.samples.as_ptr(), chunk.samples.capacity())
             })
             .collect()
@@ -1042,7 +1042,7 @@ pub(super) mod tests {
         // A slot the forwarder is reading and a buffer somebody holds are
         // skipped, not waited on (`lock()` here would deadlock this thread).
         pool.slots[0].state.store(SLOT_CLAIMED, Ordering::Relaxed);
-        let held = pool.slots[1].chunk.lock().unwrap();
+        let held = pool.slots[1].chunk.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         assert!(pool.push(44_100, &chunk(1.5)));
         assert_eq!(
             pool.slots[1].state.load(Ordering::Relaxed),
@@ -1213,7 +1213,7 @@ pub(super) mod tests {
         assert_eq!(projector_rx.try_recv().unwrap(), [4, 5, 6]);
         assert!(spectrum_rx.try_recv().is_err());
         assert_eq!(
-            tap.shared.consumers.lock().unwrap().channels.len(),
+            tap.shared.consumers.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).channels.len(),
             2,
             "the paused channel was kept, not dropped"
         );

@@ -48,25 +48,56 @@ fn read_cached(path: &Path) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-fn not_found() -> Response<Vec<u8>> {
-    Response::builder()
-        .status(StatusCode::NOT_FOUND)
-        // covers are drawn onto a canvas (ambient colors); without ACAO the
-        // cross-origin jfimg response would taint it
-        .header("Access-Control-Allow-Origin", "*")
-        .body(Vec::new())
-        .unwrap()
+/// The app's own origins, and only those: covers are drawn onto a canvas
+/// (`src/lib/ambient.ts`, `img.crossOrigin = "anonymous"`), so a cross-origin
+/// jfimg response needs `Access-Control-Allow-Origin` — but reflecting
+/// `*` would let any web page that can reach the scheme read the art too.
+/// Echoing the origin back only when it is one of these keeps the canvas
+/// untainted without opening the scheme up.
+fn app_origin(request: &tauri::http::Request<Vec<u8>>) -> Option<String> {
+    let origin = request.headers().get("origin")?.to_str().ok()?;
+    matches!(
+        origin,
+        "tauri://localhost"
+            | "http://tauri.localhost"
+            | "https://tauri.localhost"
+            | "http://localhost:1420"
+    )
+    .then(|| origin.to_string())
 }
 
-fn ok_image(bytes: Vec<u8>) -> Response<Vec<u8>> {
-    Response::builder()
-        .status(StatusCode::OK)
-        .header("Content-Type", "image/jpeg")
-        // tag in the URL changes when the image changes -> cache forever
-        .header("Cache-Control", "public, max-age=31536000, immutable")
-        .header("Access-Control-Allow-Origin", "*")
-        .body(bytes)
-        .unwrap()
+fn cors_headers(builder: tauri::http::response::Builder, origin: &Option<String>) -> tauri::http::response::Builder {
+    match origin {
+        Some(origin) => builder
+            .header("Access-Control-Allow-Origin", origin.as_str())
+            .header("Vary", "Origin"),
+        None => builder,
+    }
+}
+
+fn not_found(origin: &Option<String>) -> Response<Vec<u8>> {
+    cors_headers(
+        Response::builder().status(StatusCode::NOT_FOUND),
+        origin,
+    )
+    .body(Vec::new())
+    .unwrap()
+}
+
+fn ok_image(bytes: Vec<u8>, origin: &Option<String>) -> Response<Vec<u8>> {
+    // Sniff, don't assume: Jellyfin serves PNG/WebP/AVIF as well as JPEG,
+    // and a wrong type makes the WebView refuse the image.
+    let content_type = crate::api::image_content_type(&bytes).unwrap_or("application/octet-stream");
+    cors_headers(
+        Response::builder()
+            .status(StatusCode::OK)
+            .header("Content-Type", content_type)
+            // tag in the URL changes when the image changes -> cache forever
+            .header("Cache-Control", "public, max-age=31536000, immutable"),
+        origin,
+    )
+    .body(bytes)
+    .unwrap()
 }
 
 pub fn handle(
@@ -74,16 +105,26 @@ pub fn handle(
     request: tauri::http::Request<Vec<u8>>,
     responder: tauri::UriSchemeResponder,
 ) {
+    if *request.method() != tauri::http::Method::GET {
+        responder.respond(
+            Response::builder()
+                .status(StatusCode::METHOD_NOT_ALLOWED)
+                .body(Vec::new())
+                .unwrap(),
+        );
+        return;
+    }
+    let origin = app_origin(&request);
     // Path: /{itemId}/{tag}/{size}
     let path = request.uri().path().to_string();
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
     let [item_id, tag, size] = parts.as_slice() else {
-        responder.respond(not_found());
+        responder.respond(not_found(&origin));
         return;
     };
     let (item_id, tag) = (item_id.to_string(), tag.to_string());
     let Ok(size) = size.parse::<u32>() else {
-        responder.respond(not_found());
+        responder.respond(not_found(&origin));
         return;
     };
 
@@ -98,7 +139,7 @@ pub fn handle(
                 .ok()
                 .flatten();
             if let Some(bytes) = cached {
-                responder.respond(ok_image(bytes));
+                responder.respond(ok_image(bytes, &origin));
                 return;
             }
         }
@@ -111,19 +152,19 @@ pub fn handle(
         // `blocking_read`, freezing playback controls entirely.
         let client = { state.session.read().await.clone() };
         let Some(client) = client else {
-            responder.respond(not_found());
+            responder.respond(not_found(&origin));
             return;
         };
         let bytes = match client.fetch_image(&item_id, &tag, size).await {
             Ok(bytes) => bytes,
             Err(e) => {
                 tracing::debug!("cover fetch failed for {item_id}: {e}");
-                responder.respond(not_found());
+                responder.respond(not_found(&origin));
                 return;
             }
         };
         let Some(path) = path else {
-            responder.respond(ok_image(bytes));
+            responder.respond(ok_image(bytes, &origin));
             return;
         };
         // Crash-safe temp-file-and-rename write, so a reader never sees a
@@ -141,11 +182,11 @@ pub fn handle(
                         cache.schedule_eviction();
                     }
                 }
-                responder.respond(ok_image(bytes));
+                responder.respond(ok_image(bytes, &origin));
             }
             Err(e) => {
                 tracing::debug!("cover cache write task failed for {item_id}: {e}");
-                responder.respond(not_found());
+                responder.respond(not_found(&origin));
             }
         }
     });

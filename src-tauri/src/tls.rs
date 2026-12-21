@@ -76,6 +76,146 @@ struct PinningVerifier {
     observed: ObservedFingerprint,
 }
 
+/// Read one DER TLV at `pos`: `(tag, content_start, content_len, next_pos)`.
+/// Long-form lengths only up to four bytes; indefinite length is rejected.
+fn read_tlv(bytes: &[u8], pos: usize) -> Option<(u8, usize, usize, usize)> {
+    let tag = *bytes.get(pos)?;
+    let len_byte = *bytes.get(pos + 1)?;
+    let (len, header_len) = if len_byte < 0x80 {
+        (len_byte as usize, 2)
+    } else {
+        let count = (len_byte & 0x7f) as usize;
+        if count == 0 || count > 4 || pos + 2 + count > bytes.len() {
+            return None;
+        }
+        let mut len = 0usize;
+        for &byte in &bytes[pos + 2..pos + 2 + count] {
+            len = (len << 8) | byte as usize;
+        }
+        (len, 2 + count)
+    };
+    let content_start = pos + header_len;
+    if content_start.checked_add(len)? > bytes.len() {
+        return None;
+    }
+    Some((tag, content_start, len, content_start + len))
+}
+
+/// The `(tag, content)` children of a DER value whose content spans
+/// `content[..]`, or `None` when they do not tile it exactly.
+fn der_children(content: &[u8]) -> Option<Vec<(u8, &[u8])>> {
+    let mut children = Vec::new();
+    let mut pos = 0;
+    while pos < content.len() {
+        let (tag, start, len, next) = read_tlv(content, pos)?;
+        children.push((tag, &content[start..start + len]));
+        pos = next;
+    }
+    Some(children)
+}
+
+/// Days from 1970-01-01 to a civil date (Howard Hinnant's algorithm).
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d.saturating_sub(1) as i64;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+/// Parse an ASN.1 time (UTCTime `0x17` or GeneralizedTime `0x18`) to Unix
+/// seconds. Two-digit years follow RFC 5280: 50-99 is 19xx, 00-49 is 20xx.
+fn parse_asn1_time(tag: u8, content: &[u8]) -> Option<i64> {
+    let text = std::str::from_utf8(content).ok()?;
+    let digits = |from: usize, count: usize| -> Option<i64> {
+        let slice = text.get(from..from + count)?;
+        if !slice.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        slice.parse().ok()
+    };
+    let (year, mut at) = match tag {
+        0x17 => (2000 + digits(0, 2)? - if digits(0, 2)? >= 50 { 100 } else { 0 }, 2),
+        0x18 => (digits(0, 4)?, 4),
+        _ => return None,
+    };
+    let month = digits(at, 2)? as u32;
+    let day = digits(at + 2, 2)? as u32;
+    let hour = digits(at + 4, 2)?;
+    let minute = digits(at + 6, 2)?;
+    let mut seconds = 0i64;
+    at += 8;
+    if text.len() >= at + 2 && text[at..at + 2].bytes().all(|b| b.is_ascii_digit()) {
+        seconds = digits(at, 2)?;
+        at += 2;
+    }
+    if !(1..=12).contains(&month) || day == 0 || day > 31 || hour >= 24 || minute >= 60 || seconds > 60 {
+        return None;
+    }
+    // Fractional seconds, then the zone: `Z` or +/-HHMM (or +/-HH:MM).
+    if text.as_bytes().get(at) == Some(&b'.') {
+        at += 1;
+        while text.as_bytes().get(at).is_some_and(|b| b.is_ascii_digit()) {
+            at += 1;
+        }
+    }
+    let offset = match text.as_bytes().get(at) {
+        Some(b'Z') => 0,
+        Some(b'+') | Some(b'-') => {
+            let sign = if text.as_bytes()[at] == b'+' { 1 } else { -1 };
+            let (oh, om) = if text.as_bytes().get(at + 3) == Some(&b':') {
+                (digits(at + 1, 2)?, digits(at + 4, 2)?)
+            } else {
+                (digits(at + 1, 2)?, digits(at + 3, 2)?)
+            };
+            sign * (oh * 3600 + om * 60)
+        }
+        _ => return None,
+    };
+    Some(
+        days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + seconds - offset,
+    )
+}
+
+/// Whether `der` is a certificate whose validity window covers `now`.
+/// `None` when the DER cannot be walked to the validity field (a test
+/// fixture, a truncated leaf): the caller then falls back to the pin
+/// alone, exactly as before — a fingerprint match plus the TLS stack's
+/// own signature check is still required either way.
+fn cert_valid_at(der: &[u8], now: UnixTime) -> Option<bool> {
+    let (tag, start, len, _) = read_tlv(der, 0)?;
+    if tag != 0x30 {
+        return None;
+    }
+    // First child of the Certificate SEQUENCE is the TBSCertificate.
+    let tbs = der_children(&der[start..start + len])?.into_iter().next()?;
+    if tbs.0 != 0x30 {
+        return None;
+    }
+    let fields = der_children(tbs.1)?;
+    // version?, serial, signature, issuer, validity, subject, ...
+    let validity_index = if fields.first().is_some_and(|(tag, _)| *tag == 0xa0) {
+        4
+    } else {
+        3
+    };
+    let (tag, validity) = fields.get(validity_index)?;
+    if *tag != 0x30 {
+        return None;
+    }
+    let mut times = der_children(validity)?.into_iter();
+    let (not_before_tag, not_before) = times.next()?;
+    let (not_after_tag, not_after) = times.next()?;
+    if times.next().is_some() {
+        return None;
+    }
+    let not_before = parse_asn1_time(not_before_tag, not_before)?;
+    let not_after = parse_asn1_time(not_after_tag, not_after)?;
+    Some(now.as_secs() >= not_before && now.as_secs() <= not_after)
+}
+
 impl ServerCertVerifier for PinningVerifier {
     fn verify_server_cert(
         &self,
@@ -90,9 +230,10 @@ impl ServerCertVerifier for PinningVerifier {
 
         let Some(inner) = &self.inner else {
             // Nothing public to validate against: record the fingerprint for
-            // the trust prompt and accept only a pinned leaf.
-            *self.observed.lock().unwrap() = Some(canonical);
-            return if pinned {
+            // the trust prompt and accept only a pinned leaf, still inside
+            // its validity window when that window can be read.
+            *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
+            return if pinned && cert_valid_at(end_entity.as_ref(), now) != Some(false) {
                 Ok(ServerCertVerified::assertion())
             } else {
                 Err(TlsError::InvalidCertificate(
@@ -107,22 +248,24 @@ impl ServerCertVerifier for PinningVerifier {
                 // next unrelated network failure (server down, DNS, timeout)
                 // read as "untrusted certificate" and raise a trust prompt for
                 // a certificate that is perfectly fine.
-                *self.observed.lock().unwrap() = None;
+                *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
                 Ok(verified)
             }
             // Public validation failed (self-signed / unknown CA). Record the
             // fingerprint so the caller can offer it for confirmation, and
             // accept only if the user pinned this exact leaf certificate.
             //
-            // Note the pinned branch deliberately does not re-check the host
-            // name or validity dates: pins are stored per `server_url`, so a
-            // pin can only ever be presented for the server it was confirmed
-            // on, and self-signed home servers routinely have no matching SAN
-            // (reached by IP, or a bare CN) — which is exactly the case this
-            // feature exists to support.
+            // The pinned branch still does not re-check the host name: pins
+            // are stored per `server_url`, so a pin can only ever be
+            // presented for the server it was confirmed on, and self-signed
+            // home servers routinely have no matching SAN (reached by IP, or
+            // a bare CN) — which is exactly the case this feature exists to
+            // support. Validity dates, though, are enforced when the DER
+            // can be read: an expired or not-yet-valid pinned certificate
+            // is rejected until the user re-confirms it.
             Err(err) => {
-                *self.observed.lock().unwrap() = Some(canonical);
-                if pinned {
+                *self.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(canonical);
+                if pinned && cert_valid_at(end_entity.as_ref(), now) != Some(false) {
                     Ok(ServerCertVerified::assertion())
                 } else {
                     Err(err)
@@ -379,12 +522,12 @@ mod tests {
         let verifier = pinning(Arc::new(Fixed(true)), Vec::new());
         // A fingerprint left over from an earlier failed handshake must not
         // turn the next unrelated network error into a trust prompt.
-        *verifier.observed.lock().unwrap() = Some(fingerprint(b"earlier"));
+        *verifier.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fingerprint(b"earlier"));
         let name = ServerName::try_from("music.example.com").unwrap();
         assert!(verifier
             .verify_server_cert(&leaf, &[], &name, &[], UnixTime::now())
             .is_ok());
-        assert_eq!(*verifier.observed.lock().unwrap(), None);
+        assert_eq!(*verifier.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()), None);
     }
 
     #[test]
@@ -401,7 +544,7 @@ mod tests {
             ))
         ));
         assert_eq!(
-            unpinned.observed.lock().unwrap().as_deref(),
+            unpinned.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_deref(),
             Some(fingerprint(leaf.as_ref()).as_str()),
             "the fingerprint is offered for confirmation"
         );
@@ -457,7 +600,7 @@ mod tests {
             .verify_server_cert(&leaf, &[], &name, &[], now)
             .is_err());
         assert_eq!(
-            unpinned.observed.lock().unwrap().as_deref(),
+            unpinned.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_deref(),
             Some(fingerprint(leaf.as_ref()).as_str()),
             "the fingerprint is offered for confirmation"
         );
@@ -467,6 +610,79 @@ mod tests {
             .verify_server_cert(&leaf, &[], &name, &[], now)
             .is_ok());
         assert!(!pinned.supported_verify_schemes().is_empty());
+    }
+
+    /// Minimal DER builders for a synthetic certificate: only the validity
+    /// field matters to `cert_valid_at`.
+    fn der_len(n: usize) -> Vec<u8> {
+        if n < 0x80 {
+            vec![n as u8]
+        } else {
+            let mut bytes = n.to_be_bytes();
+            while bytes.len() > 1 && bytes[0] == 0 {
+                bytes.remove(0);
+            }
+            let mut out = vec![0x80 | bytes.len() as u8];
+            out.extend(bytes);
+            out
+        }
+    }
+    fn der_tlv(tag: u8, content: &[u8]) -> Vec<u8> {
+        let mut out = vec![tag];
+        out.extend(der_len(content.len()));
+        out.extend(content);
+        out
+    }
+    fn der_seq(children: &[Vec<u8>]) -> Vec<u8> {
+        der_tlv(0x30, &children.concat())
+    }
+    fn synthetic_cert(not_before: (u8, &str), not_after: (u8, &str)) -> Vec<u8> {
+        let validity = der_seq(&[
+            der_tlv(not_before.0, not_before.1.as_bytes()),
+            der_tlv(not_after.0, not_after.1.as_bytes()),
+        ]);
+        let tbs = der_seq(&[
+            der_tlv(0xa0, &der_tlv(0x02, &[2])),
+            der_tlv(0x02, &[1]),
+            der_seq(&[]),
+            der_seq(&[]),
+            validity,
+            der_seq(&[]),
+        ]);
+        der_seq(&[tbs, der_seq(&[]), der_tlv(0x03, &[0])])
+    }
+
+    #[test]
+    fn a_pinned_certificate_outside_its_validity_window_is_rejected() {
+        let name = ServerName::try_from("music.home").unwrap();
+        let now = UnixTime::now();
+        let pinned_verifier = |der: Vec<u8>| {
+            let leaf = CertificateDer::from(der.clone());
+            (
+                pinning(Arc::new(Fixed(false)), vec![normalize(&fingerprint(&der))]),
+                leaf,
+            )
+        };
+        // Expired: both ends in the past.
+        let (verifier, leaf) = pinned_verifier(synthetic_cert(
+            (0x17, "010101000000Z"),
+            (0x17, "200101000000Z"),
+        ));
+        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_err());
+        // Not yet valid: starts in the future (GeneralizedTime).
+        let (verifier, leaf) = pinned_verifier(synthetic_cert(
+            (0x18, "20990101000000Z"),
+            (0x18, "21000101000000Z"),
+        ));
+        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_err());
+        // Inside the window: passes on the pin alone.
+        let (verifier, leaf) = pinned_verifier(synthetic_cert(
+            (0x17, "010101000000Z"),
+            (0x18, "20990101000000Z"),
+        ));
+        assert!(verifier.verify_server_cert(&leaf, &[], &name, &[], now).is_ok());
+        // Unparseable DER falls back to the pin alone (existing behaviour).
+        assert_eq!(cert_valid_at(b"not really a certificate", now), None);
     }
 
     #[test]

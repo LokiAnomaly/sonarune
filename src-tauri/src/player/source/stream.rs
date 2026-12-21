@@ -128,7 +128,7 @@ pub(super) async fn open(
     let download = StreamDownload::from_stream(stream, storage, settings)
         .await
         .map_err(|e| AppError::Audio(format!("stream buffer failed: {e}")))?;
-    let file = reading.lock().unwrap().take();
+    let file = reading.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take();
     if len.is_some() && file.is_none() {
         return Err(AppError::Audio("stream buffer failed: no temp file".into()));
     }
@@ -891,7 +891,7 @@ mod tests {
                             .or(line.strip_prefix("Range: "))
                     })
                     .map(str::to_string);
-                log.lock().unwrap().push(range.clone());
+                log.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(range.clone());
                 let answer = script[n.min(script.len() - 1)];
                 // Like Kestrel, a range that makes no sense (it ends before
                 // it starts) is ignored: the whole file, 200.
@@ -963,7 +963,7 @@ mod tests {
 
     impl Server {
         fn ranges(&self) -> Vec<Option<String>> {
-            self.requests.lock().unwrap().clone()
+            self.requests.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
         }
     }
 
@@ -1478,7 +1478,7 @@ mod tests {
                         line.push_str(&format!(" {}={value:?}", field.name()));
                     },
                 );
-                self.0.lock().unwrap().push(line);
+                self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(line);
             }
         }
     }
@@ -1515,7 +1515,7 @@ mod tests {
             drop(runtime);
         });
         drop(reader);
-        assert_eq!(*errors.0.lock().unwrap(), ["probe message=probe"]);
+        assert_eq!(*errors.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()), ["probe message=probe"]);
     }
 
     /// `seconds` of a stereo tone as Ogg-Opus at 256 kbit/s, a page every
@@ -1784,7 +1784,7 @@ mod tests {
         assert_eq!(watch.waited(later), Duration::ZERO);
         watch.leave(2);
         assert_eq!(watch.waited(later), Duration::ZERO);
-        assert_eq!(*watch.seen.lock().unwrap(), None);
+        assert_eq!(*watch.seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()), None);
     }
 
     /// The seek times of `mp3::demux`'s `long_mix_seek_times` (run that

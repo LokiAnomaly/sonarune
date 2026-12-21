@@ -158,10 +158,10 @@ impl stream_download::storage::StorageProvider for StreamFiles {
         let file = stream_file(self.dir)?;
         if let Some(slot) = &self.wave_file {
             if let Ok(second) = file.reopen() {
-                *slot.lock().unwrap() = Some(second);
+                *slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(second);
             }
         }
-        *self.reading.lock().unwrap() = Some(file.reopen()?);
+        *self.reading.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(file.reopen()?);
         let writer = file.reopen()?;
         Ok((file, writer))
     }
@@ -621,7 +621,7 @@ impl DownloadState {
         self.total.store(total.unwrap_or(0), Ordering::Relaxed);
         self.start.store(chunk.start, Ordering::Relaxed);
         self.end.store(chunk.end, Ordering::Relaxed);
-        merge_range(&mut self.on_disk.lock().unwrap(), chunk);
+        merge_range(&mut self.on_disk.lock().unwrap_or_else(|poisoned| poisoned.into_inner()), chunk);
         self.arrived.notify_all();
         self.changed.notify_one();
     }
@@ -639,7 +639,7 @@ impl DownloadState {
     /// Something changed that a waiting reader has to look at. The lock makes
     /// sure the news cannot slip in between its look and its wait.
     fn wake(&self) {
-        drop(self.on_disk.lock().unwrap());
+        drop(self.on_disk.lock().unwrap_or_else(|poisoned| poisoned.into_inner()));
         self.arrived.notify_all();
         self.changed.notify_one();
     }
@@ -650,7 +650,7 @@ impl DownloadState {
 
     /// Where the next range on disk after `pos` starts, if one does.
     fn on_disk_after(&self, pos: u64) -> Option<u64> {
-        let ranges = self.on_disk.lock().unwrap();
+        let ranges = self.on_disk.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let at = ranges.partition_point(|range| range.start <= pos);
         ranges.get(at).map(|range| range.start)
     }
@@ -658,10 +658,16 @@ impl DownloadState {
     /// How many bytes from `pos` are on disk, up to `want`. With `patience`,
     /// waits that long for news when there are none yet.
     fn on_disk_from(&self, pos: u64, want: u64, patience: Option<Duration>) -> u64 {
-        let mut ranges = self.on_disk.lock().unwrap();
+        let mut ranges = self.on_disk.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut on_disk = disk_run(&ranges, pos, want);
         if let (0, Some(patience)) = (on_disk, patience) {
-            ranges = self.arrived.wait_timeout(ranges, patience).unwrap().0;
+            // Poisoned only if a writer panicked mid-update; the ranges
+            // are still usable, so recover instead of taking playback down.
+            ranges = self
+                .arrived
+                .wait_timeout(ranges, patience)
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .0;
             on_disk = disk_run(&ranges, pos, want);
         }
         on_disk
@@ -1568,10 +1574,10 @@ mod tests {
             );
             let (reader, writer) = storage.into_reader_writer(Some(len)).unwrap();
             assert!(
-                wave_file.lock().unwrap().is_some(),
+                wave_file.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_some(),
                 "{len}: no waveform handle"
             );
-            assert!(reading.lock().unwrap().is_some(), "{len}: no reader handle");
+            assert!(reading.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_some(), "{len}: no reader handle");
             drop((reader, writer));
         }
     }
@@ -1790,14 +1796,14 @@ mod tests {
         struct Witness(Arc<Mutex<Option<std::thread::ThreadId>>>);
         impl Drop for Witness {
             fn drop(&mut self) {
-                *self.0.lock().unwrap() = Some(std::thread::current().id());
+                *self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(std::thread::current().id());
             }
         }
         let dropped_on = Arc::new(Mutex::new(None));
         drop(Reaped::new(Witness(dropped_on.clone())));
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         let thread = loop {
-            if let Some(thread) = *dropped_on.lock().unwrap() {
+            if let Some(thread) = *dropped_on.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) {
                 break thread;
             }
             assert!(std::time::Instant::now() < deadline, "never dropped");

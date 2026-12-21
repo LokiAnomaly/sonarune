@@ -15,12 +15,26 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
+use zeroize::Zeroize;
 
 /// Secrets the credential store could not take, by (service, user).
 static MEMORY: Mutex<Option<HashMap<(String, String), String>>> = Mutex::new(None);
-/// Set once the credential store turned a secret away.
+/// Set while the credential store has turned a secret away. Cleared again
+/// by the first successful store operation, so a keyring that comes up
+/// later (daemon started, store unlocked) stops the UI reporting the
+/// sign-in as run-only.
 static MISSING: AtomicBool = AtomicBool::new(false);
+
+/// Lock `MEMORY`, recovering from poisoning: a panicking writer must not
+/// take every later secret with it.
+fn lock_memory() -> MutexGuard<'static, Option<HashMap<(String, String), String>>> {
+    MEMORY.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn note_present() {
+    MISSING.store(false, Ordering::Relaxed);
+}
 
 /// Whether `err` means "there is no store to keep it in", as opposed to a
 /// store that answered (no such entry, a value it cannot read).
@@ -38,23 +52,27 @@ fn note_missing(err: &keyring::Error) {
 }
 
 fn remember(key: &(String, String), secret: &str) {
-    MEMORY
-        .lock()
-        .unwrap()
-        .get_or_insert_with(HashMap::new)
-        .insert(key.clone(), secret.to_string());
+    let mut memory = lock_memory().get_or_insert_with(HashMap::new);
+    // Wipe the superseded copy before dropping it.
+    if let Some(old) = memory.insert(key.clone(), secret.to_string()) {
+        let mut old = old;
+        old.zeroize();
+    }
 }
 
 fn recall(key: &(String, String)) -> Option<String> {
-    MEMORY.lock().unwrap().as_ref()?.get(key).cloned()
+    lock_memory().as_ref()?.get(key).cloned()
 }
 
 fn forget(key: &(String, String)) -> bool {
-    MEMORY
-        .lock()
-        .unwrap()
+    let removed = lock_memory()
         .as_mut()
-        .is_some_and(|memory| memory.remove(key).is_some())
+        .and_then(|memory| memory.remove(key));
+    if let Some(mut secret) = removed {
+        secret.zeroize();
+        return true;
+    }
+    false
 }
 
 /// Whether the secrets of this run are in the credential store, and will be
@@ -73,7 +91,10 @@ pub struct Secret {
 impl Secret {
     pub fn new(service: &str, user: &str) -> keyring::Result<Self> {
         let entry = match keyring::Entry::new(service, user) {
-            Ok(entry) => Some(entry),
+            Ok(entry) => {
+                note_present();
+                Some(entry)
+            }
             Err(err) if no_store(&err) => {
                 note_missing(&err);
                 None
@@ -91,6 +112,8 @@ impl Secret {
             match entry.set_password(secret) {
                 Err(err) if no_store(&err) => note_missing(&err),
                 Ok(()) => {
+                    // The store took it after all: it is present again.
+                    note_present();
                     // A copy from before the store came up is out of date.
                     forget(&self.key);
                     return Ok(());
@@ -112,7 +135,11 @@ impl Secret {
             match entry.get_password() {
                 Err(err) if no_store(&err) => note_missing(&err),
                 Err(keyring::Error::NoEntry) => {}
-                other => return other,
+                Ok(value) => {
+                    note_present();
+                    return Ok(value);
+                }
+                Err(err) => return Err(err),
             }
         }
         recall(&self.key).ok_or(keyring::Error::NoEntry)
@@ -167,6 +194,17 @@ mod tests {
             token.delete_credential(),
             Err(keyring::Error::NoEntry)
         ));
+    }
+
+    #[test]
+    fn a_store_that_comes_back_clears_the_missing_flag() {
+        note_missing(&keyring::Error::NoDefaultStore);
+        assert!(!persistent());
+        note_present();
+        assert!(persistent());
+        // Leave the flag as the test found the rest of the suite: missing
+        // again only matters for `persistent()`, which no other test reads.
+        note_missing(&keyring::Error::NoDefaultStore);
     }
 
     #[test]
