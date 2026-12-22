@@ -54,19 +54,28 @@ impl WaveformCache {
         if !needed && self.get(item_id).is_some() {
             return false;
         }
-        self.running.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(item_id.to_string())
+        self.running
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(item_id.to_string())
     }
 
     fn finish(&self, item_id: &str, peaks: Option<Arc<Vec<u8>>>) {
         if let Some(peaks) = peaks {
-            let mut done = self.done.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut done = self
+                .done
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             done.retain(|(id, _)| id != item_id);
             done.push_back((item_id.to_string(), peaks));
             while done.len() > CACHE_TRACKS {
                 done.pop_front();
             }
         }
-        self.running.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(item_id);
+        self.running
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(item_id);
     }
 }
 
@@ -113,7 +122,12 @@ impl WaveformJob {
         if !self.request.cache.begin(&self.item_id, analysis_missing) {
             return;
         }
-        let Some(file) = self.file.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take() else {
+        let Some(file) = self
+            .file
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        else {
             self.request.cache.finish(&self.item_id, None);
             return;
         };

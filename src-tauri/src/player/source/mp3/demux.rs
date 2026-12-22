@@ -751,8 +751,7 @@ mod tests {
                 (state >> 24) as u8
             })
             .collect();
-        if let Ok(mut decoder) = IndexedMp3::new(Cursor::new(garbage), 4096, 0, false)
-        {
+        if let Ok(mut decoder) = IndexedMp3::new(Cursor::new(garbage), 4096, 0, false) {
             decoder.by_ref().take(1_000).for_each(drop);
         }
     }

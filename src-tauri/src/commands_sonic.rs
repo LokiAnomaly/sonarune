@@ -50,10 +50,7 @@ pub async fn sonic_status(state: State<'_, AppState>) -> AppResult<ScanStatus> {
 }
 
 #[tauri::command]
-pub async fn sonic_set_scan(
-    state: State<'_, AppState>,
-    enabled: bool,
-) -> AppResult<()> {
+pub async fn sonic_set_scan(state: State<'_, AppState>, enabled: bool) -> AppResult<()> {
     state.sonic_scan.set_enabled(&state.store, enabled);
     Ok(())
 }

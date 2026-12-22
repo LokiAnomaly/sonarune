@@ -255,9 +255,18 @@ pub fn set_labels(app: &AppHandle, labels: TrayLabels) {
     let Some(tray) = app.try_state::<TrayState>() else {
         return;
     };
-    *tray.labels.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = labels;
-    *tray.last_player.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
-    *tray.last_window_visible.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    *tray
+        .labels
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = labels;
+    *tray
+        .last_player
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    *tray
+        .last_window_visible
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     refresh(app);
 }
 
@@ -265,7 +274,11 @@ pub fn update_player(app: &AppHandle, state: &PlayerState) {
     let Some(tray) = app.try_state::<TrayState>() else {
         return;
     };
-    let labels = tray.labels.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+    let labels = tray
+        .labels
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
     let current = state.current.as_ref().map(|track| {
         let value = if track.artist.is_empty() {
             track.name.clone()
@@ -279,7 +292,10 @@ pub fn update_player(app: &AppHandle, state: &PlayerState) {
     let playing = state.status == PlaybackStatus::Playing
         || (state.status == PlaybackStatus::Loading && !state.pending_pause);
     let key = (now_playing.clone(), playing, state.queue_len);
-    let mut last = tray.last_player.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut last = tray
+        .last_player
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if last.as_ref() == Some(&key) {
         return;
     }
@@ -306,7 +322,10 @@ fn update_window_visibility(app: &AppHandle, visible: bool) {
     let Some(tray) = app.try_state::<TrayState>() else {
         return;
     };
-    let mut last = tray.last_window_visible.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut last = tray
+        .last_window_visible
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if *last == Some(visible) {
         return;
     }
@@ -341,7 +360,10 @@ fn update_window_visibility(app: &AppHandle, visible: bool) {
             }
         }
     }
-    let labels = tray.labels.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let labels = tray
+        .labels
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let _ = tray
         .window
         .set_text(if visible { &labels.hide } else { &labels.show });
