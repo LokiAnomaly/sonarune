@@ -627,7 +627,9 @@ static LAST_ANSWER: std::sync::Mutex<Option<(UpdateChannel, UpdateInfo)>> =
     std::sync::Mutex::new(None);
 
 fn remember(channel: UpdateChannel, info: &UpdateInfo) {
-    *LAST_ANSWER.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((channel, info.clone()));
+    *LAST_ANSWER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((channel, info.clone()));
 }
 
 fn known(channel: UpdateChannel) -> Option<UpdateInfo> {
@@ -1039,7 +1041,10 @@ mod tests {
         let started = Instant::now();
         let saved = run_bounded(
             |task| {
-                parked.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(task);
+                parked
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push(task);
                 Ok(())
             },
             || "saved",

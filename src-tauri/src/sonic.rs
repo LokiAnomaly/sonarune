@@ -385,7 +385,9 @@ pub fn index_containing(
     let generation = store.analysis_generation();
     // Held while building on purpose: a second caller waits for this build
     // instead of starting the same one.
-    let mut cached = cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut cached = cache
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(built) = cached.as_ref() {
         if built.server == *server
             && still_good(

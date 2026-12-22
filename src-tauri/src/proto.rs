@@ -66,7 +66,10 @@ fn app_origin(request: &tauri::http::Request<Vec<u8>>) -> Option<String> {
     .then(|| origin.to_string())
 }
 
-fn cors_headers(builder: tauri::http::response::Builder, origin: &Option<String>) -> tauri::http::response::Builder {
+fn cors_headers(
+    builder: tauri::http::response::Builder,
+    origin: &Option<String>,
+) -> tauri::http::response::Builder {
     match origin {
         Some(origin) => builder
             .header("Access-Control-Allow-Origin", origin.as_str())
@@ -76,12 +79,9 @@ fn cors_headers(builder: tauri::http::response::Builder, origin: &Option<String>
 }
 
 fn not_found(origin: &Option<String>) -> Response<Vec<u8>> {
-    cors_headers(
-        Response::builder().status(StatusCode::NOT_FOUND),
-        origin,
-    )
-    .body(Vec::new())
-    .unwrap()
+    cors_headers(Response::builder().status(StatusCode::NOT_FOUND), origin)
+        .body(Vec::new())
+        .unwrap()
 }
 
 fn ok_image(bytes: Vec<u8>, origin: &Option<String>) -> Response<Vec<u8>> {
