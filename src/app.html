@@ -23,7 +23,7 @@
 
       // Re-apply the persisted accent before first paint (kept in sync with
       // src/lib/theme.ts, which handles changes from the settings UI). The app
-      // is AMOLED dark only, so there is no mode to restore here.
+      // is dark only, so there is no light mode to restore here.
       function onAccentFor(hex) {
         var h = String(hex || "").replace("#", "");
         if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -57,6 +57,15 @@
       } catch (e) {
         /* storage unavailable: nothing to carry over */
       }
+      // Paint the background last shown (src/lib/material.ts) before the app
+      // loads. The mini player and projector windows stay black.
+      try {
+        if (!/^\/(mini|projector)/.test(location.pathname) &&
+            localStorage.getItem("sonarune.material.shown") === "mica")
+          document.documentElement.dataset.material = "mica";
+      } catch (e) {
+        /* storage unavailable: black until the app asks */
+      }
       try {
         var savedTheme = JSON.parse(localStorage.getItem("sonarune.theme") || "null");
         if (savedTheme) {
@@ -74,7 +83,7 @@
           );
           // Accent from the cover: start with the last cover accent rather
           // than flashing the fixed one until the cover is read.
-          if (savedTheme.accentMode !== "fixed") {
+          if (savedTheme.accentMode !== "fixed" && savedTheme.accentMode !== "system") {
             var coverAccent = JSON.parse(
               localStorage.getItem("sonarune.coverAccent.v2") || "null"
             );

@@ -21,6 +21,7 @@ mod legacy;
 mod library_watch;
 mod player;
 mod proto;
+mod shell;
 mod sonic;
 mod sonic_scan;
 mod store;
@@ -212,8 +213,14 @@ pub fn run() {
                 }
             } else if matches!(
                 event,
-                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_)
+                tauri::WindowEvent::Resized(_)
+                    | tauri::WindowEvent::Focused(_)
+                    | tauri::WindowEvent::ScaleFactorChanged { .. }
             ) {
+                #[cfg(windows)]
+                if window.label() == "main" {
+                    shell::reposition(window);
+                }
                 tray::sync_main_window_visibility(window.app_handle());
             }
         })
@@ -301,6 +308,10 @@ pub fn run() {
                     tracing::warn!("restoring the session at startup failed: {e}");
                 }
             });
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                shell::setup(&window);
+            }
             tray::setup(app.handle())?;
 
             if desktop_settings.start_minimized {
@@ -323,6 +334,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::restore_session,
+            shell::set_window_material,
+            shell::get_system_accent,
             commands::connect,
             commands::quick_connect_start,
             commands::quick_connect_poll,

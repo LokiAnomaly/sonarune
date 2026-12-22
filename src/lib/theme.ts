@@ -1,7 +1,7 @@
 /**
  * Theme handling: the accent color.
  *
- * The app is AMOLED dark only — there is no light mode, so nothing here sets a
+ * The app is dark only — there is no light mode, so nothing here sets a
  * mode or a `data-theme` attribute. Persisted in localStorage
  * ("sonarune.theme"). An inline script in app.html re-applies the stored
  * accent before first paint, so this module only has to handle changes made
@@ -9,9 +9,12 @@
  * (idempotent) for anything the pre-paint script missed.
  */
 
+import { api } from "#lib/api.js";
+import { MATERIAL_CHANGED } from "#lib/material.js";
+
 /** "cover": the accent follows the playing cover; the stored fixed accent
  *  stays as the fallback (grey artwork, nothing playing yet). */
-type AccentMode = "fixed" | "cover";
+type AccentMode = "fixed" | "cover" | "system";
 
 export interface ThemeSettings {
   accent: string;
@@ -96,7 +99,8 @@ export function loadTheme(): ThemeSettings {
         typeof parsed.accentHover === "string"
           ? parsed.accentHover
           : DEFAULT_THEME.accentHover,
-      accentMode: parsed.accentMode === "fixed" ? "fixed" : "cover",
+      accentMode:
+        parsed.accentMode === "fixed" || parsed.accentMode === "system" ? parsed.accentMode : "cover",
     };
   } catch {
     return { ...DEFAULT_THEME };
@@ -219,6 +223,10 @@ function accentFor(theme: ThemeSettings): AccentColors {
   if (theme.accentMode === "cover" && coverHue) {
     return coverAccent(coverHue, baseLuminance());
   }
+  if (theme.accentMode === "system" && systemHex) {
+    const accent = readableAccent(systemHex, baseLuminance());
+    return { accent, hover: lightenHex(accent), onAccent: onAccentFor(accent) };
+  }
   // Before the first cover is analysed, keep the accent the pre-paint script
   // already applied instead of flashing the fixed one.
   if (theme.accentMode === "cover" && !coverKnown) {
@@ -244,6 +252,34 @@ function writeAccent(theme: ThemeSettings): void {
   window.dispatchEvent(new Event(ACCENT_CHANGED));
 }
 
+/** The accent set in Windows, as last read; null where there is none. */
+let systemHex: string | null = null;
+
+/** Lighten a color until it reads against the background, as Windows uses a
+ *  lighter shade of the accent in dark mode. */
+export function readableAccent(hex: string, backgroundLuminance: number): string {
+  let color = hex;
+  for (let i = 0; i < 20; i++) {
+    const lum = hexLuminance(color);
+    if (lum === null || contrastRatio(lum, backgroundLuminance) >= MIN_ACCENT_CONTRAST) break;
+    color = lightenHex(color, 0.06);
+  }
+  return color;
+}
+
+/** Read the Windows accent again (at startup and when the window gets focus,
+ *  since the user changes it in another window). Resolves to it. */
+export async function refreshSystemAccent(): Promise<string | null> {
+  try {
+    systemHex = (await api.getSystemAccent()) || null;
+  } catch {
+    systemHex = null;
+  }
+  const theme = loadTheme();
+  if (theme.accentMode === "system") writeAccent(theme);
+  return systemHex;
+}
+
 /** Sets the accent custom properties and persists the settings. */
 export function applyTheme(theme: ThemeSettings): void {
   // No background on <html>: the window is frameless and transparent, and
@@ -266,5 +302,6 @@ function initTheme(): void {
 }
 
 if (typeof window !== "undefined") {
+  window.addEventListener(MATERIAL_CHANGED, () => writeAccent(loadTheme()));
   initTheme();
 }

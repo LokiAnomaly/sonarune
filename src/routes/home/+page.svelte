@@ -104,7 +104,7 @@
         title={m.album_play()}
       >
         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7L8 5z" />
+          <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
         </svg>
       </button>
     </div>
@@ -116,7 +116,7 @@
 {/snippet}
 
 <div class="p-6">
-  <h1 class="mb-5 text-2xl font-bold tracking-tight">{m.nav_home()}</h1>
+  <h1 class="mb-5 text-2xl font-semibold tracking-tight">{m.nav_home()}</h1>
 
   {#if error}
     <p class="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
@@ -151,7 +151,7 @@
   {#each rows as row, position (row.id)}
     <section class="group/row mb-8">
       <div class="mb-3 flex items-center gap-1">
-        <h2 class="text-lg font-bold tracking-tight">{row.title}</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{row.title}</h2>
         <!-- Arranging the page is a rare act, so the controls stay out of the
              way until the row is under the pointer or holds the focus. -->
         <span
@@ -165,7 +165,7 @@
             title={m.home_row_move_up()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 8l6 6H6l6-6z" />
+              <path d="M6.1 16.98a1.25 1.25 0 0 1-.94-2.07l5.52-6.31c.7-.8 1.94-.8 2.64 0l5.52 6.3c.7.82.13 2.08-.94 2.08z" />
             </svg>
           </button>
           <button
@@ -176,7 +176,7 @@
             title={m.home_row_move_down()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 16l-6-6h12l-6 6z" />
+              <path d="M6.1 8a1.25 1.25 0 0 0-.94 2.07l5.52 6.31c.7.8 1.94.8 2.64 0l5.52-6.3c.7-.82.13-2.08-.94-2.08z" />
             </svg>
           </button>
           <button
@@ -187,7 +187,7 @@
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
               <path
-                d="M12 7c-4.4 0-8 4.1-8 5s3.6 5 8 5 8-4.1 8-5-3.6-5-8-5zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM3.3 2.3 1.9 3.7l18.4 18.4 1.4-1.4L3.3 2.3z"
+                d="M12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8m0 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5m0-5a10 10 0 0 1 9.7 7.56.75.75 0 1 1-1.45.37 8.5 8.5 0 0 0-16.5 0 .75.75 0 0 1-1.45-.36A10 10 0 0 1 12 5.5"
               />
             </svg>
           </button>

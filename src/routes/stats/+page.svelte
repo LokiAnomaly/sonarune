@@ -107,8 +107,8 @@
 
 {#snippet tile(label: string, value: string, hint: string | null)}
   <div class="rounded-lg bg-card p-4">
-    <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">{label}</p>
-    <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+    <p class="text-xs font-semibold text-ink-muted">{label}</p>
+    <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
     {#if hint}
       <p class="mt-0.5 text-xs text-ink-muted">{hint}</p>
     {/if}
@@ -133,7 +133,7 @@
 {/snippet}
 
 <div class="p-6">
-  <h1 class="mb-1 text-2xl font-bold tracking-tight">{m.stats_title()}</h1>
+  <h1 class="mb-1 text-2xl font-semibold tracking-tight">{m.stats_title()}</h1>
   <p class="mb-6 text-xs text-ink-muted">{m.stats_note()}</p>
 
   {#if error}
@@ -163,7 +163,7 @@
     <div class="mb-8 grid gap-4 lg:grid-cols-2">
       {#if artistBars.length > 0}
         <section class="rounded-lg bg-card p-5">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">
+          <h2 class="text-sm font-semibold text-ink-muted">
             {m.stats_top_artists()}
           </h2>
           <p class="mt-1 mb-4 text-xs text-ink-muted">{m.stats_top_artists_hint()}</p>
@@ -172,7 +172,7 @@
       {/if}
       {#if decadeBars.length > 0}
         <section class="rounded-lg bg-card p-5">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">
+          <h2 class="text-sm font-semibold text-ink-muted">
             {m.stats_decades()}
           </h2>
           <p class="mt-1 mb-4 text-xs text-ink-muted">{m.stats_decades_hint()}</p>
@@ -183,19 +183,19 @@
 
     {#if stats.mostPlayedAlbums.length > 0}
       <section class="mb-8">
-        <h2 class="mb-3 text-lg font-bold tracking-tight">{m.stats_most_played_albums()}</h2>
+        <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_most_played_albums()}</h2>
         {@render albumRow(stats.mostPlayedAlbums)}
       </section>
     {/if}
     {#if stats.mostPlayedTracks.length > 0}
       <section class="mb-8">
-        <h2 class="mb-3 text-lg font-bold tracking-tight">{m.stats_most_played_tracks()}</h2>
+        <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_most_played_tracks()}</h2>
         {@render trackList(stats.mostPlayedTracks)}
       </section>
     {/if}
     {#if stats.recentlyPlayed.length > 0}
       <section class="mb-8">
-        <h2 class="mb-3 text-lg font-bold tracking-tight">{m.stats_recently_played()}</h2>
+        <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_recently_played()}</h2>
         {@render trackList(stats.recentlyPlayed)}
       </section>
     {/if}

@@ -866,5 +866,11 @@
   "settings_sonic_progress": "{analysed} von {total} Titeln analysiert",
   "settings_sonic_not_listed": "Noch nicht gestartet",
   "settings_sonic_current": "gerade: {name}",
-  "settings_sonic_usage": "Rechtsklick auf einen Titel für ein Klang-Radio oder einen Klang-Weg zu einem anderen Titel; der Auto-DJ kann nach Klang weitermachen. Ist das hier aus, werden nur gespielte Titel analysiert – und davon nur FLAC-, MP3-, Ogg-, Opus- und WAV-Dateien, die von Anfang an laufen, weil der Server andere Formate beim Abspielen erst umwandelt."
+  "settings_sonic_usage": "Rechtsklick auf einen Titel für ein Klang-Radio oder einen Klang-Weg zu einem anderen Titel; der Auto-DJ kann nach Klang weitermachen. Ist das hier aus, werden nur gespielte Titel analysiert – und davon nur FLAC-, MP3-, Ogg-, Opus- und WAV-Dateien, die von Anfang an laufen, weil der Server andere Formate beim Abspielen erst umwandelt.",
+  "settings_material": "Fensterhintergrund",
+  "settings_material_hint": "Mica übernimmt einen sanften Farbton vom Desktophintergrund. AMOLED-Schwarz schaltet auf OLED-Bildschirmen Pixel ab.",
+  "settings_material_unsupported": "Mica setzt Windows 11 voraus.",
+  "settings_material_mica": "Mica",
+  "settings_material_black": "AMOLED-Schwarz",
+  "settings_accent_system": "Windows-Akzentfarbe"
 }

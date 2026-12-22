@@ -295,14 +295,14 @@
 
 <div class="p-6">
   <div class="mb-5">
-    <h1 class="text-2xl font-bold tracking-tight">{m.nav_smart_views()}</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{m.nav_smart_views()}</h1>
     <p class="mt-1 max-w-3xl text-sm text-ink-muted">{m.smart_subtitle()}</p>
   </div>
 
   <div class="grid items-start gap-5 xl:grid-cols-[17rem_minmax(0,1fr)]">
     <aside class="rounded-xl border border-edge bg-card p-3">
       <div class="mb-3 flex items-center gap-2 px-1">
-        <h2 class="mr-auto text-sm font-bold">{m.smart_saved_title()}</h2>
+        <h2 class="mr-auto text-sm font-semibold">{m.smart_saved_title()}</h2>
         <button
           class="flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
           onclick={newView}
@@ -310,7 +310,7 @@
           title={m.smart_new()}
         >
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-            <path d="M11 5h2v14h-2V5zm-6 6h14v2H5v-2z" />
+            <path d="M12 3.25c.41 0 .75.34.75.75v7.25H20a.75.75 0 0 1 0 1.5h-7.25V20a.75.75 0 0 1-1.5 0v-7.25H4a.75.75 0 0 1 0-1.5h7.25V4c0-.41.34-.75.75-.75" />
           </svg>
         </button>
       </div>
@@ -332,12 +332,12 @@
               >
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent">
                   <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                    <path d="m12 2 1.45 4.55L18 8l-4.55 1.45L12 14l-1.45-4.55L6 8l4.55-1.45L12 2zm6 11 .93 3.07L22 17l-3.07.93L18 21l-.93-3.07L14 17l3.07-.93L18 13zM5 12l1.14 3.86L10 17l-3.86 1.14L5 22l-1.14-3.86L0 17l3.86-1.14L5 12z" />
+                    <path d="M8.67 15.73q.37.27.83.27a1.4 1.4 0 0 0 1.33-.88l.61-1.86a2.9 2.9 0 0 1 1.82-1.81l1.78-.58a1.44 1.44 0 0 0-.06-2.74l-1.75-.57a2.9 2.9 0 0 1-1.82-1.82l-.58-1.78a1.45 1.45 0 0 0-2.73.02l-.59 1.8a2.9 2.9 0 0 1-1.77 1.78l-1.77.57a1.44 1.44 0 0 0 .01 2.73l1.76.57a2.9 2.9 0 0 1 1.82 1.83l.58 1.77q.15.44.53.7m-.38-4.25-.36-.4A4.4 4.4 0 0 0 6.21 10l-1.6-.5 1.61-.53A4.4 4.4 0 0 0 8.95 6.2l.52-1.58.51 1.59a4.4 4.4 0 0 0 2.79 2.77l1.61.52-1.58.52a4.4 4.4 0 0 0-2.78 2.77l-.51 1.59-.52-1.59q-.25-.71-.7-1.3m8.04 9.3q-.29-.2-.4-.55l-.34-1a1.3 1.3 0 0 0-.82-.83l-.99-.32A1.15 1.15 0 0 1 13 17a1.1 1.1 0 0 1 .77-1.08l1-.33a1.3 1.3 0 0 0 .8-.82l.33-.99a1.14 1.14 0 0 1 2.16-.02l.33 1.01a1.3 1.3 0 0 0 .82.82l.99.32a1.14 1.14 0 0 1 .04 2.17l-1.01.33a1.3 1.3 0 0 0-.82.82l-.32.99a1.14 1.14 0 0 1-1.76.56M15.3 17a2.8 2.8 0 0 1 1.7 1.7 2.8 2.8 0 0 1 1.7-1.7 2.8 2.8 0 0 1-1.72-1.7A2.8 2.8 0 0 1 15.3 17" />
                   </svg>
                 </span>
                 <span class="min-w-0">
                   <span class="block truncate text-sm font-semibold">{view.name}</span>
-                  <span class="block truncate text-[0.65rem] font-bold uppercase tracking-wide text-accent">
+                  <span class="block truncate text-xs font-semibold text-accent">
                     {m.smart_view_badge()}
                   </span>
                 </span>
@@ -349,7 +349,7 @@
                 title={m.smart_delete()}
               >
                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                  <path d="M6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7zm3-3h6l1 2H8l1-2z" />
+                  <path d="M10 5h4a2 2 0 1 0-4 0M8.5 5a3.5 3.5 0 1 1 7 0h5.75a.75.75 0 0 1 0 1.5h-1.32l-1.17 12.11A3.75 3.75 0 0 1 15.03 22H8.97a3.75 3.75 0 0 1-3.73-3.39L4.07 6.5H2.75a.75.75 0 0 1 0-1.5zm2 4.75a.75.75 0 0 0-1.5 0v7.5a.75.75 0 0 0 1.5 0zM14.25 9c.41 0 .75.34.75.75v7.5a.75.75 0 0 1-1.5 0v-7.5c0-.41.34-.75.75-.75m-7.52 9.47a2.25 2.25 0 0 0 2.24 2.03h6.06c1.15 0 2.12-.88 2.24-2.03L18.42 6.5H5.58z" />
                 </svg>
               </button>
             </div>
@@ -370,13 +370,13 @@
             />
           </label>
           <button
-            class="rounded-full border border-edge px-4 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+            class="rounded-md border border-edge px-4 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
             onclick={newView}
           >
             {m.smart_new()}
           </button>
           <button
-            class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
+            class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
             onclick={saveView}
             disabled={!name.trim()}
           >
@@ -384,7 +384,7 @@
           </button>
         </div>
 
-        <h2 class="mt-6 mb-3 text-sm font-bold">{m.smart_filters_title()}</h2>
+        <h2 class="mt-6 mb-3 text-sm font-semibold">{m.smart_filters_title()}</h2>
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label class="text-xs font-semibold text-ink-muted">
             {m.smart_year_from()}
@@ -477,7 +477,7 @@
               {#each strayGenreIds as id (id)}
                 <button
                   type="button"
-                  class="rounded-full border border-accent bg-accent px-3 py-1 text-xs font-semibold text-(--color-on-accent) transition-colors"
+                  class="rounded-md border border-accent bg-accent px-3 py-1 text-xs font-semibold text-(--color-on-accent) transition-colors"
                   onclick={() => toggleGenre(id)}
                   aria-pressed="true"
                   title={m.smart_genre_unknown_hint()}
@@ -488,7 +488,7 @@
               {#each genres ?? [] as genre (genre.id)}
                 <button
                   type="button"
-                  class="rounded-full border px-3 py-1 text-xs font-semibold transition-colors
+                  class="rounded-md border px-3 py-1 text-xs font-semibold transition-colors
                     {filter.genreIds.includes(genre.id)
                       ? 'border-accent bg-accent text-(--color-on-accent)'
                       : 'border-edge text-ink-muted hover:border-ink-muted hover:text-ink'}"
@@ -507,28 +507,28 @@
 
       <section class="mt-5">
         <div class="mb-3 flex flex-wrap items-center gap-2">
-          <h2 class="mr-auto text-lg font-bold tracking-tight">{m.smart_results()}</h2>
+          <h2 class="mr-auto text-lg font-semibold tracking-tight">{m.smart_results()}</h2>
           {#if total !== null}
             <span class="mr-2 text-xs font-medium text-ink-muted">
               {(total === 1 ? m.smart_tracks_one : m.smart_tracks_many)({ count: total })}
             </span>
           {/if}
           <button
-            class="rounded-full border border-edge px-3 py-1.5 text-xs font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+            class="rounded-md border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
             onclick={() => player.run(apiDiscovery.playSmartView(cloneSmartFilter(filter), false))}
             disabled={!hasResults || yearsInvalid}
           >
             {m.discover_play()}
           </button>
           <button
-            class="rounded-full border border-edge px-3 py-1.5 text-xs font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+            class="rounded-md border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
             onclick={() => player.run(apiDiscovery.playSmartView(cloneSmartFilter(filter), true))}
             disabled={!hasResults || yearsInvalid}
           >
             {m.discover_shuffle()}
           </button>
           <button
-            class="rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
+            class="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
             onclick={materialize}
             disabled={!name.trim() || !hasResults || materializing || yearsInvalid}
           >
@@ -539,7 +539,7 @@
         {#if error}
           <div class="mb-3 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
             <span>{m.error_generic({ message: error })}</span>
-            <button class="ml-auto font-bold underline" onclick={() => startQuery(filterSignature)}>
+            <button class="ml-auto font-semibold underline" onclick={() => startQuery(filterSignature)}>
               {m.discover_retry()}
             </button>
           </div>
@@ -615,7 +615,7 @@
         {#if hasMore && tracks.length > 0}
           <div class="mt-5 flex justify-center">
             <button
-              class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+              class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
               onclick={loadMore}
               disabled={loading}
             >

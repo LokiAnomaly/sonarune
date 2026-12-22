@@ -71,7 +71,7 @@
   onclick={review}
 >
   {m.cert_changed_banner()}
-  <span class="rounded-full bg-black/20 px-2 py-0.5">{m.cert_changed_review()}</span>
+  <span class="rounded-md bg-black/20 px-2 py-0.5">{m.cert_changed_review()}</span>
 </button>
 
 {#if reviewing}
@@ -92,13 +92,13 @@
         aria-modal="true"
         aria-label={m.cert_changed_title()}
       >
-        <h2 class="text-md font-bold tracking-tight">{m.cert_changed_title()}</h2>
+        <h2 class="text-md font-semibold tracking-tight">{m.cert_changed_title()}</h2>
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">{m.cert_changed_body()}</p>
-        <p class="mt-3 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+        <p class="mt-3 text-xs font-medium text-ink-muted">
           {m.setup_cert_fingerprint()}
         </p>
         <p
-          class="mt-1 break-all rounded bg-base px-2 py-1.5 font-mono text-[11px] leading-relaxed text-ink"
+          class="mt-1 break-all rounded bg-base px-2 py-1.5 font-mono text-xs leading-relaxed text-ink"
           data-testid="cert-fingerprint"
         >
           {reviewing}
@@ -108,14 +108,14 @@
         {/if}
         <div class="mt-5 flex justify-end gap-2">
           <button
-            class="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-50"
+            class="rounded-md px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-50"
             disabled={busy}
             onclick={close}
           >
             {m.cancel()}
           </button>
           <button
-            class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
+            class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
             disabled={busy}
             data-testid="cert-trust"
             onclick={trust}

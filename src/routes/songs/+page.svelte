@@ -194,7 +194,7 @@
 
 <div class="flex h-full min-h-0 flex-col p-6 pb-0">
   <div class="mb-5 flex shrink-0 items-baseline gap-3">
-    <h1 class="text-2xl font-bold tracking-tight">{m.nav_songs()}</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{m.nav_songs()}</h1>
     {#if total !== null}
       <span class="text-sm font-medium text-ink-muted">{(total === 1 ? m.songs_total_one : m.songs_total_many)({ count: total })}</span>
     {/if}

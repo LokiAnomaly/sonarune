@@ -138,18 +138,18 @@
 
 <div class="p-6">
   <div class="mb-1 flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto text-2xl font-bold tracking-tight">{m.history_title()}</h1>
+    <h1 class="mr-auto text-2xl font-semibold tracking-tight">{m.history_title()}</h1>
     {#if latestYear !== null}
       <a
         href="/history/year/{latestYear}"
-        class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover"
+        class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover"
       >
         {m.history_review_link()}
       </a>
     {/if}
     {#if entries.length > 0}
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={clearAll}
       >
         {m.history_clear_action()}
@@ -168,7 +168,7 @@
   {#if error}
     <div class="mb-4 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.error_generic({ message: error })}</span>
-      <button class="ml-auto font-bold underline" onclick={() => load(entries.length === 0)}>
+      <button class="ml-auto font-semibold underline" onclick={() => load(entries.length === 0)}>
         {m.discover_retry()}
       </button>
     </div>
@@ -185,7 +185,7 @@
 
   {#each days as day (day.key)}
     <section class="mb-6 max-w-3xl">
-      <h2 class="mb-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-2 text-sm font-semibold text-ink-muted">
         {dayLabel(day.date, now, { today: m.history_today(), yesterday: m.history_yesterday() }, locale)}
       </h2>
       <table class="w-full border-collapse text-sm">
@@ -227,7 +227,7 @@
               </td>
               <td class="w-9 rounded-r-md py-1.5 pr-2 text-right">
                 <button
-                  class="rounded-full p-1 text-ink-muted opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+                  class="rounded-md p-1 text-ink-muted opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
                   title={m.history_forget()}
                   aria-label={m.history_forget()}
                   onclick={(event) => {
@@ -237,7 +237,7 @@
                 >
                   <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
                     <path
-                      d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                      d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"
                     />
                   </svg>
                 </button>
@@ -252,7 +252,7 @@
   {#if entries.length > 0 && !exhausted}
     <div class="mt-2 flex max-w-3xl justify-center">
       <button
-        class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => load(false)}
         disabled={loading}
       >

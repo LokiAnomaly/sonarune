@@ -1,14 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pickAccent } from "#lib/ambient.js";
-import {
-  ACCENT_CHANGED,
-  applyTheme,
-  contrastRatio,
-  coverAccent,
-  DEFAULT_THEME,
-  hexLuminance,
-  setCoverHue,
-} from "#lib/theme.js";
+import { ACCENT_CHANGED, applyTheme, contrastRatio, coverAccent, DEFAULT_THEME, hexLuminance, setCoverHue, readableAccent } from "./theme.js";
 
 // --color-base in app.css. Keep in sync: the contrast assertions below are
 // only meaningful against the background the app actually paints.
@@ -144,5 +136,14 @@ describe("setCoverHue", () => {
   it("never paints the <html> background (the window is transparent)", () => {
     applyTheme({ ...DEFAULT_THEME });
     expect(document.documentElement.style.backgroundColor).toBe("");
+  });
+});
+
+describe("Windows accent", () => {
+  it("is lightened until it reads on the background, and left alone if it does", () => {
+    const background = hexLuminance("#202020")!;
+    const lifted = readableAccent("#00188f", background);
+    expect(contrastRatio(hexLuminance(lifted)!, background)).toBeGreaterThanOrEqual(3);
+    expect(readableAccent("#60cdff", background)).toBe("#60cdff");
   });
 });

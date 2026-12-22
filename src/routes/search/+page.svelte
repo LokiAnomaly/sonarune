@@ -320,7 +320,7 @@
       placeholder={m.search_placeholder()}
       aria-label={m.nav_search()}
       aria-activedescendant={selectedIndex >= 0 ? `search-result-${selectedIndex}` : undefined}
-      class="w-full max-w-2xl rounded-full bg-panel-2 px-5 py-3 text-sm font-medium outline-none placeholder:text-ink-muted focus:ring-2 focus:ring-ink/30"
+      class="w-full max-w-2xl rounded-md bg-panel-2 px-5 py-3 text-sm font-medium outline-none placeholder:text-ink-muted focus:ring-2 focus:ring-ink/30"
       {@attach (node) => node.focus()}
     />
     <p class="mt-2 text-xs text-ink-muted">{m.search_keyboard_hint()}</p>
@@ -330,7 +330,7 @@
         <button
           role="tab"
           aria-selected={kind === tab}
-          class="rounded-full px-4 py-2 text-sm font-bold transition-colors
+          class="rounded-md px-4 py-2 text-sm font-semibold transition-colors
             {kind === tab ? 'bg-accent text-(--color-on-accent)' : 'bg-panel-2 text-ink-muted hover:text-ink'}"
           onclick={() => selectKind(tab as SearchKind)}
         >
@@ -353,14 +353,14 @@
   {#if showHistory}
     <div class="mt-6 max-w-2xl shrink-0">
       <div class="mb-2 flex items-center justify-between">
-        <h2 class="text-xs font-bold uppercase tracking-wide text-ink-muted">{m.search_recent()}</h2>
+        <h2 class="text-xs font-semibold text-ink-muted">{m.search_recent()}</h2>
         <button class="text-xs font-semibold text-ink-muted hover:text-ink" onclick={clearHistory}>
           {m.search_clear_history()}
         </button>
       </div>
       <div class="flex flex-wrap gap-2">
         {#each history as query (query)}
-          <button class="rounded-full bg-panel-2 px-3 py-1.5 text-sm font-medium hover:bg-card" onclick={() => pickRecent(query)}>
+          <button class="rounded-md bg-panel-2 px-3 py-1.5 text-sm font-medium hover:bg-card" onclick={() => pickRecent(query)}>
             {query}
           </button>
         {/each}

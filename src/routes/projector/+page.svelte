@@ -292,7 +292,7 @@
         {/each}
       </p>
       {#if nextLyric}
-        <p class="mt-5 whitespace-pre-wrap text-[clamp(1rem,2vw,2rem)] font-bold text-ink/45">{nextLyric.text}</p>
+        <p class="mt-5 whitespace-pre-wrap text-[clamp(1rem,2vw,2rem)] font-semibold text-ink/45">{nextLyric.text}</p>
       {/if}
     </div>
   {/if}
@@ -325,20 +325,20 @@
   {/if}
 
   <div
-    class="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-black/65 p-1.5 shadow-xl backdrop-blur-sm transition-opacity duration-300 {controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}"
+    class="absolute right-4 top-4 flex items-center gap-1 rounded-md bg-black/65 p-1.5 shadow-xl backdrop-blur-sm transition-opacity duration-300 {controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}"
     title={presetName}
   >
-    <button class="rounded-full p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={() => controller?.nextPreset()} aria-label={m.visualizer_next_preset()} title={m.visualizer_next_preset()}>
-      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z"/></svg>
+    <button class="rounded-md p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={() => controller?.nextPreset()} aria-label={m.visualizer_next_preset()} title={m.visualizer_next_preset()}>
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M3 4.75c0-1.4 1.58-2.24 2.74-1.44l10.5 7.2c1 .68 1.01 2.17 0 2.87l-10.5 7.3A1.75 1.75 0 0 1 3 19.25zm18-1a.75.75 0 0 0-1.5 0v16.5a.75.75 0 0 0 1.5 0z"/></svg>
     </button>
-    <button class="rounded-full p-2 {settings.presetLocked ? 'bg-ink/15 text-accent' : 'text-ink/70 hover:bg-ink/10 hover:text-ink'}" onclick={toggleLock} aria-label={m.visualizer_projector_preset_lock()} title={m.visualizer_projector_preset_lock()}>
-      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>
+    <button class="rounded-md p-2 {settings.presetLocked ? 'bg-ink/15 text-accent' : 'text-ink/70 hover:bg-ink/10 hover:text-ink'}" onclick={toggleLock} aria-label={m.visualizer_projector_preset_lock()} title={m.visualizer_projector_preset_lock()}>
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 1 5 5v2.01c1.68.13 3 1.53 3 3.24v7.5c0 1.8-1.46 3.25-3.25 3.25h-9.5A3.25 3.25 0 0 1 4 18.75v-7.5a3.25 3.25 0 0 1 3-3.24V6a5 5 0 0 1 5-5M7.25 9.5c-.97 0-1.75.78-1.75 1.75v7.5c0 .97.78 1.75 1.75 1.75h9.5c.97 0 1.75-.78 1.75-1.75v-7.5c0-.97-.78-1.75-1.75-1.75zM12 13.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5M12 2.5A3.5 3.5 0 0 0 8.5 6v2h7V6A3.5 3.5 0 0 0 12 2.5"/></svg>
     </button>
-    <button class="rounded-full p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={toggleFullscreen} aria-label={m.visualizer_fullscreen()} title={m.visualizer_fullscreen()}>
-      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+    <button class="rounded-md p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={toggleFullscreen} aria-label={m.visualizer_fullscreen()} title={m.visualizer_fullscreen()}>
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M4.5 5.75c0-.69.56-1.25 1.25-1.25h2a.75.75 0 0 0 0-1.5h-2A2.75 2.75 0 0 0 3 5.75v2a.75.75 0 0 0 1.5 0zm0 12.5c0 .69.56 1.25 1.25 1.25h2a.75.75 0 0 1 0 1.5h-2A2.75 2.75 0 0 1 3 18.25v-2a.75.75 0 0 1 1.5 0zM18.25 4.5c.69 0 1.25.56 1.25 1.25v2a.75.75 0 0 0 1.5 0v-2A2.75 2.75 0 0 0 18.25 3h-2a.75.75 0 0 0 0 1.5zm1.25 13.75c0 .69-.56 1.25-1.25 1.25h-2a.75.75 0 0 0 0 1.5h2A2.75 2.75 0 0 0 21 18.25v-2a.75.75 0 0 0-1.5 0z"/></svg>
     </button>
-    <button class="rounded-full p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={closeProjector} aria-label={m.dismiss()} title={m.dismiss()}>
-      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z"/></svg>
+    <button class="rounded-md p-2 text-ink/70 hover:bg-ink/10 hover:text-ink" onclick={closeProjector} aria-label={m.dismiss()} title={m.dismiss()}>
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"/></svg>
     </button>
   </div>
 </div>

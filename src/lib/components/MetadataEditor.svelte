@@ -221,7 +221,7 @@
   >
     <div class="mb-4 flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="text-sm font-bold tracking-tight">{m.edit_title()}</h2>
+        <h2 class="text-sm font-semibold tracking-tight">{m.edit_title()}</h2>
         <p class="truncate text-xs text-ink-muted">{displayName}</p>
       </div>
       <button
@@ -231,7 +231,7 @@
         title={m.dismiss()}
       >
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-          <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z" />
+          <path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z" />
         </svg>
       </button>
     </div>
@@ -340,7 +340,7 @@
         {/snippet}
 
         <div class="rounded-lg border border-edge bg-base/50 p-3">
-          <p class="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">{m.edit_diff_title()}</p>
+          <p class="mb-2 text-xs font-semibold text-ink-muted">{m.edit_diff_title()}</p>
           {#if diff.length === 0}
             <p class="text-sm text-ink-muted">{m.edit_diff_empty()}</p>
           {:else}
@@ -365,13 +365,13 @@
 
         <div class="flex justify-end gap-2 pt-1">
           <button
-            class="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
+            class="rounded-md px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
             onclick={onclose}
           >
             {m.cancel()}
           </button>
           <button
-            class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
+            class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
             onclick={save}
             disabled={!canSave}
           >

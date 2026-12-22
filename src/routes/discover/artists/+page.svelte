@@ -54,11 +54,11 @@
     <span aria-hidden="true">←</span> {m.discover_back()}
   </a>
   <div class="mb-5 flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto text-2xl font-bold tracking-tight">
+    <h1 class="mr-auto text-2xl font-semibold tracking-tight">
       {row?.seed ? m.discover_similar_to({ name: row.seed.name }) : m.discover_similar_artists()}
     </h1>
     <button
-      class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) hover:bg-accent-hover disabled:opacity-40"
+      class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) hover:bg-accent-hover disabled:opacity-40"
       onclick={() => row?.seed && player.run(api.playInstantMix(row.seed.id))}
       disabled={!row?.seed}
     >{m.discover_shuffle()}</button>
@@ -66,7 +66,7 @@
   {#if error}
     <div class="mb-4 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.error_generic({ message: error })}</span>
-      <button class="ml-auto font-bold underline" onclick={load}>{m.discover_retry()}</button>
+      <button class="ml-auto font-semibold underline" onclick={load}>{m.discover_retry()}</button>
     </div>
   {/if}
   {#if row?.items.length}

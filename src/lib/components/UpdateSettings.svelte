@@ -37,7 +37,7 @@
 </script>
 
 <section class="mb-8 rounded-lg bg-card p-5">
-  <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+  <h2 class="mb-4 text-sm font-semibold text-ink-muted">
     {m.settings_updates()}
   </h2>
 
@@ -50,7 +50,7 @@
       {/if}
     </p>
     <button
-      class="shrink-0 rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+      class="shrink-0 rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
       disabled={updates.checking || updates.installing}
       onclick={() => void updates.check()}
     >
@@ -65,7 +65,7 @@
           {m.settings_update_available({ version: updates.info.version })}
         </p>
         {#if updates.info.notes}
-          <p class="mt-3 text-[11px] uppercase tracking-wider text-ink-muted">
+          <p class="mt-3 text-xs text-ink-muted">
             {m.settings_update_notes()}
           </p>
           <p class="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-ink-muted">
@@ -75,7 +75,7 @@
 
         {#if updates.info.installable}
           <button
-            class="mt-4 rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
+            class="mt-4 rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
             disabled={busy || updates.installing}
             onclick={() => void updates.install()}
           >
@@ -123,7 +123,7 @@
       </div>
       <input
         type="checkbox"
-        class="h-4 w-4 accent-(--color-accent)"
+        role="switch"
         bind:checked={desktop.autoCheckUpdates}
         onchange={onsave}
       />

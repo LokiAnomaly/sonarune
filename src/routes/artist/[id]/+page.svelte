@@ -88,9 +88,9 @@
 
   // Heart-shaped SVG paths (filled / outline), as on the album page.
   const HEART_ON =
-    "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6";
   const HEART_OFF =
-    "M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6m6.55 6.54L12 19.48l-7.36-7.36a3.87 3.87 0 1 1 5.48-5.48L11.47 8c.3.3.79.29 1.08-.02l1.33-1.34a3.88 3.88 0 0 1 5.49 5.48";
 
   // Optimistic like the album heart: flip locally, revert if the server refuses.
   function toggleFavorite() {
@@ -128,7 +128,7 @@
             title={m.album_play()}
           >
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7L8 5z" />
+              <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
             </svg>
           </button>
         </div>
@@ -164,11 +164,11 @@
         />
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-wider">{m.artist_eyebrow()}</p>
+        <p class="text-xs font-semibold">{m.artist_eyebrow()}</p>
         <h1 class="mt-2 truncate text-5xl font-black tracking-tight">{detail.artist.name}</h1>
         <div class="mt-4 flex items-center gap-4">
           <button
-            class="flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover"
+            class="flex items-center gap-2 rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover"
             onclick={() => player.run(api.playInstantMix(artistId))}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
@@ -177,7 +177,7 @@
             {m.artist_radio()}
           </button>
           <button
-            class="rounded-full p-1.5 transition-colors {detail.artist.isFavorite
+            class="rounded-md p-1.5 transition-colors {detail.artist.isFavorite
               ? 'text-accent hover:text-accent-hover'
               : 'text-ink-muted hover:text-ink'}"
             onclick={toggleFavorite}
@@ -216,7 +216,7 @@
 
     {#if detail.topSongs.length > 0}
       <section class="px-6 pt-6">
-        <h2 class="mb-3 text-xl font-bold tracking-tight">{m.artist_top_songs()}</h2>
+        <h2 class="mb-3 text-xl font-semibold tracking-tight">{m.artist_top_songs()}</h2>
         <table class="w-full max-w-3xl border-collapse text-sm">
           <tbody>
             {#each detail.topSongs as track, i (track.id)}
@@ -245,21 +245,21 @@
 
     {#if detail.albums.length > 0}
       <section class="p-6">
-        <h2 class="mb-4 text-xl font-bold tracking-tight">{m.nav_albums()}</h2>
+        <h2 class="mb-4 text-xl font-semibold tracking-tight">{m.nav_albums()}</h2>
         {@render albumGrid(detail.albums)}
       </section>
     {/if}
 
     {#if detail.appearsOn.length > 0}
       <section class="px-6 pb-6">
-        <h2 class="mb-4 text-xl font-bold tracking-tight">{m.artist_appears_on()}</h2>
+        <h2 class="mb-4 text-xl font-semibold tracking-tight">{m.artist_appears_on()}</h2>
         {@render albumGrid(detail.appearsOn)}
       </section>
     {/if}
 
     {#if similar.length > 0}
       <section class="p-6 pt-0">
-        <h2 class="mb-4 text-xl font-bold tracking-tight">{m.artist_similar()}</h2>
+        <h2 class="mb-4 text-xl font-semibold tracking-tight">{m.artist_similar()}</h2>
         <div data-card-row class="flex gap-4 overflow-x-auto pb-2">
           {#each similar as artist (artist.id)}
             <a

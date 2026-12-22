@@ -346,7 +346,7 @@
   <!-- Preset name flash: visible for a few seconds on every switch, even
        when the control overlay is hidden. -->
   <p
-    class="pointer-events-none absolute left-5 top-4 max-w-[70%] truncate rounded-full bg-black/60 px-3 py-1 text-xs text-ink/90 transition-opacity duration-500
+    class="pointer-events-none absolute left-5 top-4 max-w-[70%] truncate rounded-md bg-black/60 px-3 py-1 text-xs text-ink/90 transition-opacity duration-500
       {nameVisible ? 'opacity-100' : 'opacity-0'}"
     title={presetName}
   >
@@ -360,10 +360,10 @@
     <div class="flex min-w-0 items-center gap-3">
       <p class="truncate text-xs text-ink/70" title={presetName}>{presetName}</p>
       <div class="flex shrink-0 items-center gap-1" role="group" aria-label={m.visualizer_cycle()}>
-        <span class="text-[10px] uppercase tracking-wider text-ink/50">{m.visualizer_cycle()}</span>
+        <span class="text-xs text-ink/50">{m.visualizer_cycle()}</span>
         {#each CYCLE_OPTIONS as option (option)}
           <button
-            class="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors
+            class="rounded-md px-2 py-0.5 text-xs font-semibold transition-colors
               {cycle === option ? 'bg-ink/20 text-ink' : 'text-ink/60 hover:text-ink'}"
             onclick={() => setCycle(option)}
           >
@@ -376,10 +376,10 @@
         {/each}
       </div>
       <div class="flex shrink-0 items-center gap-1" role="group" aria-label={m.visualizer_blend()}>
-        <span class="text-[10px] uppercase tracking-wider text-ink/50">{m.visualizer_blend()}</span>
+        <span class="text-xs text-ink/50">{m.visualizer_blend()}</span>
         {#each BLEND_OPTIONS as option (option)}
           <button
-            class="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors
+            class="rounded-md px-2 py-0.5 text-xs font-semibold transition-colors
               {blend === option ? 'bg-ink/20 text-ink' : 'text-ink/60 hover:text-ink'}"
             onclick={() => setBlend(option)}
           >
@@ -390,7 +390,7 @@
     </div>
     <div class="flex shrink-0 items-center gap-1">
       <button
-        class="rounded-full p-2 transition-colors {projectorPanelOpen ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
+        class="rounded-md p-2 transition-colors {projectorPanelOpen ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
         onclick={() => {
           projectorPanelOpen = !projectorPanelOpen;
           if (projectorPanelOpen) browserOpen = false;
@@ -398,10 +398,10 @@
         aria-label={m.visualizer_projector()}
         title={m.visualizer_projector()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor" aria-hidden="true"><path d="M3 4h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7v2h3v2H7v-2h3v-2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v11h18V6H3z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor" aria-hidden="true"><path d="M6.75 22a.75.75 0 0 1-.1-1.5H8.5V18H4.25c-1.2 0-2.17-.92-2.24-2.1L2 15.76V5.25c0-1.2.93-2.17 2.1-2.24L4.25 3h15.5c1.19 0 2.16.93 2.24 2.1v10.65c0 1.2-.92 2.17-2.09 2.25h-4.4v2.5h1.75a.75.75 0 0 1 .1 1.5H6.75M14 18h-4v2.5h4zm5.75-13.5H4.25c-.38 0-.7.28-.74.65l-.01.1v10.5c0 .38.28.7.65.75h15.6c.38 0 .7-.28.74-.65V5.25c0-.38-.27-.7-.64-.74z"/></svg>
       </button>
       <button
-        class="rounded-full p-2 transition-colors {browserOpen ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
+        class="rounded-md p-2 transition-colors {browserOpen ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
         onclick={() => {
           browserOpen = !browserOpen;
           if (browserOpen) projectorPanelOpen = false;
@@ -409,39 +409,39 @@
         aria-label={m.visualizer_presets()}
         title={m.visualizer_presets()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M2 5.75c0-.41.34-.75.75-.75h15.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 5.75m0 13c0-.41.34-.75.75-.75h10.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75m.75-7.25a.75.75 0 0 0 0 1.5h18.5a.75.75 0 0 0 0-1.5z"/></svg>
       </button>
       <button
-        class="rounded-full p-2 text-ink/70 transition-colors hover:text-ink"
+        class="rounded-md p-2 text-ink/70 transition-colors hover:text-ink"
         onclick={screenshot}
         aria-label={m.visualizer_screenshot()}
         title={m.visualizer_screenshot()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M9 3l-1.83 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M13.92 2.5c.8 0 1.54.43 1.94 1.11l.82 1.4h2.07C20.55 5 22 6.45 22 8.24v9.5c0 1.8-1.46 3.25-3.25 3.25H5.25A3.25 3.25 0 0 1 2 17.75v-9.5C2 6.45 3.46 5 5.25 5h2.08l.88-1.42a2.3 2.3 0 0 1 1.91-1.08zm0 1.5h-3.8q-.34 0-.57.27l-.07.1-1.1 1.77a.8.8 0 0 1-.63.36h-2.5c-.97 0-1.75.78-1.75 1.75v9.5c0 .97.78 1.75 1.75 1.75h13.5c.97 0 1.75-.78 1.75-1.75v-9.5c0-.97-.78-1.75-1.75-1.75h-2.5a.8.8 0 0 1-.65-.37l-1.03-1.76a.8.8 0 0 0-.65-.37M12 8a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9m0 1.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>
       </button>
       <button
-        class="rounded-full p-2 text-ink/70 transition-colors hover:text-ink"
+        class="rounded-md p-2 text-ink/70 transition-colors hover:text-ink"
         onclick={() => controller?.nextPreset()}
         aria-label={m.visualizer_next_preset()}
         title={m.visualizer_next_preset()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M3 4.75c0-1.4 1.58-2.24 2.74-1.44l10.5 7.2c1 .68 1.01 2.17 0 2.87l-10.5 7.3A1.75 1.75 0 0 1 3 19.25zm18-1a.75.75 0 0 0-1.5 0v16.5a.75.75 0 0 0 1.5 0z"/></svg>
       </button>
       <button
-        class="rounded-full p-2 transition-colors {locked ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
+        class="rounded-md p-2 transition-colors {locked ? 'text-accent' : 'text-ink/70 hover:text-ink'}"
         onclick={toggleLock}
         aria-label={m.visualizer_lock()}
         title={m.visualizer_lock()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M12 1a5 5 0 0 1 5 5v2.01c1.68.13 3 1.53 3 3.24v7.5c0 1.8-1.46 3.25-3.25 3.25h-9.5A3.25 3.25 0 0 1 4 18.75v-7.5a3.25 3.25 0 0 1 3-3.24V6a5 5 0 0 1 5-5M7.25 9.5c-.97 0-1.75.78-1.75 1.75v7.5c0 .97.78 1.75 1.75 1.75h9.5c.97 0 1.75-.78 1.75-1.75v-7.5c0-.97-.78-1.75-1.75-1.75zM12 13.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5M12 2.5A3.5 3.5 0 0 0 8.5 6v2h7V6A3.5 3.5 0 0 0 12 2.5"/></svg>
       </button>
       <button
-        class="rounded-full p-2 text-ink/70 transition-colors hover:text-ink"
+        class="rounded-md p-2 text-ink/70 transition-colors hover:text-ink"
         onclick={toggleFullscreen}
         aria-label={m.visualizer_fullscreen()}
         title={m.visualizer_fullscreen()}
       >
-        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="currentColor"><path d="M4.5 5.75c0-.69.56-1.25 1.25-1.25h2a.75.75 0 0 0 0-1.5h-2A2.75 2.75 0 0 0 3 5.75v2a.75.75 0 0 0 1.5 0zm0 12.5c0 .69.56 1.25 1.25 1.25h2a.75.75 0 0 1 0 1.5h-2A2.75 2.75 0 0 1 3 18.25v-2a.75.75 0 0 1 1.5 0zM18.25 4.5c.69 0 1.25.56 1.25 1.25v2a.75.75 0 0 0 1.5 0v-2A2.75 2.75 0 0 0 18.25 3h-2a.75.75 0 0 0 0 1.5zm1.25 13.75c0 .69-.56 1.25-1.25 1.25h-2a.75.75 0 0 0 0 1.5h2A2.75 2.75 0 0 0 21 18.25v-2a.75.75 0 0 0-1.5 0z"/></svg>
       </button>
     </div>
   </div>
@@ -453,24 +453,24 @@
   {#if browserOpen}
     <aside class="absolute inset-y-0 right-0 z-10 flex w-80 max-w-[85vw] flex-col bg-black/85 backdrop-blur-sm">
       <div class="flex items-center justify-between px-4 py-3">
-        <h2 class="text-sm font-bold text-ink">{m.visualizer_presets()}</h2>
+        <h2 class="text-sm font-semibold text-ink">{m.visualizer_presets()}</h2>
         <button
           class="flex h-7 w-7 items-center justify-center rounded-full text-ink/60 transition-colors hover:bg-ink/10 hover:text-ink"
           onclick={() => (browserOpen = false)}
           aria-label={m.dismiss()}
           title={m.dismiss()}
         >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z"/></svg>
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"/></svg>
         </button>
       </div>
 
       <div class="space-y-3 border-b border-edge px-4 pb-3">
         <div>
-          <p class="mb-1 text-[10px] uppercase tracking-wider text-ink/50">{m.visualizer_quality()}</p>
+          <p class="mb-1 text-xs text-ink/50">{m.visualizer_quality()}</p>
           <div class="flex gap-1">
             {#each QUALITY_OPTIONS as q (q)}
               <button
-                class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors
+                class="rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors
                   {quality === q ? 'bg-ink/20 text-ink' : 'text-ink/60 hover:text-ink'}"
                 onclick={() => setQuality(q)}
               >
@@ -480,7 +480,7 @@
           </div>
         </div>
         <div>
-          <p class="mb-1 text-[10px] uppercase tracking-wider text-ink/50">
+          <p class="mb-1 text-xs text-ink/50">
             {m.visualizer_sensitivity()} · {sensitivity.toFixed(1)}×
           </p>
           <input
@@ -513,11 +513,11 @@
             />
             {m.visualizer_remote_presets()}
           </label>
-          <p id="visualizer-remote-presets-warning" class="mt-1 pl-5 text-[10px] leading-snug text-ink/60">
+          <p id="visualizer-remote-presets-warning" class="mt-1 pl-5 text-xs leading-snug text-ink/60">
             {m.visualizer_remote_presets_warning()}
           </p>
         </div>
-        <div class="flex items-center justify-between text-[10px] text-ink/50">
+        <div class="flex items-center justify-between text-xs text-ink/50">
           <span>{m.visualizer_catalog_count({ filtered: filteredPresets.length, total: availablePresets.length })}</span>
           <span>
             {catalogProgress.loadedPacks}/{catalogProgress.totalPacks} {m.visualizer_packs()}
@@ -527,19 +527,19 @@
           type="search"
           placeholder={m.visualizer_search_presets()}
           bind:value={presetSearch}
-          class="w-full rounded-full bg-ink/10 px-3 py-1.5 text-xs text-ink outline-none placeholder:text-ink/40 focus:bg-ink/15"
+          class="w-full rounded-md bg-ink/10 px-3 py-1.5 text-xs text-ink outline-none placeholder:text-ink/40 focus:bg-ink/15"
         />
         <input
           type="search"
           placeholder={m.visualizer_search_author()}
           bind:value={authorSearch}
-          class="w-full rounded-full bg-ink/10 px-3 py-1.5 text-xs text-ink outline-none placeholder:text-ink/40 focus:bg-ink/15"
+          class="w-full rounded-md bg-ink/10 px-3 py-1.5 text-xs text-ink outline-none placeholder:text-ink/40 focus:bg-ink/15"
         />
         <div class="grid grid-cols-2 gap-2">
           <select
             bind:value={packFilter}
             aria-label={m.visualizer_pack()}
-            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-[11px] text-ink outline-none"
+            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-xs text-ink outline-none"
           >
             <option value="all">{m.visualizer_all_packs()}</option>
             {#each packOptions as pack (pack)}
@@ -549,7 +549,7 @@
           <select
             bind:value={intensityFilter}
             aria-label={m.visualizer_energy()}
-            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-[11px] text-ink outline-none"
+            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-xs text-ink outline-none"
           >
             <option value="all">{m.visualizer_all_energy()}</option>
             <option value="calm">{m.visualizer_energy_calm()}</option>
@@ -559,7 +559,7 @@
           <select
             bind:value={complexityFilter}
             aria-label={m.visualizer_complexity()}
-            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-[11px] text-ink outline-none"
+            class="min-w-0 rounded-md bg-ink/10 px-2 py-1.5 text-xs text-ink outline-none"
           >
             <option value="all">{m.visualizer_all_complexity()}</option>
             <option value="light">{m.visualizer_complexity_light()}</option>
@@ -568,12 +568,12 @@
           </select>
           <div class="flex gap-1">
             <button
-              class="flex-1 rounded-md bg-ink/10 px-2 py-1 text-[10px] text-ink/70 hover:bg-ink/15 hover:text-ink"
+              class="flex-1 rounded-md bg-ink/10 px-2 py-1 text-xs text-ink/70 hover:bg-ink/15 hover:text-ink"
               onclick={exportPreferences}
               title={m.visualizer_backup_export()}
             >{m.visualizer_backup_export()}</button>
             <button
-              class="flex-1 rounded-md bg-ink/10 px-2 py-1 text-[10px] text-ink/70 hover:bg-ink/15 hover:text-ink"
+              class="flex-1 rounded-md bg-ink/10 px-2 py-1 text-xs text-ink/70 hover:bg-ink/15 hover:text-ink"
               onclick={() => backupInput?.click()}
               title={m.visualizer_backup_import()}
             >{m.visualizer_backup_import()}</button>
@@ -588,7 +588,7 @@
         />
         {#if quarantined.size > 0}
           <button
-            class="text-left text-[10px] text-amber-300/80 hover:text-amber-200"
+            class="text-left text-xs text-amber-300/80 hover:text-amber-200"
             onclick={clearQuarantine}
           >
             {(quarantined.size === 1
@@ -597,11 +597,11 @@
           </button>
         {/if}
         {#if catalogProgress.failedPacks.length > 0}
-          <p class="text-[10px] text-amber-300/80">
+          <p class="text-xs text-amber-300/80">
             {m.visualizer_pack_failures({ packs: catalogProgress.failedPacks.join(", ") })}
           </p>
         {/if}
-        {#if backupStatus}<p class="text-[10px] text-emerald-300/80">{backupStatus}</p>{/if}
+        {#if backupStatus}<p class="text-xs text-emerald-300/80">{backupStatus}</p>{/if}
       </div>
 
       <div class="min-h-0 flex-1 p-2">
@@ -622,7 +622,7 @@
                 title={entry.name}
               >
                 <span class="block truncate text-xs text-ink">{entry.name}</span>
-                <span class="block truncate text-[9px] text-ink/45">
+                <span class="block truncate text-xs text-ink/45">
                   {entry.pack} · {entry.author} · {intensityLabel(entry.intensity)} ·
                   {complexityLabel(entry.complexity)}
                 </span>
@@ -633,7 +633,7 @@
                 aria-label={m.favorite_toggle()}
                 title={m.favorite_toggle()}
               >
-                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M10.79 3.1c.5-1 1.92-1 2.42 0l2.36 4.78 5.27.77c1.1.16 1.55 1.52.75 2.3l-3.82 3.72.9 5.25a1.35 1.35 0 0 1-1.96 1.42L12 18.86l-4.72 2.48a1.35 1.35 0 0 1-1.96-1.42l.9-5.25-3.81-3.72c-.8-.78-.36-2.14.75-2.3l5.27-.77z"/></svg>
               </button>
               <button
                 class="rounded p-1 {blocked.has(entry.name) ? 'text-red-400' : 'text-ink/40 hover:text-ink'}"
@@ -641,7 +641,7 @@
                 aria-label={m.visualizer_hide()}
                 title={m.visualizer_hide()}
               >
-                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M12 6.5c3.79 0 7.17 2.13 8.82 5.5-.6 1.24-1.47 2.31-2.52 3.15l1.43 1.43C21.36 15.14 22.5 13.66 23 12c-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l1.63 1.62c.76-.2 1.54-.32 2.35-.32zM2.71 3.16 1.3 4.57l2.72 2.72C2.63 8.4 1.5 10.06 1 12c1.73 4.39 6 7.5 11 7.5 1.94 0 3.78-.47 5.4-1.3l3.03 3.03 1.41-1.41L2.71 3.16z"/></svg>
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M2.22 2.22a.75.75 0 0 0-.07.98l.07.08 4.03 4.03a10 10 0 0 0-3.95 5.75.75.75 0 0 0 1.45.37 8.5 8.5 0 0 1 3.58-5.04l1.81 1.81A3.99 3.99 0 0 0 12 17c1.09 0 2.08-.43 2.8-1.14l5.92 5.92a.75.75 0 0 0 1.13-.98l-.07-.08-6.11-6.11-1.2-1.2-2.87-2.87-2.88-2.88-1.13-1.13-4.31-4.31a.75.75 0 0 0-1.06 0m7.98 9.05 3.54 3.53A2.5 2.5 0 0 1 9.5 13c0-.67.27-1.28.7-1.73M12 5.5a10 10 0 0 0-2.89.42l1.24 1.24a8.5 8.5 0 0 1 9.9 6.27.75.75 0 0 0 1.45-.36A10 10 0 0 0 12 5.5m.2 3.5 3.8 3.81a4 4 0 0 0-3.8-3.8"/></svg>
               </button>
             </div>
           {/snippet}

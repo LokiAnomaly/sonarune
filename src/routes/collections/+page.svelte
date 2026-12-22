@@ -55,8 +55,8 @@
 <div class="p-6">
   <div class="mb-5">
     <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-bold tracking-tight">{m.nav_collections()}</h1>
-      <span class="rounded-full bg-panel-2 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
+      <h1 class="text-2xl font-semibold tracking-tight">{m.nav_collections()}</h1>
+      <span class="rounded-md bg-panel-2 px-2 py-0.5 text-xs font-semibold text-ink-muted">
         {m.collection_read_only()}
       </span>
     </div>
@@ -66,7 +66,7 @@
   {#if error}
     <div class="mb-4 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.error_generic({ message: error })}</span>
-      <button class="ml-auto font-bold underline" onclick={() => loadMore(collections.length === 0)}>
+      <button class="ml-auto font-semibold underline" onclick={() => loadMore(collections.length === 0)}>
         {m.discover_retry()}
       </button>
     </div>
@@ -98,7 +98,7 @@
                 title={m.discover_shuffle()}
               >
                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                  <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
+                  <path d="M19.28 4.72a.75.75 0 1 0-1.06 1.06L19.44 7h-.19c-3.92 0-6.42 2.3-8.7 4.39l-.06.06C8.15 13.6 6.04 15.5 2.75 15.5a.75.75 0 0 0 0 1.5c3.92 0 6.42-2.3 8.7-4.39l.06-.06c2.34-2.15 4.45-4.05 7.74-4.05h.19l-1.22 1.22a.75.75 0 1 0 1.06 1.06l2.5-2.5a.75.75 0 0 0 0-1.06zM2.75 7c3.25 0 5.52 1.58 7.5 3.31l-.3.28-.13.12-.68.62C7.28 9.73 5.4 8.5 2.75 8.5a.75.75 0 1 1 0-1.5m16.5 10c-3.25 0-5.52-1.58-7.5-3.31l.3-.28.13-.12.68-.62c1.86 1.6 3.74 2.83 6.39 2.83h.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06L19.44 17z" />
                 </svg>
               </button>
               <button
@@ -112,7 +112,7 @@
                 title={m.album_play()}
               >
                 <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5v14l11-7L8 5z" />
+                  <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
                 </svg>
               </button>
             </div>
@@ -139,7 +139,7 @@
   {#if hasMore && collections.length > 0}
     <div class="mt-6 flex justify-center">
       <button
-        class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => loadMore(false)}
         disabled={loading}
       >

@@ -16,13 +16,13 @@
 <section class="mb-8 rounded-lg bg-card p-5">
   <div class="mb-4 flex items-start justify-between gap-4">
     <div>
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="text-sm font-semibold text-ink-muted">
         {m.settings_layout()}
       </h2>
       <p class="mt-1 max-w-lg text-xs text-ink-muted">{m.settings_layout_hint()}</p>
     </div>
     <button
-      class="shrink-0 rounded-full border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+      class="shrink-0 rounded-md border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
       onclick={() => layoutPreferences.reset()}
     >
       {m.settings_layout_reset()}
@@ -33,7 +33,7 @@
     <p class="mb-2 text-sm font-medium">{m.settings_layout_presets()}</p>
     <div class="flex flex-wrap gap-2">
       <button
-        class="rounded-full px-4 py-1.5 text-sm font-semibold transition-colors {current.density ===
+        class="rounded-md px-4 py-1.5 text-sm font-semibold transition-colors {current.density ===
           'compact' && current.cardSize === 'small'
           ? 'bg-accent text-(--color-on-accent)'
           : 'border border-edge text-ink-muted hover:text-ink'}"
@@ -42,7 +42,7 @@
         {m.settings_layout_compact()}
       </button>
       <button
-        class="rounded-full px-4 py-1.5 text-sm font-semibold transition-colors {current.density ===
+        class="rounded-md px-4 py-1.5 text-sm font-semibold transition-colors {current.density ===
           'comfortable' && current.cardSize === 'medium'
           ? 'bg-accent text-(--color-on-accent)'
           : 'border border-edge text-ink-muted hover:text-ink'}"
@@ -53,10 +53,10 @@
     </div>
   </div>
 
-  <label class="mt-5 block">
-    <span class="mb-1.5 block text-sm font-medium">{m.settings_layout_density()}</span>
+  <label class="mt-5 flex flex-wrap items-center justify-between gap-x-4">
+    <span class="text-sm font-medium">{m.settings_layout_density()}</span>
     <select
-      class="w-full max-w-xs rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+      class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
       value={current.density}
       onchange={(event) =>
         layoutPreferences.update({
@@ -68,10 +68,10 @@
     </select>
   </label>
 
-  <label class="mt-5 block">
-    <span class="mb-1.5 block text-sm font-medium">{m.settings_layout_card_size()}</span>
+  <label class="mt-5 flex flex-wrap items-center justify-between gap-x-4">
+    <span class="text-sm font-medium">{m.settings_layout_card_size()}</span>
     <select
-      class="w-full max-w-xs rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+      class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
       value={current.cardSize}
       onchange={(event) =>
         layoutPreferences.update({
@@ -112,7 +112,7 @@
         <p class="mt-0.5 max-w-lg text-xs text-ink-muted">{m.settings_home_rows_hint()}</p>
       </div>
       <button
-        class="shrink-0 rounded-full border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="shrink-0 rounded-md border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         disabled={homeRows.isDefault}
         onclick={() => homeRows.reset()}
       >
@@ -142,7 +142,7 @@
             title={m.home_row_move_up()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 8l6 6H6l6-6z" />
+              <path d="M6.1 16.98a1.25 1.25 0 0 1-.94-2.07l5.52-6.31c.7-.8 1.94-.8 2.64 0l5.52 6.3c.7.82.13 2.08-.94 2.08z" />
             </svg>
           </button>
           <button
@@ -153,7 +153,7 @@
             title={m.home_row_move_down()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 16l-6-6h12l-6 6z" />
+              <path d="M6.1 8a1.25 1.25 0 0 0-.94 2.07l5.52 6.31c.7.8 1.94.8 2.64 0l5.52-6.3c.7-.82.13-2.08-.94-2.08z" />
             </svg>
           </button>
         </li>

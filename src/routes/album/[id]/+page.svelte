@@ -120,9 +120,9 @@
 
   // Heart-shaped SVG paths (filled / outline).
   const HEART_ON =
-    "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6";
   const HEART_OFF =
-    "M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6m6.55 6.54L12 19.48l-7.36-7.36a3.87 3.87 0 1 1 5.48-5.48L11.47 8c.3.3.79.29 1.08-.02l1.33-1.34a3.88 3.88 0 0 1 5.49 5.48";
 
   // Optimistic favorite toggles: flip locally, revert if the server refuses.
   function toggleAlbumFavorite() {
@@ -146,7 +146,7 @@
   }
 
   const TRASH =
-    "M6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7zm3-3h6l1 2H8l1-2z";
+    "M10 5h4a2 2 0 1 0-4 0M8.5 5a3.5 3.5 0 1 1 7 0h5.75a.75.75 0 0 1 0 1.5h-1.32l-1.17 12.11A3.75 3.75 0 0 1 15.03 22H8.97a3.75 3.75 0 0 1-3.73-3.39L4.07 6.5H2.75a.75.75 0 0 1 0-1.5zm2 4.75a.75.75 0 0 0-1.5 0v7.5a.75.75 0 0 0 1.5 0zM14.25 9c.41 0 .75.34.75.75v7.5a.75.75 0 0 1-1.5 0v-7.5c0-.41.34-.75.75-.75m-7.52 9.47a2.25 2.25 0 0 0 2.24 2.03h6.06c1.15 0 2.12-.88 2.24-2.03L18.42 6.5H5.58z";
 
   // Delete the whole album (its folder/files) from the server, then leave.
   async function deleteAlbum() {
@@ -223,13 +223,13 @@
         />
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-wider">{m.album_eyebrow()}</p>
+        <p class="text-xs font-semibold">{m.album_eyebrow()}</p>
         <h1 class="mt-2 truncate text-5xl font-black tracking-tight">{detail.album.name}</h1>
         <p class="mt-4 text-sm font-medium text-ink-muted">
           <ArtistLinks
             artists={detail.album.artists}
             fallback={detail.album.artist}
-            class="font-bold text-ink"
+            class="font-semibold text-ink"
           />{detail.album.year ? ` · ${detail.album.year}` : ""}
           · {(trackCount === 1 ? m.album_tracks_one : m.album_tracks_many)({ count: trackCount })}
         </p>
@@ -244,11 +244,11 @@
         title={m.album_play()}
       >
         <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7L8 5z" />
+          <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
         </svg>
       </button>
       <button
-        class="rounded-full p-1.5 transition-colors {detail.album.isFavorite
+        class="rounded-md p-1.5 transition-colors {detail.album.isFavorite
           ? 'text-accent hover:text-accent-hover'
           : 'text-ink-muted hover:text-ink'}"
         onclick={toggleAlbumFavorite}
@@ -261,19 +261,19 @@
         </svg>
       </button>
       <button
-        class="rounded-full border border-ink-muted/50 px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink hover:text-ink"
+        class="rounded-md border border-ink-muted/50 px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"
         onclick={() => player.run(api.enqueueAlbum(albumId, true))}
       >
         {m.album_play_next()}
       </button>
       <button
-        class="rounded-full border border-ink-muted/50 px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink hover:text-ink"
+        class="rounded-md border border-ink-muted/50 px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"
         onclick={() => player.run(api.enqueueAlbum(albumId, false))}
       >
         {m.album_add_to_queue()}
       </button>
       <button
-        class="rounded-full border border-ink-muted/50 px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink hover:text-ink"
+        class="rounded-md border border-ink-muted/50 px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"
         aria-haspopup="menu"
         onclick={(e) => detail && toggleAddTo(e, detail.tracks.map((t) => t.id))}
       >
@@ -283,19 +283,19 @@
         <div class="ml-auto flex items-center gap-2">
           {#if session.info?.canEdit}
             <button
-              class="flex items-center gap-1.5 rounded-full border border-ink-muted/50 px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink hover:text-ink"
+              class="flex items-center gap-1.5 rounded-md border border-ink-muted/50 px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"
               onclick={() => detail && (edit = { itemId: detail.album.id, name: detail.album.name })}
               title={m.edit_title()}
             >
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                <path d="M20.95 3.05a3.6 3.6 0 0 0-5.06 0L3.94 15c-.4.4-.7.92-.82 1.48l-1.1 4.6a.75.75 0 0 0 .9.9l4.6-1.1A3 3 0 0 0 9 20.07L20.95 8.11a3.6 3.6 0 0 0 0-5.06m-4 1.06a2.08 2.08 0 1 1 2.94 2.94l-.89.89L16.06 5zM15 6.06 17.94 9l-10 10a1.6 1.6 0 0 1-.76.43l-3.42.8.82-3.4q.1-.45.42-.77z" />
               </svg>
               {m.edit_title()}
             </button>
           {/if}
           {#if session.info?.canDelete}
             <button
-              class="flex items-center gap-1.5 rounded-full border border-red-500/40 px-4 py-1.5 text-sm font-bold text-red-400 transition-colors hover:border-red-500 hover:bg-red-500/10"
+              class="flex items-center gap-1.5 rounded-md border border-red-500/40 px-4 py-1.5 text-sm font-semibold text-red-400 transition-colors hover:border-red-500 hover:bg-red-500/10"
               onclick={deleteAlbum}
               title={m.delete_album()}
             >
@@ -314,7 +314,7 @@
           {#each trackRows as row (row.kind === "disc" ? `disc-${row.disc}` : row.track.id)}
             {#if row.kind === "disc"}
             <tr>
-              <td colspan="4" class="px-2 pt-5 pb-1 text-xs font-bold uppercase tracking-wide text-ink-muted">
+              <td colspan="4" class="px-2 pt-5 pb-1 text-xs font-semibold text-ink-muted">
                 {m.album_disc({ number: row.disc })}
               </td>
             </tr>
@@ -377,7 +377,7 @@
                     title={m.album_play_next()}
                   >
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor">
-                      <path d="M3 6h12v2H3V6zm0 4h12v2H3v-2zm0 4h8v2H3v-2zm14-4V6l6 4-6 4v-4z"/>
+                      <path d="M7.75 9.25a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3.5-1.75a.75.75 0 0 0 0 1.5h5.5a.75.75 0 0 0 0-1.5zm0 3.75a.75.75 0 1 0 0 1.5h5.5a.75.75 0 1 0 0-1.5zm-.75 4.5c0-.41.34-.75.75-.75h5.5a.75.75 0 1 1 0 1.5h-5.5a.75.75 0 0 1-.75-.75M8.75 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-1 4.75a1 1 0 1 0 0-2 1 1 0 0 0 0 2M6.25 3A3.25 3.25 0 0 0 3 6.25v11.5C3 19.55 4.46 21 6.25 21h11.5c1.8 0 3.25-1.46 3.25-3.25V6.25C21 4.45 19.54 3 17.75 3zM4.5 6.25c0-.97.78-1.75 1.75-1.75h11.5c.97 0 1.75.78 1.75 1.75v11.5c0 .97-.78 1.75-1.75 1.75H6.25c-.97 0-1.75-.78-1.75-1.75z"/>
                     </svg>
                   </button>
                   <button
@@ -390,7 +390,7 @@
                     title={m.album_add_to_queue()}
                   >
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor">
-                      <path d="M3 6h12v2H3V6zm0 4h12v2H3v-2zm0 4h8v2H3v-2zm15 0v-3h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+                      <path d="M5.25 3C4.01 3 3 4 3 5.25v11c0 1.24 1 2.25 2.25 2.25h11c1.24 0 2.25-1 2.25-2.25v-11c0-1.24-1-2.25-2.25-2.25zM4.5 5.25c0-.41.34-.75.75-.75h11c.41 0 .75.34.75.75v11c0 .41-.34.75-.75.75h-11a.75.75 0 0 1-.75-.75zM7.75 21c-.98 0-1.81-.63-2.12-1.5h10.62c1.8 0 3.25-1.46 3.25-3.25V5.63c.87.3 1.5 1.14 1.5 2.12v8.5A4.75 4.75 0 0 1 16.25 21zm3-14.5c.41 0 .75.34.75.75V10h2.75a.75.75 0 0 1 0 1.5H11.5v2.75a.75.75 0 0 1-1.5 0V11.5H7.25a.75.75 0 0 1 0-1.5H10V7.25c0-.41.34-.75.75-.75"/>
                     </svg>
                   </button>
                   <button
@@ -404,7 +404,7 @@
                     title={m.add_to_playlist()}
                   >
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor">
-                      <path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/>
+                      <path d="M5.25 3C4.01 3 3 4 3 5.25v11c0 1.24 1 2.25 2.25 2.25h11c1.24 0 2.25-1 2.25-2.25v-11c0-1.24-1-2.25-2.25-2.25zM4.5 5.25c0-.41.34-.75.75-.75h11c.41 0 .75.34.75.75v11c0 .41-.34.75-.75.75h-11a.75.75 0 0 1-.75-.75zM7.75 21c-.98 0-1.81-.63-2.12-1.5h10.62c1.8 0 3.25-1.46 3.25-3.25V5.63c.87.3 1.5 1.14 1.5 2.12v8.5A4.75 4.75 0 0 1 16.25 21zm3-14.5c.41 0 .75.34.75.75V10h2.75a.75.75 0 0 1 0 1.5H11.5v2.75a.75.75 0 0 1-1.5 0V11.5H7.25a.75.75 0 0 1 0-1.5H10V7.25c0-.41.34-.75.75-.75"/>
                     </svg>
                   </button>
                   {#if session.info?.canEdit}
@@ -418,7 +418,7 @@
                       title={m.ctx_edit()}
                     >
                       <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor">
-                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                        <path d="M20.95 3.05a3.6 3.6 0 0 0-5.06 0L3.94 15c-.4.4-.7.92-.82 1.48l-1.1 4.6a.75.75 0 0 0 .9.9l4.6-1.1A3 3 0 0 0 9 20.07L20.95 8.11a3.6 3.6 0 0 0 0-5.06m-4 1.06a2.08 2.08 0 1 1 2.94 2.94l-.89.89L16.06 5zM15 6.06 17.94 9l-10 10a1.6 1.6 0 0 1-.76.43l-3.42.8.82-3.4q.1-.45.42-.77z" />
                       </svg>
                     </button>
                   {/if}

@@ -74,13 +74,13 @@
 <section class="mb-8 rounded-lg bg-card p-5">
   <div class="mb-4 flex items-start justify-between gap-4">
     <div>
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="text-sm font-semibold text-ink-muted">
         {m.settings_shortcuts()}
       </h2>
       <p class="mt-1 max-w-lg text-xs text-ink-muted">{m.settings_shortcuts_hint()}</p>
     </div>
     <button
-      class="shrink-0 rounded-full border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+      class="shrink-0 rounded-md border border-edge px-3 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
       onclick={() => {
         shortcutSettings.resetAll();
         stopCapture();
@@ -120,7 +120,7 @@
           {/if}
         </div>
         <button
-          class="rounded-full px-2.5 py-1 text-xs font-semibold transition-colors {capturing === action
+          class="rounded-md px-2.5 py-1 text-xs font-semibold transition-colors {capturing === action
             ? 'bg-accent text-(--color-on-accent)'
             : 'bg-panel-2 text-ink-muted hover:text-ink'}"
           onclick={(event) => startCapture(action, event.currentTarget)}
@@ -132,13 +132,13 @@
           {capturing === action ? m.shortcut_listening() : m.shortcut_add()}
         </button>
         <button
-          class="rounded-full p-1.5 text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
+          class="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
           onclick={() => shortcutSettings.resetAction(action)}
           aria-label={m.shortcut_reset_action({ action: shortcutActionLabel(action) })}
           title={m.shortcut_reset_action({ action: shortcutActionLabel(action) })}
         >
           <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-            <path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-4.9 6H5.02A7 7 0 1 0 12 5z" />
+            <path d="M12 4.5a7.5 7.5 0 1 1-7.42 6.4c.07-.46-.26-.9-.72-.9-.37 0-.7.26-.76.62Q3 11.3 3 12a9 9 0 1 0 3-6.7V4.24a.75.75 0 0 0-1.5 0v3c0 .41.34.75.75.75h3a.75.75 0 0 0 0-1.5H6.9a7.5 7.5 0 0 1 5.1-2" />
           </svg>
         </button>
       </div>

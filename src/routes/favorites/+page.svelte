@@ -176,7 +176,7 @@
 
 {#snippet sectionHeading(section: Section, title: string, count: string)}
   <div class="mb-3 flex items-baseline gap-3">
-    <h2 id="favorites-{section}" class="text-lg font-bold tracking-tight">{title}</h2>
+    <h2 id="favorites-{section}" class="text-lg font-semibold tracking-tight">{title}</h2>
     <span class="text-sm font-medium text-ink-muted">{count}</span>
   </div>
 {/snippet}
@@ -191,7 +191,7 @@
   {#if page.items.length < page.total}
     <div class="mt-4 flex justify-center">
       <button
-        class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => loadMore(section)}
         disabled={loadingMore[section]}
         aria-describedby="favorites-{section}"
@@ -203,7 +203,7 @@
 {/snippet}
 
 <div class="p-6">
-  <h1 class="mb-5 text-2xl font-bold tracking-tight">{m.nav_favorites()}</h1>
+  <h1 class="mb-5 text-2xl font-semibold tracking-tight">{m.nav_favorites()}</h1>
 
   {#if error}
     <p class="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
@@ -275,7 +275,7 @@
                   title={m.album_play()}
                 >
                   <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7L8 5z" />
+                    <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
                   </svg>
                 </button>
               </div>

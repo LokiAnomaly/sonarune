@@ -465,7 +465,7 @@
         />
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-bold uppercase tracking-wider">{m.playlist_eyebrow()}</p>
+        <p class="text-xs font-semibold">{m.playlist_eyebrow()}</p>
         {#if renaming}
           <!-- svelte-ignore a11y_autofocus -->
           <input
@@ -501,52 +501,52 @@
         title={m.album_play()}
       >
         <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7L8 5z" />
+          <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
         </svg>
       </button>
       {#if confirmDelete}
         <span class="text-sm text-ink-muted">{m.playlist_delete_confirm({ name: detail.playlist.name })}</span>
         <button
-          class="rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-500"
+          class="rounded-md bg-red-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-red-500"
           onclick={doDelete}
         >
           {m.playlist_delete()}
         </button>
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
           onclick={() => (confirmDelete = false)}
         >
           {m.cancel()}
         </button>
       {:else}
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
           onclick={startRename}
         >
           {m.playlist_rename()}
         </button>
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
           onclick={openDuplicatePlaylist}
         >
           {m.playlist_duplicate_button()}
         </button>
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           onclick={openDuplicatePreview}
           disabled={duplicateEntryCount === 0}
         >
           {m.playlist_duplicates_button({ count: duplicateEntryCount })}
         </button>
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           onclick={() => (transferOpen = true)}
           disabled={detail.tracks.length === 0}
         >
           {m.playlist_transfer_button()}
         </button>
         <button
-          class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+          class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
           onclick={() => (confirmDelete = true)}
         >
           {m.playlist_delete()}
@@ -562,10 +562,10 @@
           fill="currentColor"
           aria-hidden="true"
         >
-          <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z" />
+          <path d="M16.1 17.16a8 8 0 1 1 1.06-1.06l4.62 4.62a.75.75 0 1 1-1.06 1.06zM17.5 11a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0" />
         </svg>
         <input
-          class="w-full rounded-full border border-edge bg-card py-2 pr-10 pl-9 text-sm outline-none transition-colors placeholder:text-ink-muted focus:border-accent"
+          class="w-full rounded-md border border-edge bg-card py-2 pr-10 pl-9 text-sm outline-none transition-colors placeholder:text-ink-muted focus:border-accent"
           bind:value={filterQuery}
           placeholder={m.playlist_filter_placeholder()}
           aria-label={m.playlist_filter_label()}
@@ -578,7 +578,7 @@
             title={m.playlist_filter_clear()}
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
-              <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z" />
+              <path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z" />
             </svg>
           </button>
         {/if}
@@ -697,7 +697,7 @@
           void duplicatePlaylist();
         }}
       >
-        <h2 class="text-md font-bold tracking-tight">{m.playlist_duplicate_title()}</h2>
+        <h2 class="text-md font-semibold tracking-tight">{m.playlist_duplicate_title()}</h2>
         <label class="mt-4 block text-xs font-semibold text-ink-muted" for="playlist-duplicate-name">
           {m.playlist_duplicate_name()}
         </label>
@@ -717,7 +717,7 @@
         <div class="mt-5 flex justify-end gap-2">
           <button
             type="button"
-            class="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
+            class="rounded-md px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
             onclick={() => (duplicateOpen = false)}
             disabled={duplicatePlaylistBusy}
           >
@@ -725,7 +725,7 @@
           </button>
           <button
             type="submit"
-            class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             disabled={duplicatePlaylistBusy || !duplicateName.trim()}
           >
             {m.playlist_duplicate_confirm()}

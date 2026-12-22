@@ -866,5 +866,11 @@
   "settings_sonic_progress": "{analysed} of {total} tracks analysed",
   "settings_sonic_not_listed": "Not started yet",
   "settings_sonic_current": "now: {name}",
-  "settings_sonic_usage": "Right-click a track for a sonic radio or a sonic path to another track; Auto-DJ can continue by sound. With this switched off, only tracks you play are analysed — and only FLAC, MP3, Ogg, Opus and WAV files played from the start, because the server converts other formats as they play."
+  "settings_sonic_usage": "Right-click a track for a sonic radio or a sonic path to another track; Auto-DJ can continue by sound. With this switched off, only tracks you play are analysed — and only FLAC, MP3, Ogg, Opus and WAV files played from the start, because the server converts other formats as they play.",
+  "settings_material": "Window background",
+  "settings_material_hint": "Mica takes a soft tint from your desktop wallpaper. AMOLED black turns pixels off on OLED screens.",
+  "settings_material_unsupported": "Mica needs Windows 11.",
+  "settings_material_mica": "Mica",
+  "settings_material_black": "AMOLED black",
+  "settings_accent_system": "Windows accent"
 }

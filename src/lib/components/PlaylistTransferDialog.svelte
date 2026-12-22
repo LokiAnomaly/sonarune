@@ -304,7 +304,7 @@
     tabindex="-1"
   >
     <header class="flex items-center justify-between gap-3 border-b border-edge px-5 py-4">
-      <h2 id="playlist-transfer-title" class="text-md font-bold tracking-tight">
+      <h2 id="playlist-transfer-title" class="text-md font-semibold tracking-tight">
         {m.playlist_transfer_title()}
       </h2>
       <button
@@ -316,7 +316,7 @@
         title={m.cancel()}
       >
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-          <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z" />
+          <path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z" />
         </svg>
       </button>
     </header>
@@ -371,7 +371,7 @@
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <button
-            class="rounded-full bg-panel-2 px-3 py-1.5 font-semibold text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-md bg-panel-2 px-3 py-1.5 font-semibold text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             type="button"
             disabled={busy || visibleTracks.length === 0}
             onclick={selectVisible}
@@ -379,7 +379,7 @@
             {m.playlist_transfer_select_all()}
           </button>
           <button
-            class="rounded-full bg-panel-2 px-3 py-1.5 font-semibold text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            class="rounded-md bg-panel-2 px-3 py-1.5 font-semibold text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             type="button"
             disabled={busy || visibleTracks.length === 0}
             onclick={clearVisible}
@@ -479,7 +479,7 @@
 
     <footer class="flex items-center justify-end gap-2 border-t border-edge px-5 py-4">
       <button
-        class="rounded-full px-4 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-md px-4 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
         type="button"
         disabled={busy}
         onclick={requestClose}
@@ -487,7 +487,7 @@
         {m.cancel()}
       </button>
       <button
-        class="flex min-w-28 items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+        class="flex min-w-28 items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         type="button"
         disabled={!canSubmit}
         onclick={submit}

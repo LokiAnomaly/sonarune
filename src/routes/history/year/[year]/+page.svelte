@@ -92,8 +92,8 @@
 
 {#snippet tile(label: string, value: string)}
   <div class="rounded-lg bg-card p-4">
-    <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">{label}</p>
-    <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+    <p class="text-xs font-semibold text-ink-muted">{label}</p>
+    <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
   </div>
 {/snippet}
 
@@ -102,14 +102,14 @@
     <span aria-hidden="true">←</span> {m.history_title()}
   </a>
   <div class="mb-1 flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto text-2xl font-bold tracking-tight">{m.history_review_title({ year })}</h1>
+    <h1 class="mr-auto text-2xl font-semibold tracking-tight">{m.history_review_title({ year })}</h1>
     {#if years && years.years.length > 1}
       <nav class="flex flex-wrap gap-1.5" aria-label={m.history_review_years()}>
         {#each years.years as other (other)}
           <a
             href="/history/year/{other}"
             aria-current={other === year ? "page" : undefined}
-            class="rounded-full px-3 py-1 text-sm font-semibold tabular-nums transition-colors {other === year
+            class="rounded-md px-3 py-1 text-sm font-semibold tabular-nums transition-colors {other === year
               ? 'bg-accent text-(--color-on-accent)'
               : 'border border-edge text-ink-muted hover:border-ink-muted hover:text-ink'}"
           >
@@ -149,14 +149,14 @@
     <div class="mb-8 grid gap-4 lg:grid-cols-2">
       {#if artistBars.length > 0}
         <section class="rounded-lg bg-card p-5">
-          <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+          <h2 class="mb-4 text-sm font-semibold text-ink-muted">
             {m.stats_top_artists()}
           </h2>
           <BarList items={artistBars} />
         </section>
       {/if}
       <section class="rounded-lg bg-card p-5">
-        <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+        <h2 class="mb-4 text-sm font-semibold text-ink-muted">
           {m.history_review_months()}
         </h2>
         <BarList items={monthBars} />
@@ -165,7 +165,7 @@
 
     {#if review.topAlbums.length > 0}
       <section class="mb-8">
-        <h2 class="mb-3 text-lg font-bold tracking-tight">{m.stats_most_played_albums()}</h2>
+        <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_most_played_albums()}</h2>
         <div data-card-row class="flex gap-4 overflow-x-auto pb-2">
           {#each review.topAlbums as album, i (album.albumId ?? `\u0001${i}`)}
             {@const by = album.variousArtists ? m.history_review_various_artists() : album.artist}
@@ -195,7 +195,7 @@
 
     {#if review.topTracks.length > 0}
       <section class="mb-8">
-        <h2 class="mb-3 text-lg font-bold tracking-tight">{m.stats_most_played_tracks()}</h2>
+        <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_most_played_tracks()}</h2>
         <table class="w-full max-w-3xl border-collapse text-sm">
           <tbody>
             {#each review.topTracks as { track, plays }, i (track.itemId)}

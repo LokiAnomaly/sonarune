@@ -42,9 +42,9 @@
   const upNext = $derived(nextEntries(player.queue, 3));
 
   const HEART_ON =
-    "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6";
   const HEART_OFF =
-    "M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z";
+    "M12.82 5.58 12 6.4l-.82-.82a5.37 5.37 0 1 0-7.6 7.6l7.89 7.9c.3.29.77.29 1.06 0l7.9-7.9a5.38 5.38 0 1 0-7.61-7.6m6.55 6.54L12 19.48l-7.36-7.36a3.87 3.87 0 1 1 5.48-5.48L11.47 8c.3.3.79.29 1.08-.02l1.33-1.34a3.88 3.88 0 0 1 5.49 5.48";
   const coverSrc = $derived(
     current ? coverUrl(current.imageItemId, current.imageTag, 640) : null,
   );
@@ -162,7 +162,7 @@
   <div class="absolute inset-0 bg-black/45"></div>
 
   <button
-    class="absolute right-14 top-4 z-10 rounded-full bg-black/50 p-2 text-ink/70 transition-colors hover:text-ink"
+    class="absolute right-14 top-4 z-10 rounded-md bg-black/50 p-2 text-ink/70 transition-colors hover:text-ink"
     onclick={toggleMode}
     aria-label={modeTitle}
     title={modeTitle}
@@ -172,21 +172,21 @@
       {#if mode === "ambient"}
         <path d="M12 2s-7 8.16-7 13a7 7 0 0 0 14 0c0-4.84-7-13-7-13zm0 18a5 5 0 0 1-5-5c0-2.9 3.32-7.7 5-9.83 1.68 2.13 5 6.93 5 9.83a5 5 0 0 1-5 5z" />
       {:else if mode === "cover"}
-        <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z" />
+        <path d="M17.75 3C19.55 3 21 4.46 21 6.25v11.5c0 1.8-1.46 3.25-3.25 3.25H6.25A3.25 3.25 0 0 1 3 17.75V6.25C3 4.45 4.46 3 6.25 3zm.58 16.4-5.8-5.69a.75.75 0 0 0-.97-.07l-.08.07-5.81 5.7q.28.09.58.09h11.5q.3 0 .58-.1l-5.8-5.69zm-.58-14.9H6.25c-.97 0-1.75.78-1.75 1.75v11.5q0 .3.1.6l5.83-5.7a2.25 2.25 0 0 1 3.02-.12l.12.11 5.83 5.7q.1-.27.1-.59V6.25c0-.97-.78-1.75-1.75-1.75m-2.5 2a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5m0 1.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5" />
       {:else}
-        <path d="M3 13h2v4H3v-4zm4-6h2v10H7V7zm4 3h2v7h-2v-7zm4-5h2v12h-2V5zm4 8h2v4h-2v-4z" />
+        <path d="M5.75 3C6.99 3 8 4 8 5.25v13.5a2.25 2.25 0 1 1-4.5 0V5.25C3.5 4 4.5 3 5.75 3m6.5 4c1.24 0 2.25 1 2.25 2.25v9.5a2.25 2.25 0 1 1-4.5 0v-9.5C10 8 11 7 12.25 7m6.5 4c1.24 0 2.25 1 2.25 2.25v5.5a2.25 2.25 0 1 1-4.5 0v-5.5c0-1.24 1-2.25 2.25-2.25m-13-6.5a.75.75 0 0 0-.75.75v13.5a.75.75 0 0 0 1.5 0V5.25a.75.75 0 0 0-.75-.75m6.5 4a.75.75 0 0 0-.75.75v9.5a.75.75 0 0 0 1.5 0v-9.5a.75.75 0 0 0-.75-.75m6.5 4a.75.75 0 0 0-.75.75v5.5a.75.75 0 0 0 1.5 0v-5.5a.75.75 0 0 0-.75-.75" />
       {/if}
     </svg>
   </button>
 
   <button
-    class="absolute right-4 top-4 z-10 rounded-full bg-black/50 p-2 text-ink/70 transition-colors hover:text-ink"
+    class="absolute right-4 top-4 z-10 rounded-md bg-black/50 p-2 text-ink/70 transition-colors hover:text-ink"
     onclick={close}
     aria-label={m.nowplaying_close()}
     title={m.nowplaying_close()}
   >
     <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-      <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
+      <path d="M4.22 8.47c.3-.3.77-.3 1.06 0L12 15.19l6.72-6.72a.75.75 0 1 1 1.06 1.06l-7.25 7.25c-.3.3-.77.3-1.06 0L4.22 9.53a.75.75 0 0 1 0-1.06" />
     </svg>
   </button>
 
@@ -239,7 +239,7 @@
             />{current.album ? ` · ${current.album}` : ""}
           </p>
           <button
-            class="mt-3 rounded-full p-1.5 transition-colors {player.currentIsFavorite
+            class="mt-3 rounded-md p-1.5 transition-colors {player.currentIsFavorite
               ? 'text-accent'
               : 'text-ink/70 hover:text-ink'}"
             onclick={() => player.toggleCurrentFavorite()}
@@ -262,7 +262,7 @@
           {#if !hasLyrics && upNext.length > 0}
             <!-- Low windows give its height to the art instead. -->
             <div class="mt-6 w-full text-left short:hidden">
-              <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-ink/50">
+              <p class="mb-2 text-xs font-semibold text-ink/50">
                 {m.queue_up_next()}
               </p>
               <ul class="space-y-1">
@@ -277,7 +277,7 @@
                       </div>
                       <div class="min-w-0">
                         <p class="truncate text-xs font-medium text-ink">{item.track.name}</p>
-                        <p class="truncate text-[11px] text-ink/60">{item.track.artist}</p>
+                        <p class="truncate text-xs text-ink/60">{item.track.artist}</p>
                       </div>
                     </button>
                   </li>

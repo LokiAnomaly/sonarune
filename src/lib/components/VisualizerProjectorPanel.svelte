@@ -207,14 +207,14 @@
 
 <aside class="absolute inset-y-0 right-0 z-20 flex w-[360px] max-w-[92vw] flex-col bg-black/90 text-ink shadow-2xl backdrop-blur-md">
   <div class="flex items-center justify-between border-b border-edge px-4 py-3">
-    <h2 class="text-sm font-bold">{m.visualizer_projector_settings()}</h2>
+    <h2 class="text-sm font-semibold">{m.visualizer_projector_settings()}</h2>
     <button
       class="flex h-7 w-7 items-center justify-center rounded-full text-ink/60 hover:bg-ink/10 hover:text-ink"
       onclick={onclose}
       aria-label={m.dismiss()}
       title={m.dismiss()}
     >
-      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z"/></svg>
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"/></svg>
     </button>
   </div>
 
@@ -240,11 +240,11 @@
         <p class="text-xs text-ink/50">{m.visualizer_monitors_unavailable()}</p>
       {/if}
       <label class="flex items-center gap-2 text-xs text-ink/80">
-        <input type="checkbox" checked={settings.fullscreen} onchange={(e) => setFlag("fullscreen", e.currentTarget.checked)} class="accent-accent" />
+        <input type="checkbox" role="switch" checked={settings.fullscreen} onchange={(e) => setFlag("fullscreen", e.currentTarget.checked)} class="accent-accent" />
         {m.visualizer_fullscreen()}
       </label>
       <label class="flex items-center gap-2 text-xs text-ink/80">
-        <input type="checkbox" checked={settings.presetLocked} onchange={(e) => setFlag("presetLocked", e.currentTarget.checked)} class="accent-accent" />
+        <input type="checkbox" role="switch" checked={settings.presetLocked} onchange={(e) => setFlag("presetLocked", e.currentTarget.checked)} class="accent-accent" />
         {m.visualizer_projector_preset_lock()}
       </label>
       <div class="flex gap-2">
@@ -261,19 +261,19 @@
     </section>
 
     <section class="space-y-3 border-t border-edge pt-4">
-      <h3 class="text-xs font-bold uppercase tracking-wider text-ink/60">{m.visualizer_overlays()}</h3>
+      <h3 class="text-xs font-semibold text-ink/60">{m.visualizer_overlays()}</h3>
       {#each overlayKinds as kind (kind)}
         {@const overlay = settings.overlays[kind]}
         <div class="space-y-2 rounded-lg bg-ink/5 p-3">
           <label class="flex items-center gap-2 text-xs font-semibold">
-            <input type="checkbox" checked={overlay.enabled} onchange={(e) => setOverlay(kind, { enabled: e.currentTarget.checked })} class="accent-accent" />
+            <input type="checkbox" role="switch" checked={overlay.enabled} onchange={(e) => setOverlay(kind, { enabled: e.currentTarget.checked })} class="accent-accent" />
             {overlayLabel(kind)}
           </label>
-          <label class="block text-[11px] text-ink/60">
+          <label class="block text-xs text-ink/60">
             <span class="mb-1 flex justify-between"><span>{m.visualizer_overlay_opacity()}</span><span>{Math.round(overlay.opacity * 100)}%</span></span>
             <input class="w-full accent-accent" type="range" min="0.1" max="1" step="0.05" value={overlay.opacity} oninput={(e) => setOverlay(kind, { opacity: Number(e.currentTarget.value) })} />
           </label>
-          <label class="flex items-center justify-between gap-3 text-[11px] text-ink/60">
+          <label class="flex items-center justify-between gap-3 text-xs text-ink/60">
             <span>{m.visualizer_overlay_timeout()}</span>
             <select class="rounded bg-ink/10 px-2 py-1 text-ink" value={overlay.timeoutMs} onchange={(e) => setOverlay(kind, { timeoutMs: Number(e.currentTarget.value) })}>
               {#each timeouts as timeout (timeout)}
@@ -287,15 +287,15 @@
 
     <section class="space-y-3 border-t border-edge pt-4">
       <label class="flex items-center gap-2 text-xs text-ink/80">
-        <input type="checkbox" checked={settings.burnInMovement} onchange={(e) => setFlag("burnInMovement", e.currentTarget.checked)} class="accent-accent" />
+        <input type="checkbox" role="switch" checked={settings.burnInMovement} onchange={(e) => setFlag("burnInMovement", e.currentTarget.checked)} class="accent-accent" />
         {m.visualizer_burn_in_movement()}
       </label>
       <label class="flex items-center gap-2 text-xs text-ink/80">
-        <input type="checkbox" checked={settings.reducedMotion} onchange={(e) => setFlag("reducedMotion", e.currentTarget.checked)} class="accent-accent" />
+        <input type="checkbox" role="switch" checked={settings.reducedMotion} onchange={(e) => setFlag("reducedMotion", e.currentTarget.checked)} class="accent-accent" />
         {m.visualizer_reduced_motion()}
       </label>
       <label class="flex items-center gap-2 text-xs text-ink/80">
-        <input type="checkbox" checked={settings.songChangeOnly} onchange={(e) => setFlag("songChangeOnly", e.currentTarget.checked)} class="accent-accent" />
+        <input type="checkbox" role="switch" checked={settings.songChangeOnly} onchange={(e) => setFlag("songChangeOnly", e.currentTarget.checked)} class="accent-accent" />
         {m.visualizer_song_change_only()}
       </label>
     </section>

@@ -83,6 +83,10 @@ export const api = {
   getTrackInfo: (itemId: string) => invoke<TrackInfoDto>("get_track_info", { itemId }),
   queueDownloads: (requests: DownloadRequest[]) =>
     invoke<DownloadTask[]>("queue_downloads", { requests }),
+  /** Turn Mica on or off behind the main window; false where it does not exist. */
+  setWindowMaterial: (mica: boolean) => invoke<boolean>("set_window_material", { mica }),
+  /** The Windows accent color as #rrggbb, or null where there is none. */
+  getSystemAccent: () => invoke<string | null>("get_system_accent"),
   getDownloads: () => invoke<DownloadSnapshot>("get_downloads"),
   cancelDownload: (id: string) => invoke<void>("cancel_download", { id }),
   retryDownload: (id: string) => invoke<void>("retry_download", { id }),

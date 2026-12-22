@@ -194,7 +194,7 @@
     <!-- Opaque: in the player bar it lands on the transport buttons right
          above the rail — over the white play disc a glass pill was unreadable. -->
     <div
-      class="overlay pointer-events-none absolute bottom-full mb-2 -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-ink tabular-nums"
+      class="overlay pointer-events-none absolute bottom-full mb-2 -translate-x-1/2 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink tabular-nums"
       style="left: {hover.x}px"
     >
       {formatDuration(scrubMs ?? hover.ms)}

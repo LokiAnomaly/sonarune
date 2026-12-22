@@ -37,6 +37,20 @@ describe("design tokens", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps to the Windows type ramp", () => {
+    // 12px is the smallest text (Caption), emphasis is semibold, and headings
+    // are sentence case.
+    const pattern = /text-\[(?:\d|1[01])px\]|\bfont-(?:bold|extrabold)\b|class="[^"]*\buppercase\b/;
+    const offenders = Object.entries(sources)
+      .filter(([path]) => path.endsWith(".svelte"))
+      .filter(([, text]) =>
+        // Letters drawn inside an icon are part of the glyph, not text.
+        text.split("\n").some((line) => !line.includes('aria-hidden="true"') && pattern.test(line)),
+      )
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+
   it("scans the real source tree", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(50);
     expect(Object.keys(sources)).toContain("/src/app.css");

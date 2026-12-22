@@ -163,16 +163,16 @@
   onshuffle: () => void,
 )}
   <div class="mb-3 flex flex-wrap items-center gap-2">
-    <h2 class="mr-auto text-lg font-bold tracking-tight">{title}</h2>
+    <h2 class="mr-auto text-lg font-semibold tracking-tight">{title}</h2>
     <button
-      class="rounded-full px-3 py-1 text-xs font-bold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
+      class="rounded-md px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
       onclick={onplay}
       disabled={!enabled}
     >
       {m.discover_play()}
     </button>
     <button
-      class="rounded-full px-3 py-1 text-xs font-bold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
+      class="rounded-md px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:opacity-40"
       onclick={onshuffle}
       disabled={!enabled}
     >
@@ -180,7 +180,7 @@
     </button>
     <a
       href={allHref}
-      class="rounded-full border border-edge px-3 py-1 text-xs font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+      class="rounded-md border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
     >
       {m.discover_all()}
     </a>
@@ -191,7 +191,7 @@
   {#if row?.error}
     <div class="mb-3 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.discover_section_error({ message: errorCause(row.error) })}</span>
-      <button class="ml-auto shrink-0 font-bold underline" onclick={load}>{m.discover_retry()}</button>
+      <button class="ml-auto shrink-0 font-semibold underline" onclick={load}>{m.discover_retry()}</button>
     </div>
   {/if}
   {#if row && row.items.length === 0 && !row.error}
@@ -208,7 +208,7 @@
 {/snippet}
 
 <div class="p-6">
-  <h1 class="text-2xl font-bold tracking-tight">{m.nav_discover()}</h1>
+  <h1 class="text-2xl font-semibold tracking-tight">{m.nav_discover()}</h1>
   <p class="mt-1 mb-7 max-w-2xl text-sm text-ink-muted">{m.discover_subtitle()}</p>
 
   <section class="mb-8">
@@ -248,7 +248,7 @@
             class="relative flex h-28 w-44 shrink-0 items-end overflow-hidden rounded-lg p-3 shadow-lg transition-transform hover:scale-[1.02]"
             style="background: linear-gradient(135deg, hsl({hue(genre.name)} 55% 42%), hsl({(hue(genre.name) + 40) % 360} 55% 28%));"
           >
-            <span class="text-md font-bold text-white drop-shadow">{genre.name}</span>
+            <span class="text-md font-semibold text-white drop-shadow">{genre.name}</span>
           </a>
         {/each}
       </div>

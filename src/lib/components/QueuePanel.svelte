@@ -138,7 +138,7 @@
 
   // A square in a circle: the sign for "and then it is quiet".
   const ICON_STOP =
-    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM9 9h6v6H9V9z";
+    "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M2 12a10 10 0 1 1 20 0 10 10 0 0 1-20 0m6-2.5C8 8.67 8.67 8 9.5 8h5c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5h-5A1.5 1.5 0 0 1 8 14.5z";
 
   let menu = $state<{ x: number; y: number; items: ContextMenuItem[]; label?: string; trigger?: HTMLElement } | null>(null);
   let addTo = $state<{ x: number; y: number; trackIds: string[] } | null>(null);
@@ -190,19 +190,19 @@
       items: [
         {
           label: m.queue_remove_played({ count: queue.playedCount }),
-          icon: "M13 3a9 9 0 1 1-8.95 8H2l3-3 3 3H5.05A7 7 0 1 0 13 5V3zm-1 4h2v5.41l3.29 3.3-1.41 1.41L12 13.24V7z",
+          icon: "M12 4.5a7.5 7.5 0 1 1-7.42 6.4c.07-.46-.26-.9-.72-.9-.37 0-.7.26-.76.62Q3 11.3 3 12a9 9 0 1 0 3-6.7V4.24a.75.75 0 0 0-1.5 0v3c0 .41.34.75.75.75h3a.75.75 0 0 0 0-1.5H6.9a7.5 7.5 0 0 1 5.1-2",
           disabled: queue.playedCount === 0,
           action: () => player.run(player.removePlayed()),
         },
         {
           label: m.queue_remove_duplicates({ count: queue.duplicateCount }),
-          icon: "M7 7h11v11H7V7zm2 2v7h7V9H9zM4 4h11v2H6v9H4V4z",
+          icon: "M8.5 8.5H5.25c-.97 0-1.75.78-1.75 1.75v8.5c0 .97.78 1.75 1.75 1.75h6c.97 0 1.75-.78 1.75-1.75V18h1.5v.75c0 1.8-1.46 3.25-3.25 3.25h-6A3.25 3.25 0 0 1 2 18.75v-8.5C2 8.45 3.46 7 5.25 7H8.5zM18.75 2C20.55 2 22 3.46 22 5.25v8.5c0 1.8-1.46 3.25-3.25 3.25h-6a3.25 3.25 0 0 1-3.25-3.25v-8.5C9.5 3.45 10.96 2 12.75 2zm-6 1.5c-.97 0-1.75.78-1.75 1.75v8.5c0 .97.78 1.75 1.75 1.75h6c.97 0 1.75-.78 1.75-1.75v-8.5c0-.97-.78-1.75-1.75-1.75z",
           disabled: queue.duplicateCount === 0,
           action: () => player.run(player.removeDuplicates()),
         },
         {
           label: m.queue_clear(),
-          icon: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm3.46-7.12 1.42-1.42L12 11.59l1.12-1.13 1.42 1.42L13.41 13l1.13 1.12-1.42 1.42L12 14.41l-1.12 1.13-1.42-1.42L10.59 13l-1.13-1.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4z",
+          icon: "M14 5a2 2 0 1 0-4 0zM8.5 5a3.5 3.5 0 1 1 7 0h5.75a.75.75 0 0 1 0 1.5h-1.32l-.5 5.2q-.7-.36-1.46-.53l.45-4.67H5.58l1.15 11.97a2.25 2.25 0 0 0 2.24 2.03h1.76q.44.83 1.08 1.5H8.97a3.75 3.75 0 0 1-3.73-3.39L4.07 6.5H2.75a.75.75 0 0 1 0-1.5zM22 17.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0m-7.15-2.35a.5.5 0 0 0-.7.7l1.64 1.65-1.64 1.65a.5.5 0 0 0 .7.7l1.65-1.64 1.65 1.64a.5.5 0 0 0 .7-.7l-1.64-1.65 1.64-1.65a.5.5 0 0 0-.7-.7l-1.65 1.64z",
           action: () => player.run(player.clearQueue()),
         },
       ],
@@ -270,7 +270,7 @@
         },
         {
           label: m.queue_play_now(),
-          icon: "M8 5v14l11-7L8 5z",
+          icon: "M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z",
           disabled: index === queue.index,
           action: () => {
             const i = liveIndex();
@@ -279,7 +279,7 @@
         },
         {
           label: m.album_play_next(),
-          icon: "M3 10h11v2H3v-2zm0-4h11v2H3V6zm0 8h7v2H3v-2zm13-1v8l6-4-6-4z",
+          icon: "M17.75 16a.75.75 0 0 1 0 1.5h-9a.75.75 0 0 1 0-1.5zM2.72 9.22a.75.75 0 0 1 .98-.07l.08.07 2 2c.27.27.3.68.07.98l-.07.08-2 2a.75.75 0 0 1-1.13-.98l.07-.08 1.47-1.47-1.47-1.47a.75.75 0 0 1 0-1.06M20.75 11a.75.75 0 0 1 0 1.5h-12a.75.75 0 0 1 0-1.5zm-3-5a.75.75 0 0 1 0 1.5h-9a.75.75 0 0 1 0-1.5z",
           disabled: index === queue.index || playNextSlot === position,
           action: () => {
             const i = liveIndex();
@@ -297,7 +297,7 @@
         },
         {
           label: m.queue_remove(),
-          icon: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+          icon: "m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z",
           action: () => {
             const i = liveIndex();
             if (i >= 0) player.run(api.queueRemove(i, track.itemId, track.entryId));
@@ -305,27 +305,27 @@
         },
         {
           label: m.add_to_playlist(),
-          icon: "M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z",
+          icon: "M5.25 3C4.01 3 3 4 3 5.25v11c0 1.24 1 2.25 2.25 2.25h11c1.24 0 2.25-1 2.25-2.25v-11c0-1.24-1-2.25-2.25-2.25zM4.5 5.25c0-.41.34-.75.75-.75h11c.41 0 .75.34.75.75v11c0 .41-.34.75-.75.75h-11a.75.75 0 0 1-.75-.75zM7.75 21c-.98 0-1.81-.63-2.12-1.5h10.62c1.8 0 3.25-1.46 3.25-3.25V5.63c.87.3 1.5 1.14 1.5 2.12v8.5A4.75 4.75 0 0 1 16.25 21zm3-14.5c.41 0 .75.34.75.75V10h2.75a.75.75 0 0 1 0 1.5H11.5v2.75a.75.75 0 0 1-1.5 0V11.5H7.25a.75.75 0 0 1 0-1.5H10V7.25c0-.41.34-.75.75-.75",
           action: () => (addTo = { x: event.clientX, y: event.clientY, trackIds: [track.itemId] }),
         },
         {
           label: m.ctx_instant_mix(),
-          icon: "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.03 3.03L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
+          icon: "M19.28 4.72a.75.75 0 1 0-1.06 1.06L19.44 7h-.19c-3.92 0-6.42 2.3-8.7 4.39l-.06.06C8.15 13.6 6.04 15.5 2.75 15.5a.75.75 0 0 0 0 1.5c3.92 0 6.42-2.3 8.7-4.39l.06-.06c2.34-2.15 4.45-4.05 7.74-4.05h.19l-1.22 1.22a.75.75 0 1 0 1.06 1.06l2.5-2.5a.75.75 0 0 0 0-1.06zM2.75 7c3.25 0 5.52 1.58 7.5 3.31l-.3.28-.13.12-.68.62C7.28 9.73 5.4 8.5 2.75 8.5a.75.75 0 1 1 0-1.5m16.5 10c-3.25 0-5.52-1.58-7.5-3.31l.3-.28.13-.12.68-.62c1.86 1.6 3.74 2.83 6.39 2.83h.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06L19.44 17z",
           action: () => player.run(api.playInstantMix(track.itemId)),
         },
         ...track.artists.map((a) => ({
           label: track.artists.length === 1 ? m.ctx_go_to_artist() : `${m.ctx_go_to_artist()}: ${a.name}`,
-          icon: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+          icon: "M17.75 14C19 14 20 15 20 16.25v.57c0 .9-.32 1.76-.9 2.44Q16.74 22.01 12 22q-4.74.01-7.1-2.74a3.8 3.8 0 0 1-.9-2.43v-.58C4 15 5.01 14 6.25 14zm0 1.5H6.25a.75.75 0 0 0-.75.75v.58c0 .53.2 1.05.54 1.46C7.3 19.76 9.26 20.5 12 20.5q4.09 0 5.96-2.21c.35-.41.54-.93.54-1.47v-.57a.75.75 0 0 0-.75-.75M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7",
           action: () => goto(`/artist/${a.id}`),
         })),
         {
           label: m.ctx_info(),
-          icon: "M11 7h2v2h-2V7zm0 4h2v6h-2v-6zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+          icon: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17m0 7c.41 0 .75.34.75.75v5a.75.75 0 0 1-1.5 0v-5c0-.41.34-.75.75-.75M12 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2",
           action: () => (info = { itemId: track.itemId, name: track.name }),
         },
         {
           label: m.ctx_download(),
-          icon: "M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z",
+          icon: "M18.25 20.5a.75.75 0 1 1 0 1.5h-13a.75.75 0 1 1 0-1.5zm-6.6-18.49h.1c.38 0 .7.28.74.64l.01.1v13.7l3.72-3.73a.75.75 0 0 1 .98-.07l.08.07c.27.27.3.68.07.98l-.07.08-5 5a.75.75 0 0 1-.97.07l-.09-.07-5-5a.75.75 0 0 1 .98-1.13l.08.07L11 16.43V2.76c0-.38.28-.7.65-.75h.1z",
           action: () =>
             downloads
               .enqueue([{ itemId: track.itemId, name: track.name }])
@@ -384,7 +384,7 @@
     {#if naming}
       <!-- svelte-ignore a11y_autofocus -->
       <input
-        class="w-full rounded-full border border-edge bg-panel-2 px-3 py-1 text-xs outline-none focus:border-accent"
+        class="w-full rounded-md border border-edge bg-panel-2 px-3 py-1 text-xs outline-none focus:border-accent"
         placeholder={m.palette_playlist_name()}
         bind:value={playlistName}
         autofocus
@@ -403,8 +403,8 @@
       />
     {:else}
       <div class="min-w-0">
-        <h2 class="text-sm font-bold">{m.queue_title()}</h2>
-        <p class="truncate text-[11px] text-ink-muted tabular-nums">
+        <h2 class="text-sm font-semibold">{m.queue_title()}</h2>
+        <p class="truncate text-xs text-ink-muted tabular-nums">
           {queue.tracks.length === 1
             ? m.queue_summary_one({ duration: formatDuration(totalDurationMs) })
             : m.queue_summary_many({
@@ -425,7 +425,7 @@
             title={m.queue_save_playlist()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z" />
+              <path d="M3 5.75A2.75 2.75 0 0 1 5.75 3h9.96c.87 0 1.7.34 2.3.95L20.05 6c.6.6.95 1.43.95 2.3v9.96A2.75 2.75 0 0 1 18.25 21H5.75A2.75 2.75 0 0 1 3 18.25zM5.75 4.5c-.69 0-1.25.56-1.25 1.25v12.5c0 .69.56 1.25 1.25 1.25H6v-5.25C6 13.01 7 12 8.25 12h7.5c1.24 0 2.25 1 2.25 2.25v5.25h.25c.69 0 1.25-.56 1.25-1.25V8.29c0-.47-.18-.91-.51-1.24L16.95 5q-.4-.4-.95-.49v2.73c0 1.24-1 2.25-2.25 2.25h-4.5C8.01 9.5 7 8.5 7 7.25V4.5zm10.75 15v-5.25a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0-.75.75v5.25zm-8-15v2.75c0 .41.34.75.75.75h4.5c.41 0 .75-.34.75-.75V4.5z" />
             </svg>
           </button>
         {/if}
@@ -437,7 +437,7 @@
             title={m.queue_undo()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M7.5 9H15a5 5 0 0 1 0 10h-4v-2h4a3 3 0 0 0 0-6H7.5l3 3L9 15.5 3.5 10 9 4.5 10.5 6l-3 3z" />
+              <path d="M4.75 2c.38 0 .7.28.74.65l.01.1v5.69l4.57-4.56a6.4 6.4 0 0 1 8.88-.18l.19.18a6.4 6.4 0 0 1 0 9.06l-8.85 8.84a.75.75 0 0 1-1.06-1.06l8.85-8.84a4.9 4.9 0 0 0-6.77-7.1l-.18.16L6.56 9.5h5.69c.38 0 .7.28.74.65l.01.1c0 .38-.28.7-.65.74l-.1.01h-7.5a.75.75 0 0 1-.74-.65l-.01-.1v-7.5c0-.41.34-.75.75-.75" />
             </svg>
           </button>
         {/if}
@@ -450,7 +450,7 @@
             title={m.queue_more_actions()}
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+              <path d="M12 7.75a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5m0 6a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5M10.25 18a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 0 0-3.5 0" />
             </svg>
           </button>
         {/if}
@@ -483,7 +483,7 @@
       }}
     >
       {#if i === currentPos + 1}
-        <p class="px-2 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+        <p class="px-2 pt-3 pb-1 text-xs font-semibold text-ink-muted">
           {m.queue_up_next()}
         </p>
       {/if}
@@ -512,7 +512,7 @@
           </p>
           <p class="truncate text-xs text-ink-muted">{track.artist}</p>
           {#if track.autoDjReason}
-            <p class="truncate text-[10px] text-accent">{autoDjReasonLabel(track.autoDjReason)}</p>
+            <p class="truncate text-xs text-accent">{autoDjReasonLabel(track.autoDjReason)}</p>
           {/if}
         </div>
       </button>
@@ -529,7 +529,7 @@
           </svg>
         </span>
       {/if}
-      <span class="text-[11px] text-ink-muted tabular-nums">
+      <span class="text-xs text-ink-muted tabular-nums">
         {formatDuration(track.durationMs)}
       </span>
       <button
@@ -539,7 +539,7 @@
         title={m.queue_remove()}
       >
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor">
-          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+          <path d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"/>
         </svg>
       </button>
       </div>
@@ -595,12 +595,12 @@
        go back to it, not a permanent control. -->
   {#if currentOffscreen}
     <button
-      class="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-(--color-on-accent) shadow-xl transition-transform hover:scale-105"
+      class="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-(--color-on-accent) shadow-xl transition-transform hover:scale-105"
       onclick={() => revealCurrent("smooth")}
     >
       <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
         <path
-          d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+          d="M12 2c.38 0 .7.28.74.65l.01.1v1.79a7.5 7.5 0 0 1 6.71 6.71h1.79a.75.75 0 0 1 .1 1.5h-1.89a7.5 7.5 0 0 1-6.71 6.71v1.79a.75.75 0 0 1-1.5.1v-1.89a7.5 7.5 0 0 1-6.71-6.71H2.75a.75.75 0 0 1-.1-1.5h1.89a7.5 7.5 0 0 1 6.71-6.71V2.75c0-.41.34-.75.75-.75m0 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"
         />
       </svg>
       {m.queue_jump_to_current()}

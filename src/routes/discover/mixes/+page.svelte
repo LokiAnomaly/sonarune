@@ -49,14 +49,14 @@
     <span aria-hidden="true">←</span> {m.discover_back()}
   </a>
   <div class="mb-5 flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto text-2xl font-bold tracking-tight">{m.discover_mix_seeds()}</h1>
+    <h1 class="mr-auto text-2xl font-semibold tracking-tight">{m.discover_mix_seeds()}</h1>
     <button
-      class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted hover:text-ink disabled:opacity-40"
+      class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
       onclick={() => player.run(apiDiscovery.playTracks(tracks.map((track) => track.id), false))}
       disabled={tracks.length === 0}
     >{m.discover_play()}</button>
     <button
-      class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) hover:bg-accent-hover disabled:opacity-40"
+      class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) hover:bg-accent-hover disabled:opacity-40"
       onclick={() => player.run(apiDiscovery.playTracks(tracks.map((track) => track.id), true))}
       disabled={tracks.length === 0}
     >{m.discover_shuffle()}</button>
@@ -84,7 +84,7 @@
   {#if hasMore && tracks.length}
     <div class="mt-6 flex justify-center">
       <button
-        class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => loadMore(false)}
         disabled={loading}
       >{loading ? m.discover_loading() : m.discover_load_more()}</button>

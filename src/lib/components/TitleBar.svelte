@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -7,10 +8,31 @@
   /** Windows swaps the maximize button for a restore button; mirror that. */
   let maximized = $state(false);
 
+  /** On Windows 11 a native overlay sits on the maximize button for the snap
+   *  layout flyout (shell.rs). It takes the mouse, so it reports the hover. */
+  let snapHover = $state(false);
+
   $effect(() => {
     let unlisten: (() => void) | null = null;
     let gone = false;
-    const sync = () => void win.isMaximized().then((v) => (maximized = v));
+    void listen<boolean>("snap:hover", (event) => (snapHover = event.payload)).then((fn) => {
+      if (gone) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      gone = true;
+      unlisten?.();
+    };
+  });
+
+  $effect(() => {
+    let unlisten: (() => void) | null = null;
+    let gone = false;
+    const sync = () =>
+      void win.isMaximized().then((v) => {
+        maximized = v;
+        document.documentElement.toggleAttribute("data-maximized", v);
+      });
     sync();
     void win.onResized(sync).then((fn) => {
       // The listener may only arrive after the component is already gone.
@@ -39,6 +61,7 @@
   </button>
   <button
     class="ctl"
+    class:hover={snapHover}
     onclick={() => win.toggleMaximize()}
     aria-label={maximized ? m.window_restore() : m.window_maximize()}
     title={maximized ? m.window_restore() : m.window_maximize()}
@@ -81,7 +104,8 @@
       background-color 0.12s ease,
       color 0.12s ease;
   }
-  .ctl:hover {
+  .ctl:hover,
+  .ctl.hover {
     background-color: var(--color-panel-2);
     color: var(--color-ink);
   }

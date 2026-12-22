@@ -4,17 +4,17 @@
 @custom-variant short (@media (max-height: 56rem));
 
 /*
- * Design tokens — AMOLED dark (per explicit user request). One theme, no light
- * mode. The window ground is true black and the surfaces are a short ladder of
- * near blacks separated by hairlines, not glass. Only the cover art and the
- * accent carry color: `--cover-*` are set at runtime from the playing cover
- * (routes/+layout.svelte + lib/ambient.ts) and tint the thin seam around the
- * panels, `--color-accent*` are set inline on <html> by lib/theme.ts.
+ * Design tokens. One dark theme, two window backgrounds (lib/material.ts):
  *
- * Surface tokens are OPAQUE — a translucent fill over black reads grey and
- * depends on whatever happens to sit behind it. The single exception is
- * `--color-overlay`, the fill of floating overlays, which stays translucent so
- * their backdrop blur has something to do.
+ *  - "mica", the default on Windows 11: the system's Mica material shows through
+ *    a transparent window, and the panels are translucent layers on top of it.
+ *  - "black", the user's choice and the fallback wherever Mica does not exist
+ *    (Windows 10, Linux): AMOLED true black with opaque panels.
+ *
+ * The values below are the black ones; `:root[data-material="mica"]` overrides
+ * them. Under Mica the tokens stay opaque greys, so dialogs, sticky headers and
+ * anything else using `bg-panel` never shows what is behind it; only the window
+ * chrome (`.surface`, `.bg-card`) is translucent.
  */
 @theme {
   --color-base: #000000; /* window ground */
@@ -47,8 +47,16 @@
 
   /* Corner radii. Nothing inside a panel may be rounder than the panel it sits
      in, so these two are the ceiling for everything else. */
-  --radius-panel: 0.75rem; /* 12px -> `rounded-panel` */
-  --radius-overlay: 0.625rem; /* 10px -> `rounded-overlay` */
+  --radius-panel: 0.5rem; /* 8px -> `rounded-panel` */
+  --radius-overlay: 0.5rem; /* 8px -> `rounded-overlay` */
+  /* Windows 11 geometry: 4px on controls, 8px on containers and overlays. */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.5rem;
+
+  /* Fluent motion: fast, decelerating. */
+  --default-transition-duration: 167ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0, 1);
 
   /* 16px body size. Tailwind's own `text-base` is unusable here: with the
      `--color-base` token above it compiles to `color: var(--color-base)` (the
@@ -71,12 +79,13 @@ body {
 }
 
 /*
- * The whole app is a single rounded, floating pane. The OS window is frameless
- * + transparent (tauri.conf.json), so .app-root's rounded corners cut straight
- * to the desktop — no native title bar to square them off. Its ::before tints
- * the ground with the playing cover's colors. The panels above it are opaque,
- * so what stays visible of that is a thin colored seam: the gaps between the
- * panels, the title bar strip and the margin around the player bar.
+ * The window is frameless + transparent (tauri.conf.json). On Windows 11 the
+ * system rounds its corners, and squares them when it is maximized or snapped
+ * (desktop/shell.rs asks DWM to), so the app draws none itself. Elsewhere
+ * `.app-root` rounds them and drops the rounding while maximized.
+ *
+ * Its ::before tints the black ground with the playing cover's colors. Under
+ * Mica the ground is the system material, so there is no tint.
  *
  * `clip`, not `hidden`: a hidden box is still a scroll container, and the
  * ::before's -20% inset gives it room to scroll. A scrollIntoView, a focus
@@ -87,10 +96,17 @@ body {
 .app-root {
   position: relative;
   height: 100vh;
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: clip;
   background-color: var(--color-base);
   box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+:root[data-native-corners] .app-root {
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-maximized] .app-root {
+  border-radius: 0;
 }
 .app-root::before {
   content: "";
@@ -104,6 +120,33 @@ body {
   filter: saturate(1.25);
   opacity: 0.12;
   transition: background 1.6s ease;
+}
+
+/* Mica: the values of WinUI's dark theme. */
+:root[data-material="mica"] {
+  --color-base: #202020; /* SolidBackgroundFillColorBase */
+  --color-panel: #2b2b2b;
+  --color-card: #323232;
+  --color-panel-2: #3a3a3a;
+  --color-overlay: rgb(44 44 44 / 0.86); /* acrylic flyout */
+  --color-edge: rgb(255 255 255 / 0.08);
+  --color-ink: #ffffff;
+  --color-ink-muted: #c5c5c5; /* TextFillColorSecondary */
+  --overlay-blur: 30px;
+  --overlay-saturate: 125%;
+}
+:root[data-material="mica"] .app-root {
+  background-color: transparent;
+  box-shadow: none;
+}
+:root[data-material="mica"] .app-root::before {
+  display: none;
+}
+:root[data-material="mica"] .surface.bg-panel {
+  background-color: rgb(58 58 58 / 0.3); /* LayerFillColorDefault */
+}
+:root[data-material="mica"] .bg-card {
+  background-color: rgb(255 255 255 / 0.05); /* CardBackgroundFillColorDefault */
 }
 
 /*
@@ -264,8 +307,8 @@ main[data-view-density="compact"] :where([data-list-row]) {
 /* Route cross-fade via the View Transitions API (see +layout onNavigate). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: ease;
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0, 0, 0, 1);
 }
 
 /* Honor the OS "reduce motion" setting: strip transitions/animations that are
@@ -282,5 +325,87 @@ main[data-view-density="compact"] :where([data-list-row]) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+}
+
+/* On/off settings are toggle switches; checkboxes stay for picking items. */
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.5rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-ink-muted);
+  transition: background-color var(--default-transition-duration);
+}
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-ink-muted);
+  transition: transform var(--default-transition-duration) var(--default-transition-timing-function);
+}
+input[type="checkbox"][role="switch"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+input[type="checkbox"][role="switch"]:checked::before {
+  background: var(--color-on-accent);
+  transform: translateX(1.25rem);
+}
+input[type="checkbox"][role="switch"]:disabled {
+  opacity: 0.4;
+}
+
+/*
+ * Windows contrast themes. The browser swaps the colors itself but drops every
+ * box-shadow, which is what draws the panel hairlines and the ring-style focus
+ * marks here. A transparent outline is repainted in the theme's colors.
+ */
+@media (forced-colors: active) {
+  .surface,
+  .overlay,
+  .bg-card {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+  /* The row's own focus must not be clipped by the scrolling menu around it. */
+  [role^="menuitem"]:focus-visible {
+    outline-offset: -2px !important;
+  }
+  .nav-pill,
+  input[type="checkbox"][role="switch"]:checked {
+    background: Highlight;
+  }
+  input[type="checkbox"][role="switch"]::before {
+    background: CanvasText;
+  }
+  input[type="checkbox"][role="switch"]:checked::before {
+    background: HighlightText;
+  }
+  [aria-pressed="true"],
+  [aria-current="page"],
+  [role="menuitem"]:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* Filled accent is how a chosen button and a progress bar are told apart. */
+  .bg-accent {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+  /* Color swatches are the content: keep them. */
+  .swatch {
+    forced-color-adjust: none;
   }
 }

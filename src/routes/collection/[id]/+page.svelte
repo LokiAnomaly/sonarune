@@ -44,7 +44,7 @@
   {#if error}
     <div class="m-6 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.error_generic({ message: error })}</span>
-      <button class="ml-auto font-bold underline" onclick={() => load(collectionId)}>
+      <button class="ml-auto font-semibold underline" onclick={() => load(collectionId)}>
         {m.discover_retry()}
       </button>
     </div>
@@ -61,8 +61,8 @@
       </div>
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <p class="text-xs font-bold uppercase tracking-wider">{m.collection_eyebrow()}</p>
-          <span class="rounded-full bg-panel-2 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
+          <p class="text-xs font-semibold">{m.collection_eyebrow()}</p>
+          <span class="rounded-md bg-panel-2 px-2 py-0.5 text-xs font-semibold text-ink-muted">
             {m.collection_read_only()}
           </span>
         </div>
@@ -83,23 +83,23 @@
         title={m.album_play()}
       >
         <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7L8 5z" />
+          <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
         </svg>
       </button>
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={() => player.run(apiDiscovery.playCollection(collectionId, true))}
       >
         {m.discover_shuffle()}
       </button>
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={() => player.run(apiDiscovery.enqueueCollection(collectionId, true))}
       >
         {m.album_play_next()}
       </button>
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={() => player.run(apiDiscovery.enqueueCollection(collectionId, false))}
       >
         {m.album_add_to_queue()}
@@ -107,7 +107,7 @@
     </div>
 
     <section class="px-6 pb-6">
-      <h2 class="mb-3 text-lg font-bold tracking-tight">{m.collection_albums()}</h2>
+      <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.collection_albums()}</h2>
       {#if detail.albums.length > 0}
         <div data-card-grid class="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4">
           {#each detail.albums as album (album.id)}<LibraryAlbumCard {album} />{/each}

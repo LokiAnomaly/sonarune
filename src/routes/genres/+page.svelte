@@ -36,7 +36,7 @@
 </script>
 
 <div class="p-6">
-  <h1 class="mb-5 text-2xl font-bold tracking-tight">{m.nav_genres()}</h1>
+  <h1 class="mb-5 text-2xl font-semibold tracking-tight">{m.nav_genres()}</h1>
 
   {#if error}
     <p class="rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
@@ -52,7 +52,7 @@
           class="relative flex h-28 items-end overflow-hidden rounded-lg p-3 shadow-lg transition-transform hover:scale-[1.02]"
           style="background: linear-gradient(135deg, hsl({hue(genre.name)} 55% 42%), hsl({(hue(genre.name) + 40) % 360} 55% 28%));"
         >
-          <span class="text-md font-bold text-white drop-shadow">{genre.name}</span>
+          <span class="text-md font-semibold text-white drop-shadow">{genre.name}</span>
         </a>
       {/each}
     </div>

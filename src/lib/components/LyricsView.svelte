@@ -113,7 +113,7 @@
 
   const lineSize = $derived(
     variant === "fullscreen"
-      ? "text-2xl font-bold leading-snug tracking-tight"
+      ? "text-2xl font-semibold leading-snug tracking-tight"
       : "text-[15px] font-semibold leading-snug",
   );
 </script>
@@ -181,7 +181,7 @@
     {#if data.synced}
       <div class="flex shrink-0 items-center justify-center gap-1.5 border-t border-edge/50 px-3 py-1.5 text-xs text-ink-muted">
         <button
-          class="rounded px-1.5 py-0.5 font-bold transition-colors hover:bg-ink/10 hover:text-ink"
+          class="rounded px-1.5 py-0.5 font-semibold transition-colors hover:bg-ink/10 hover:text-ink"
           onclick={() => lyricsStore.nudgeOffset(-250)}
           aria-label={m.lyrics_sync_later()}
           title={m.lyrics_sync_later()}
@@ -190,7 +190,7 @@
         </button>
         <span class="min-w-14 text-center tabular-nums">{offsetLabel}</span>
         <button
-          class="rounded px-1.5 py-0.5 font-bold transition-colors hover:bg-ink/10 hover:text-ink"
+          class="rounded px-1.5 py-0.5 font-semibold transition-colors hover:bg-ink/10 hover:text-ink"
           onclick={() => lyricsStore.nudgeOffset(250)}
           aria-label={m.lyrics_sync_earlier()}
           title={m.lyrics_sync_earlier()}

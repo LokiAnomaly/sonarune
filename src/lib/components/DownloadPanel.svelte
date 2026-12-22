@@ -87,7 +87,7 @@
     >
       <header class="flex items-center gap-2 border-b border-ink/10 px-4 py-3">
         <div class="min-w-0 flex-1">
-          <h2 class="text-sm font-bold">{m.downloads_title()}</h2>
+          <h2 class="text-sm font-semibold">{m.downloads_title()}</h2>
           <p class="text-xs text-ink-muted">
             {downloads.activeCount > 0
               ? m.downloads_active({ count: downloads.activeCount })
@@ -177,7 +177,7 @@
     </section>
   {:else}
     <button
-      class="fixed bottom-24 right-4 z-40 rounded-full border border-ink/10 bg-panel-2 px-4 py-2 text-sm font-bold shadow-xl hover:bg-card"
+      class="fixed bottom-24 right-4 z-40 rounded-md border border-ink/10 bg-panel-2 px-4 py-2 text-sm font-semibold shadow-xl hover:bg-card"
       onclick={() => (downloads.open = true)}
     >
       {m.downloads_title()}{#if downloads.activeCount > 0} · {downloads.activeCount}{/if}
