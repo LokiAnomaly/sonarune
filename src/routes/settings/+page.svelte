@@ -675,56 +675,62 @@
 
     <div>
       <p class="mb-2 text-sm font-medium">{m.settings_accent()}</p>
-      <div class="flex items-center gap-3">
-        {#each ACCENTS as option (option.id)}
-          <button
-            class="swatch h-7 w-7 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
-              {fixedAccent && theme.accent === option.accent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
-            style="background-color: {option.accent}"
-            aria-label={ACCENT_LABELS[option.id]?.() ?? option.id}
-            title={ACCENT_LABELS[option.id]?.() ?? option.id}
-            onclick={() => setAccent(option)}
-          ></button>
-        {/each}
-        <label
-          class="swatch relative h-7 w-7 cursor-pointer rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
-            {customAccent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
-          style="background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)"
-          title={m.settings_accent_custom()}
-        >
-          <input
-            type="color"
-            value={theme.accent}
-            oninput={(e) => setCustomAccent((e.currentTarget as HTMLInputElement).value)}
-            class="absolute inset-0 cursor-pointer opacity-0"
-            aria-label={m.settings_accent_custom()}
-          />
-        </label>
-        <button
-          class="flex h-7 items-center gap-1.5 rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card transition-transform hover:scale-105
-            {coverMode ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
-          aria-pressed={coverMode}
-          title={m.settings_accent_cover_hint()}
-          onclick={setCoverAccent}
-        >
-          <!-- Previews the playing cover's colors (runtime vars, no literals). -->
-          <span
-            class="h-5 w-5 rounded-full"
-            style="background: linear-gradient(135deg, var(--cover-a), var(--cover-b))"
-          ></span>
-          {m.settings_accent_cover()}
-        </button>
-        {#if systemAccent}
-          <button
-            class="flex h-7 items-center gap-1.5 rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card
-              {theme.accentMode === 'system' ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
-            aria-pressed={theme.accentMode === "system"}
-            onclick={setSystemAccent}
+      <!-- Swatches and the two named choices wrap as separate groups, and
+           nothing shrinks: a narrow page would squash the circles. -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          {#each ACCENTS as option (option.id)}
+            <button
+              class="swatch h-7 w-7 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
+                {fixedAccent && theme.accent === option.accent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
+              style="background-color: {option.accent}"
+              aria-label={ACCENT_LABELS[option.id]?.() ?? option.id}
+              title={ACCENT_LABELS[option.id]?.() ?? option.id}
+              onclick={() => setAccent(option)}
+            ></button>
+          {/each}
+          <label
+            class="swatch relative h-7 w-7 shrink-0 cursor-pointer rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
+              {customAccent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
+            style="background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)"
+            title={m.settings_accent_custom()}
           >
-            <span class="swatch h-5 w-5 rounded-full" style="background-color: {systemAccent}"></span>
-            {m.settings_accent_system()}
+            <input
+              type="color"
+              value={theme.accent}
+              oninput={(e) => setCustomAccent((e.currentTarget as HTMLInputElement).value)}
+              class="absolute inset-0 cursor-pointer opacity-0"
+              aria-label={m.settings_accent_custom()}
+            />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            class="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card transition-transform hover:scale-105
+              {coverMode ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
+            aria-pressed={coverMode}
+            title={m.settings_accent_cover_hint()}
+            onclick={setCoverAccent}
+          >
+            <!-- Previews the playing cover's colors (runtime vars, no literals). -->
+            <span
+              class="h-5 w-5 shrink-0 rounded-full"
+              style="background: linear-gradient(135deg, var(--cover-a), var(--cover-b))"
+            ></span>
+            {m.settings_accent_cover()}
           </button>
-        {/if}
+          {#if systemAccent}
+            <button
+              class="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card
+                {theme.accentMode === 'system' ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
+              aria-pressed={theme.accentMode === "system"}
+              onclick={setSystemAccent}
+            >
+              <span class="swatch h-5 w-5 shrink-0 rounded-full" style="background-color: {systemAccent}"></span>
+              {m.settings_accent_system()}
+            </button>
+          {/if}
+        </div>
       </div>
       {#if coverMode}
         <p class="mt-2 max-w-md text-xs text-ink-muted">{m.settings_accent_cover_hint()}</p>
