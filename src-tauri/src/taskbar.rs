@@ -470,7 +470,8 @@ mod windows_impl {
                     SelectObject(context, previous);
                     let _ = DeleteDC(context);
                 }
-                for pixel in pixels.chunks_exact_mut(4) {
+                let (pixels, _) = pixels.as_chunks_mut::<4>();
+                for pixel in pixels {
                     pixel[3] = 255;
                 }
             })
