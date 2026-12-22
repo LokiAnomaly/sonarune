@@ -84,6 +84,8 @@ export const api = {
   queueDownloads: (requests: DownloadRequest[]) =>
     invoke<DownloadTask[]>("queue_downloads", { requests }),
   /** Turn Mica on or off behind the main window; false where it does not exist. */
+  /** Album cover instead of the window picture in the taskbar preview. */
+  setTaskbarCover: (enabled: boolean) => invoke<void>("set_taskbar_cover", { enabled }),
   setWindowMaterial: (mica: boolean) => invoke<boolean>("set_window_material", { mica }),
   /** The Windows accent color as #rrggbb, or null where there is none. */
   getSystemAccent: () => invoke<string | null>("get_system_accent"),

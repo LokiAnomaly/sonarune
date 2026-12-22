@@ -97,7 +97,7 @@
   const muted = $derived(s.volume === 0);
 </script>
 
-<footer class="surface mx-2 mb-2 flex h-20 items-center gap-4 rounded-panel bg-panel px-4">
+<footer class="surface mx-2 mt-2 mb-2 flex h-[5.5rem] shrink-0 items-center gap-4 rounded-panel bg-panel px-4">
   <!-- Now playing (click -> full screen player) -->
   <div class="flex w-48 min-w-0 items-center gap-3 min-[1008px]:w-64">
     {#if s.current}
@@ -135,7 +135,7 @@
   </div>
 
   <!-- Transport + seek -->
-  <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
+  <div class="flex min-w-0 flex-1 flex-col items-center gap-1.5">
     <TransportControls />
     <PlaybackProgress class="max-w-xl" />
   </div>

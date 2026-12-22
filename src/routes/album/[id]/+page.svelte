@@ -224,7 +224,7 @@
       </div>
       <div class="min-w-0">
         <p class="text-xs font-semibold">{m.album_eyebrow()}</p>
-        <h1 class="mt-2 truncate text-5xl font-black tracking-tight">{detail.album.name}</h1>
+        <h1 class="mt-2 truncate text-5xl leading-snug font-black tracking-tight">{detail.album.name}</h1>
         <p class="mt-4 text-sm font-medium text-ink-muted">
           <ArtistLinks
             artists={detail.album.artists}

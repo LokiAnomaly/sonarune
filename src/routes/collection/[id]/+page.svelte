@@ -66,7 +66,7 @@
             {m.collection_read_only()}
           </span>
         </div>
-        <h1 class="mt-2 truncate text-5xl font-black tracking-tight">{detail.collection.name}</h1>
+        <h1 class="mt-2 truncate text-5xl leading-snug font-black tracking-tight">{detail.collection.name}</h1>
         <p class="mt-4 text-sm font-medium text-ink-muted">
           {(detail.collection.albumCount === 1 ? m.collections_album_one : m.collections_album_many)({
             count: detail.collection.albumCount,

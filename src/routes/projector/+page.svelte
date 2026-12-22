@@ -270,7 +270,7 @@
       style:transform={layerTransform("track")}
       style:transition={settings.reducedMotion ? "none" : "transform 20s ease-in-out, opacity 500ms"}
     >
-      <p class="truncate text-[clamp(1.5rem,3vw,3.5rem)] font-black leading-tight tracking-tight">{s.current.name}</p>
+      <p class="truncate text-[clamp(1.5rem,3vw,3.5rem)] font-black leading-snug tracking-tight">{s.current.name}</p>
       <p class="mt-1 truncate text-[clamp(1rem,1.7vw,2rem)] font-semibold text-ink/70">{s.current.artist}</p>
     </div>
   {/if}

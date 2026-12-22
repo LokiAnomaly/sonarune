@@ -6149,6 +6149,11 @@ impl Worker {
 
     fn update_media_metadata(&mut self, track: &QueueTrack) {
         let mut cover = self.cover_file_url(track);
+        // The taskbar preview takes a real cover only, never the stand-in.
+        crate::taskbar::set_cover(
+            &self.app,
+            cover.as_deref().and_then(|url| url.strip_prefix("file://")).map(Into::into),
+        );
         if cover.is_none() {
             self.fetch_smtc_artwork(track);
             // souvlaki leaves the thumbnail alone without a cover, so the
@@ -6172,6 +6177,7 @@ impl Worker {
     /// last track may linger in the media overlay. souvlaki only overwrites
     /// what it is given, so it gets empty fields and the neutral cover.
     fn clear_media_metadata(&mut self) {
+        crate::taskbar::set_cover(&self.app, None);
         let cover = self.placeholder_cover_url();
         let Some(controls) = self.media.as_mut() else {
             return;

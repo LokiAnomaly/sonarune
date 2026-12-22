@@ -82,7 +82,7 @@
 {#if downloads.tasks.length > 0}
   {#if downloads.open}
     <section
-      class="overlay fixed bottom-24 right-4 z-40 flex max-h-[28rem] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-overlay"
+      class="overlay fixed bottom-28 right-4 z-40 flex max-h-[28rem] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-overlay"
       aria-label={m.downloads_title()}
     >
       <header class="flex items-center gap-2 border-b border-ink/10 px-4 py-3">
@@ -177,7 +177,7 @@
     </section>
   {:else}
     <button
-      class="fixed bottom-24 right-4 z-40 rounded-md border border-ink/10 bg-panel-2 px-4 py-2 text-sm font-semibold shadow-xl hover:bg-card"
+      class="fixed bottom-28 right-4 z-40 rounded-md border border-ink/10 bg-panel-2 px-4 py-2 text-sm font-semibold shadow-xl hover:bg-card"
       onclick={() => (downloads.open = true)}
     >
       {m.downloads_title()}{#if downloads.activeCount > 0} · {downloads.activeCount}{/if}

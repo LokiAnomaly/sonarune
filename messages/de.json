@@ -872,5 +872,7 @@
   "settings_material_unsupported": "Mica setzt Windows 11 voraus.",
   "settings_material_mica": "Mica",
   "settings_material_black": "AMOLED-Schwarz",
-  "settings_accent_system": "Windows-Akzentfarbe"
+  "settings_accent_system": "Windows-Akzentfarbe",
+  "settings_taskbar_cover": "Albumcover in der Taskleistenvorschau",
+  "settings_taskbar_cover_hint": "Wird statt des Fensters angezeigt, wenn du auf das Taskleistensymbol zeigst, und bei Alt+Tab. Nur unter Windows."
 }

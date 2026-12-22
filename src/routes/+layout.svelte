@@ -33,6 +33,7 @@
   import { ambientColors } from "#lib/ambient.js";
   import { refreshSystemAccent, setCoverHue } from "#lib/theme.js";
   import { applyMaterial } from "#lib/material.js";
+  import { applyTaskbarCover } from "#lib/taskbarCover.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
 
@@ -93,6 +94,7 @@
     }
     // Mica or black, and the Windows accent for those who picked it. Both can
     // change outside the app, so the accent is read again on focus.
+    applyTaskbarCover();
     void applyMaterial().then((mica) =>
       document.documentElement.toggleAttribute("data-native-corners", mica),
     );

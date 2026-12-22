@@ -872,5 +872,7 @@
   "settings_material_unsupported": "Mica needs Windows 11.",
   "settings_material_mica": "Mica",
   "settings_material_black": "AMOLED black",
-  "settings_accent_system": "Windows accent"
+  "settings_accent_system": "Windows accent",
+  "settings_taskbar_cover": "Album cover in the taskbar preview",
+  "settings_taskbar_cover_hint": "Shown instead of the window when you point at the taskbar icon, and in Alt+Tab. Windows only."
 }

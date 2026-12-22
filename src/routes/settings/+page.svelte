@@ -43,6 +43,7 @@
     type ThemeSettings,
   } from "#lib/theme.js";
   import { applyMaterial, loadMaterial, setMaterial, type Material } from "#lib/material.js";
+  import { loadTaskbarCover, setTaskbarCover } from "#lib/taskbarCover.js";
   import type {
     AudioDeviceSnapshot,
     AudioProfilesInfo,
@@ -477,6 +478,7 @@
 
   // The window background, and whether Mica exists on this system.
   let material = $state<Material>(loadMaterial());
+  let taskbarCover = $state(loadTaskbarCover());
   let micaSupported = $state<boolean | null>(null);
   let systemAccent = $state<string | null>(null);
   onMount(() => {
@@ -797,6 +799,22 @@
           role="switch"
           bind:checked={desktop.startMinimized}
           onchange={() => void saveDesktop()}
+        />
+      </label>
+
+      <label class="mt-5 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-medium">{m.settings_taskbar_cover()}</p>
+          <p class="mt-0.5 max-w-md text-xs text-ink-muted">{m.settings_taskbar_cover_hint()}</p>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={taskbarCover}
+          onchange={(e) => {
+            taskbarCover = e.currentTarget.checked;
+            setTaskbarCover(taskbarCover);
+          }}
         />
       </label>
     </section>

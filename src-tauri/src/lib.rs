@@ -338,6 +338,7 @@ pub fn run() {
             commands::restore_session,
             shell::set_window_material,
             shell::get_system_accent,
+            taskbar::set_taskbar_cover,
             commands::connect,
             commands::quick_connect_start,
             commands::quick_connect_poll,
