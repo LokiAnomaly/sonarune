@@ -248,6 +248,10 @@ pub fn sync_main_window_visibility(app: &AppHandle) {
 }
 
 pub fn set_labels(app: &AppHandle, labels: TrayLabels) {
+    crate::taskbar::set_labels(
+        app,
+        [&labels.previous, &labels.play, &labels.pause, &labels.next].map(Clone::clone),
+    );
     let Some(tray) = app.try_state::<TrayState>() else {
         return;
     };

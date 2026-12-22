@@ -6966,6 +6966,7 @@ impl Worker {
         *self.shared_state.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = state.clone();
         let _ = self.app.emit("player:state", &state);
         crate::tray::update_player(&self.app, &state);
+        crate::taskbar::update(&self.app, &state);
     }
 }
 

@@ -93,7 +93,7 @@ windows-registry = "0.6"
 # Suspending the WebView in the background (see webview_power.rs). Versions
 # follow wry's, or the controller type would not match across crate copies.
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 proptest = "1"

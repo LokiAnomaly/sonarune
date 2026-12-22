@@ -161,7 +161,8 @@ Folded up by area; the full list, with the reasoning, is in
 <details>
 <summary><b>Desktop integration</b></summary>
 
-- Windows **SMTC** (media keys + the OS now-playing overlay), system tray with a
+- Windows **SMTC** (media keys + the OS now-playing overlay), taskbar progress
+  and playback buttons, system tray with a
   background mode, a frameless **mini-player** window.
 - **Drops to ~115 MB in the background.** Hidden or minimised, the WebView is
   suspended and the music keeps playing from the Rust side.

@@ -26,6 +26,7 @@ mod sonic;
 mod sonic_scan;
 mod store;
 mod system_proxy;
+mod taskbar;
 mod tls;
 mod tray;
 mod updater;
@@ -311,6 +312,7 @@ pub fn run() {
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
                 shell::setup(&window);
+                taskbar::setup(&window);
             }
             tray::setup(app.handle())?;
 
