@@ -48,7 +48,7 @@ rtrb = "0.3.5"
 # (player/source/resample.rs): its FFT resampler, on the rustfft already in
 # the graph.
 rubato = "5.0.1"
-rusqlite = { version = "0.40.1", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 reqwest = { version = "0.13.4", default-features = false, features = ["json", "rustls", "stream", "http2", "query"] }
 # The matcher reqwest reads the system proxy settings with; system_proxy.rs
