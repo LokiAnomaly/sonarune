@@ -234,7 +234,7 @@ UI shows it, it never computes it.
 <summary><b>Look and feel</b> — one dark theme, done properly</summary>
 
 - **Dark, two window backgrounds**: Mica (Windows 11, the default) or AMOLED
-  black. Where Mica does not exist the window is black. There is no light mode.
+  black. Where Mica does not exist the window is black. Mica follows Windows' light or dark setting, or stays on one of them; black is always dark.
   Windows contrast themes are honored.
 - **The accent follows the cover** by default, walked up in lightness until it
   stays readable against black, with a fixed accent as the fallback for grey

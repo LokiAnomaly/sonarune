@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const setWindowMaterial = vi.fn<(mica: boolean) => Promise<boolean>>();
+const setWindowMaterial = vi.fn<(mica: boolean, appearance: string) => Promise<boolean>>();
 vi.mock("#lib/api.js", () => ({ api: { setWindowMaterial } }));
 
-const { applyMaterial, loadMaterial, setMaterial } = await import("./material.js");
+const { applyMaterial, loadAppearance, loadMaterial, setAppearance, setMaterial } = await import("./material.js");
 const shown = () => document.documentElement.dataset.material;
 
 describe("window background", () => {
@@ -15,13 +15,13 @@ describe("window background", () => {
   it("is Mica unless the user chose black", async () => {
     expect(loadMaterial()).toBe("mica");
     await applyMaterial();
-    expect(setWindowMaterial).toHaveBeenLastCalledWith(true);
+    expect(setWindowMaterial).toHaveBeenLastCalledWith(true, "system");
     expect(shown()).toBe("mica");
   });
 
   it("keeps the user's black", async () => {
     await setMaterial("black");
-    expect(setWindowMaterial).toHaveBeenLastCalledWith(false);
+    expect(setWindowMaterial).toHaveBeenLastCalledWith(false, "system");
     expect(loadMaterial()).toBe("black");
     expect(shown()).toBe("black");
   });
@@ -41,5 +41,20 @@ describe("window background", () => {
     answerFirst(true);
     await first;
     expect(shown()).toBe("black");
+  });
+
+  it("follows Windows until the user picks light or dark", async () => {
+    expect(loadAppearance()).toBe("system");
+    await setAppearance("light");
+    expect(setWindowMaterial).toHaveBeenLastCalledWith(true, "light");
+    expect(document.documentElement.dataset.appearance).toBe("light");
+    await setAppearance("dark");
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+  });
+
+  it("keeps black dark", async () => {
+    await setAppearance("light");
+    await setMaterial("black");
+    expect(document.documentElement.dataset.appearance).toBe("dark");
   });
 });

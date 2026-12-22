@@ -9,6 +9,9 @@ caveat that a minor bump may still change behaviour.
 
 ### Added
 
+- **Windows:** a light theme for Mica. Settings has a new Appearance choice:
+  follow Windows (the default), light or dark. This also fixes the unreadable
+  window with Windows in light mode.
 - A [privacy policy](PRIVACY.md): what Sonarune sends and to whom, what it
   keeps on your computer and for how long, and how to delete it.
 

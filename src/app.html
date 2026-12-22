@@ -22,8 +22,7 @@
       }
 
       // Re-apply the persisted accent before first paint (kept in sync with
-      // src/lib/theme.ts, which handles changes from the settings UI). The app
-      // is dark only, so there is no light mode to restore here.
+      // src/lib/theme.ts, which handles changes from the settings UI).
       function onAccentFor(hex) {
         var h = String(hex || "").replace("#", "");
         if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -61,8 +60,11 @@
       // loads. The mini player and projector windows stay black.
       try {
         if (!/^\/(mini|projector)/.test(location.pathname) &&
-            localStorage.getItem("sonarune.material.shown") === "mica")
+            localStorage.getItem("sonarune.material.shown") === "mica") {
           document.documentElement.dataset.material = "mica";
+          document.documentElement.dataset.appearance =
+            localStorage.getItem("sonarune.appearance.shown") || "dark";
+        }
       } catch (e) {
         /* storage unavailable: black until the app asks */
       }

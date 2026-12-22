@@ -22,15 +22,30 @@ fn is_windows_11() -> bool {
 
 /// Turn Mica on or off behind `window`. `false` where Mica does not exist, so
 /// the page keeps its opaque background.
+///
+/// `appearance` is "light", "dark" or "system". It becomes the window's theme,
+/// which colors Mica and sets the WebView's `prefers-color-scheme`. "system"
+/// leaves the theme unset, so the window follows Windows. Black is always dark.
 #[tauri::command]
-pub fn set_window_material(window: WebviewWindow, mica: bool) -> bool {
+pub fn set_window_material(window: WebviewWindow, mica: bool, appearance: String) -> bool {
     #[cfg(windows)]
     {
         use tauri::window::{Effect, EffectsBuilder};
+        use tauri::Theme;
         if !is_windows_11() {
             return false;
         }
-        let effects = mica.then(|| EffectsBuilder::new().effect(Effect::MicaDark).build());
+        let theme = match appearance.as_str() {
+            _ if !mica => Some(Theme::Dark),
+            "light" => Some(Theme::Light),
+            "dark" => Some(Theme::Dark),
+            _ => None,
+        };
+        if let Err(e) = window.set_theme(theme) {
+            tracing::warn!("could not set the window theme: {e}");
+        }
+        // Plain Mica takes its light or dark from the window theme.
+        let effects = mica.then(|| EffectsBuilder::new().effect(Effect::Mica).build());
         match window.set_effects(effects) {
             Ok(()) => true,
             Err(e) => {
@@ -41,7 +56,7 @@ pub fn set_window_material(window: WebviewWindow, mica: bool) -> bool {
     }
     #[cfg(not(windows))]
     {
-        let _ = (window, mica);
+        let _ = (window, mica, appearance);
         false
     }
 }

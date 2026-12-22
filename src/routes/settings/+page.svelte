@@ -42,7 +42,7 @@
     type AccentOption,
     type ThemeSettings,
   } from "#lib/theme.js";
-  import { applyMaterial, loadMaterial, setMaterial, type Material } from "#lib/material.js";
+  import { applyMaterial, loadMaterial, setMaterial, type Material, loadAppearance, setAppearance, type Appearance } from "#lib/material.js";
   import { loadTaskbarCover, setTaskbarCover } from "#lib/taskbarCover.js";
   import type {
     AudioDeviceSnapshot,
@@ -491,6 +491,13 @@
     void setMaterial(next);
   }
 
+  let appearance = $state<Appearance>(loadAppearance());
+
+  function chooseAppearance(next: Appearance) {
+    appearance = next;
+    void setAppearance(next);
+  }
+
   function setSystemAccent() {
     theme.accentMode = "system";
     applyTheme($state.snapshot(theme));
@@ -753,6 +760,25 @@
         >
           <option value="mica">{m.settings_material_mica()}</option>
           <option value="black">{m.settings_material_black()}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-5">
+      <label class="flex items-center justify-between gap-4">
+        <span>
+          <span class="block text-sm font-medium">{m.settings_appearance()}</span>
+          <span class="mt-0.5 block max-w-md text-xs text-ink-muted">{m.settings_appearance_hint()}</span>
+        </span>
+        <select
+          class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+          value={micaSupported === false || material === "black" ? "dark" : appearance}
+          disabled={micaSupported === false || material === "black"}
+          onchange={(e) => chooseAppearance(e.currentTarget.value as Appearance)}
+        >
+          <option value="system">{m.settings_appearance_system()}</option>
+          <option value="light">{m.settings_appearance_light()}</option>
+          <option value="dark">{m.settings_appearance_dark()}</option>
         </select>
       </label>
     </div>

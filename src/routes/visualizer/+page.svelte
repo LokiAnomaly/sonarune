@@ -324,7 +324,7 @@
 
 <div
   bind:this={container}
-  class="relative h-full min-h-0 bg-black"
+  class="on-dark relative h-full min-h-0 bg-black"
   onmousemove={pokeOverlay}
   role="presentation"
   data-testid="visualizer"

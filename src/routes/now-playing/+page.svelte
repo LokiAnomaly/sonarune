@@ -142,7 +142,7 @@
 </script>
 
 <!-- isolate: the cover backdrop sits at -z-10 inside this view, not behind it. -->
-<div class="relative isolate h-full min-h-0 overflow-hidden bg-base">
+<div class="on-dark relative isolate h-full min-h-0 overflow-hidden bg-base">
   {#if mode === "ambient"}
     <div class="absolute inset-0 overflow-hidden">
       <div class="ambient-blob blob-a" style:background-color={ambient?.a ?? "transparent"}></div>
