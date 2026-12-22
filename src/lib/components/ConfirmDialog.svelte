@@ -6,6 +6,8 @@
 
   const uid = $props.id();
   const req = $derived(confirm.request);
+  // Starts unticked again for every request.
+  let acknowledged = $derived((confirm.request, false));
 
   // Only Escape is bound to a key — a destructive confirm must be an explicit
   // click, never a stray Enter.
@@ -50,6 +52,12 @@
       >
         <h2 class="text-md font-semibold tracking-tight">{req.title}</h2>
         <p id="{uid}-body" class="mt-2 text-sm leading-relaxed text-ink-muted">{req.body}</p>
+        {#if req.acknowledge}
+          <label class="mt-4 flex items-start gap-2.5 text-sm">
+            <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-red-600" bind:checked={acknowledged} />
+            <span>{req.acknowledge}</span>
+          </label>
+        {/if}
         <div class="mt-5 flex justify-end gap-2">
           <button
             class="rounded-md px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
@@ -59,9 +67,10 @@
             {m.cancel()}
           </button>
           <button
-            class="rounded-md px-4 py-1.5 text-sm font-semibold transition-colors {req.danger
+            class="rounded-md px-4 py-1.5 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40 {req.danger
               ? 'bg-red-600 text-white hover:bg-red-500'
               : 'bg-accent text-(--color-on-accent) hover:bg-accent-hover'}"
+            disabled={!!req.acknowledge && !acknowledged}
             onclick={() => confirm.answer(true)}
           >
             {req.confirmLabel}

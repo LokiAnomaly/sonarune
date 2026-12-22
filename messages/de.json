@@ -623,6 +623,7 @@
   "delete_track_confirm": "„{name}“ wird endgültig vom Server gelöscht — die Datei wird von der Platte entfernt und lässt sich nicht wiederherstellen.",
   "delete_tracks_confirm": "{count} Titel werden endgültig vom Server gelöscht — die Dateien werden von der Platte entfernt und lassen sich nicht wiederherstellen.",
   "delete_album": "Album löschen",
+  "delete_album_acknowledge": "Die Dateien endgültig löschen. Betroffene Titel: {count}",
   "delete_album_confirm": "Das Album „{name}“ und alle seine Titel werden endgültig vom Server gelöscht — die Dateien werden von der Platte entfernt und lassen sich nicht wiederherstellen.",
   "delete_done": "Vom Server gelöscht",
   "sync_syncing": "Synce…",

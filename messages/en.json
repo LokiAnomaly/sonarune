@@ -623,6 +623,7 @@
   "delete_track_confirm": "\"{name}\" will be permanently deleted from the server — the file is removed from disk and can't be recovered.",
   "delete_tracks_confirm": "{count} tracks will be permanently deleted from the server — the files are removed from disk and can't be recovered.",
   "delete_album": "Delete album",
+  "delete_album_acknowledge": "Permanently delete the files. Tracks affected: {count}",
   "delete_album_confirm": "The album \"{name}\" and all its tracks will be permanently deleted from the server — the files are removed from disk and can't be recovered.",
   "delete_done": "Deleted from server",
   "sync_syncing": "Syncing…",
