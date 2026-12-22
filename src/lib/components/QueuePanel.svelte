@@ -556,8 +556,7 @@
   {:else if virtual}
     <div
       bind:this={listEl}
-      class="min-h-0 flex-1 py-2"
-      class:dragging={dragFrom !== null}
+      class={['min-h-0 flex-1 py-2', { dragging: dragFrom !== null }]}
       role="list"
       ondragleave={() => (dropAt = null)}
     >

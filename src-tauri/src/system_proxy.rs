@@ -382,7 +382,8 @@ mod tests {
     fn whatever_reqwest_sent_direct_still_goes_direct() {
         // Networks.
         assert!(direct("10.0.0.0/8;<local>", "http://10.1.2.3:8096"));
-        assert!(direct("010.0.0.0/8", "http://10.1.2.3:8096"));
+        // A leading zero is no address since ipnet 2.12.3, for reqwest as well.
+        assert!(!direct("010.0.0.0/8", "http://10.1.2.3:8096"));
         assert!(direct("fd00::/8", "http://[fd12::5]:8096"));
         // Addresses compare as addresses, however they are written.
         assert!(direct("fd12:0:0:0:0:0:0:5", "http://[fd12::5]:8096"));

@@ -189,12 +189,20 @@ async fn every_request_names_the_client() {
     let seen = Arc::new(Mutex::new(None::<String>));
     let record = seen.clone();
     let url = serve(move |request| {
-        *record.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = request.header("user-agent").map(str::to_string);
+        *record
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+            request.header("user-agent").map(str::to_string);
         Reply::status("200 OK")
     });
     assert_eq!(session(&url).validate().await, SessionValidity::Valid);
     // Without one, Cloudflare's default Browser Integrity Check answers 403.
-    assert_eq!(seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_deref(), Some(USER_AGENT));
+    assert_eq!(
+        seen.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_deref(),
+        Some(USER_AGENT)
+    );
     assert_eq!(USER_AGENT, format!("{CLIENT_NAME}/{CLIENT_VERSION}"));
 }
 
@@ -333,7 +341,12 @@ async fn a_rejected_certificate_is_not_reported_as_an_outage() {
     let presents = Arc::new(Mutex::new(Some(renewed.clone())));
     let (observed, presented) = (client.observed.clone(), presents.clone());
     hanging_up(listener, move || {
-        *observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = presented.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+        *observed
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = presented
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
     });
 
     // The handshake made for this probe was refused on the renewed leaf.
@@ -342,9 +355,13 @@ async fn a_rejected_certificate_is_not_reported_as_an_outage() {
         SessionValidity::Untrusted(renewed.clone())
     );
     // The pinned certificate itself, or a public one: just the network.
-    *presents.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(pinned);
+    *presents
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(pinned);
     assert_eq!(client.validate().await, SessionValidity::Unreachable);
-    *presents.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    *presents
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     assert_eq!(client.validate().await, SessionValidity::Unreachable);
 }
 
@@ -353,7 +370,11 @@ async fn a_certificate_seen_earlier_does_not_turn_an_outage_into_one() {
     // A captive portal's certificate, recorded on a network the device has
     // left since. Now nothing answers at all: no handshake, no certificate.
     let client = session(&closed_port_url());
-    *client.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(crate::tls::fingerprint(b"portal"));
+    *client
+        .observed
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+        Some(crate::tls::fingerprint(b"portal"));
     assert_eq!(client.validate().await, SessionValidity::Unreachable);
     // Gone for the trust prompt as well.
     assert_eq!(client.untrusted_fingerprint(), None);
@@ -366,7 +387,10 @@ fn trusting(url: &str, confirmed: &str, presented: Option<&str>) -> JellyfinClie
     let client = JellyfinClient::new(url, "test-device", vec![confirmed.to_string()])
         .expect("client")
         .with_session("token".into(), "user-1".into());
-    *client.observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = presented.map(str::to_string);
+    *client
+        .observed
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = presented.map(str::to_string);
     client
 }
 
@@ -516,7 +540,10 @@ fn only_the_newest_scan_writes_the_cache() {
     cache_scan(&slot, &tickets, newer, "newer", Arc::new(vec!["n".into()]));
     cache_scan(&slot, &tickets, older, "older", Arc::new(vec!["o".into()]));
     assert_eq!(
-        slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map(|cache| cache.key),
+        slot.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+            .map(|cache| cache.key),
         Some("newer")
     );
 }
@@ -786,7 +813,12 @@ async fn the_server_says_its_id_and_nothing_else_stands_in_for_one() {
     let answer = Arc::new(Mutex::new(serde_json::json!({})));
     let reply = answer.clone();
     let url = serve(move |request| match request.path() {
-        "/System/Info/Public" => Reply::json(reply.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()),
+        "/System/Info/Public" => Reply::json(
+            reply
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .clone(),
+        ),
         _ => Reply::status("404 Not Found"),
     });
     let client = JellyfinClient::new(&url, "test-device", Vec::new()).expect("client");
@@ -795,7 +827,9 @@ async fn the_server_says_its_id_and_nothing_else_stands_in_for_one() {
         "c8f6b7e2a1d94f0b9c3e5a7d1b2c4e6f",
         "C8F6B7E2-A1D9-4F0B-9C3E-5A7D1B2C4E6F",
     ] {
-        *answer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) =
+        *answer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) =
             serde_json::json!({ "Version": "10.11.0", "ServerName": "Home", "Id": id });
         assert_eq!(
             client.public_server_id().await.unwrap(),
@@ -809,7 +843,9 @@ async fn the_server_says_its_id_and_nothing_else_stands_in_for_one() {
         serde_json::json!({ "Version": "10.11.0", "Id": "" }),
         serde_json::json!({ "Version": "10.11.0", "Id": "not an id" }),
     ] {
-        *answer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = answer_without;
+        *answer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = answer_without;
         assert!(client.public_server_id().await.is_err());
     }
     assert_eq!(client.server_id(), None, "asking does not set it");

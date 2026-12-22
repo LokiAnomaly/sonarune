@@ -1,5 +1,7 @@
 {
   "extends": "$app/tsconfig",
+  // TypeScript 7 needs this to type-check .svelte files.
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     // $app/tsconfig (SvelteKit 3) no longer sets these; without checkJs the
     // .js files below (vite.config.js, the generated src/lib/paraglide) would

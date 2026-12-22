@@ -253,8 +253,7 @@
           <input
             type="text"
             bind:value={name}
-            class="w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
-            class:border-red-800={nameInvalid}
+            class={['w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent', { 'border-red-800': nameInvalid }]}
           />
           {#if nameInvalid}
             <span class="mt-1 block text-xs text-red-400">{m.edit_name_required()}</span>
@@ -280,8 +279,7 @@
               type="text"
               inputmode="numeric"
               bind:value={year}
-              class="w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
-              class:border-red-800={yearInvalid}
+              class={['w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent', { 'border-red-800': yearInvalid }]}
             />
             {#if yearInvalid}
               <span class="mt-1 block text-xs text-red-400">{m.edit_year_invalid()}</span>
@@ -294,8 +292,7 @@
                 type="text"
                 inputmode="numeric"
                 bind:value={trackNumber}
-                class="w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
-                class:border-red-800={trackParsed.invalid}
+                class={['w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent', { 'border-red-800': trackParsed.invalid }]}
               />
             </label>
             <label class="block">
@@ -304,8 +301,7 @@
                 type="text"
                 inputmode="numeric"
                 bind:value={discNumber}
-                class="w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
-                class:border-red-800={discParsed.invalid}
+                class={['w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent', { 'border-red-800': discParsed.invalid }]}
               />
             </label>
           {/if}

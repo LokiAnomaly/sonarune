@@ -263,7 +263,7 @@
     <section class="space-y-3 border-t border-edge pt-4">
       <h3 class="text-xs font-semibold text-ink/60">{m.visualizer_overlays()}</h3>
       {#each overlayKinds as kind (kind)}
-        {@const overlay = settings.overlays[kind]}
+        {const overlay = $derived(settings.overlays[kind])}
         <div class="space-y-2 rounded-lg bg-ink/5 p-3">
           <label class="flex items-center gap-2 text-xs font-semibold">
             <input type="checkbox" role="switch" checked={overlay.enabled} onchange={(e) => setOverlay(kind, { enabled: e.currentTarget.checked })} class="accent-accent" />

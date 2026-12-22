@@ -182,7 +182,7 @@
 {/snippet}
 
 {#snippet sectionMore(section: Section, page: Page<{ id: string }>)}
-  {@const message = moreError[section]}
+  {const message = $derived(moreError[section])}
   {#if message}
     <p class="mt-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       {m.error_generic({ message })}
@@ -217,7 +217,7 @@
     />
   {:else if favorites}
     {#if favorites.artists.items.length > 0}
-      {@const total = favorites.artists.total}
+      {const total = $derived(favorites.artists.total)}
       <section class="mb-8">
         {@render sectionHeading(
           "artists",
@@ -243,7 +243,7 @@
     {/if}
 
     {#if favorites.albums.items.length > 0}
-      {@const total = favorites.albums.total}
+      {const total = $derived(favorites.albums.total)}
       <section class="mb-8">
         {@render sectionHeading(
           "albums",
@@ -289,7 +289,7 @@
     {/if}
 
     {#if favorites.tracks.items.length > 0}
-      {@const total = favorites.tracks.total}
+      {const total = $derived(favorites.tracks.total)}
       <section class="mb-8 max-w-3xl">
         {@render sectionHeading(
           "tracks",

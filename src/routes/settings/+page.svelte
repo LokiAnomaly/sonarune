@@ -973,7 +973,7 @@
       {/if}
 
       {#if audioProfiles}
-        {@const activeDevice = audioDevices.activeDevice ?? audioProfiles.activeDevice}
+        {const activeDevice = $derived(audioDevices.activeDevice ?? audioProfiles.activeDevice)}
         <label class="mt-6 flex items-start justify-between gap-4">
           <div>
             <p class="text-sm font-medium">{m.settings_audio_profiles()}</p>
@@ -996,7 +996,7 @@
             <p class="mb-1.5 text-xs text-ink-muted">{m.settings_audio_profiles_saved()}</p>
             <ul class="flex flex-wrap gap-2">
               {#each audioProfiles.devices as device (device.id)}
-                {@const current = device.id === activeDevice?.id}
+                {const current = $derived(device.id === activeDevice?.id)}
                 <li
                   class="inline-flex max-w-full items-center rounded-md border text-xs
                     {current ? 'border-accent bg-accent/10 text-ink' : 'border-edge text-ink-muted'}"
@@ -1043,7 +1043,7 @@
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <span class="text-xs text-ink-muted">{m.settings_eq_preset()}</span>
         {#each PRESETS as preset (preset.id)}
-          {@const active = activePreset === `builtin:${preset.id}`}
+          {const active = $derived(activePreset === `builtin:${preset.id}`)}
           <button
             class="rounded-md border px-3 py-1 text-xs transition-colors disabled:opacity-40
               {active
@@ -1057,7 +1057,7 @@
           </button>
         {/each}
         {#each customPresets as preset (preset.name)}
-          {@const active = activePreset === `custom:${preset.name}`}
+          {const active = $derived(activePreset === `custom:${preset.name}`)}
           <span
             class="inline-flex max-w-full items-center rounded-md border text-xs transition-colors
               {active ? 'border-accent bg-accent/10 text-ink' : 'border-edge text-ink-muted'}"
@@ -1207,7 +1207,7 @@
         />
       </label>
       {#if sonic.status}
-        {@const status = sonic.status}
+        {const status = $derived(sonic.status)}
         <p class="mt-3 text-xs text-ink-muted tabular-nums">
           {#if status.total !== null}
             {m.settings_sonic_progress({ analysed: status.analysed, total: status.total })}

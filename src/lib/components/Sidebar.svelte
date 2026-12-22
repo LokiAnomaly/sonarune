@@ -148,7 +148,7 @@
 </script>
 
 {#snippet navLink(link: (typeof search)[number])}
-  {@const current = page.url.pathname === link.href}
+  {const current = $derived(page.url.pathname === link.href)}
   <a
     href={link.href}
     class="relative flex min-h-9 shrink-0 items-center gap-3 rounded-md px-3 text-sm transition-colors max-[1007px]:justify-center max-[1007px]:px-0

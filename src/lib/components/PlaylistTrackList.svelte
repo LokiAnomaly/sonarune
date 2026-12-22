@@ -206,9 +206,9 @@
 <svelte:window ondragend={endDrag} ondrop={endDrag} onpointerdown={() => drag && endDrag()} />
 
 {#snippet rowView(row: PlaylistRow)}
-  {@const entry = row.entry}
-  {@const index = row.originalIndex}
-  {@const playing = entry.track.id === currentTrackId}
+  {const entry = $derived(row.entry)}
+  {const index = $derived(row.originalIndex)}
+  {const playing = $derived(entry.track.id === currentTrackId)}
   <div
     data-list-row
     data-row-key={row.key}
@@ -294,7 +294,7 @@
 
 <div
   bind:this={wrapper}
-  class:dragging={drag !== null}
+  class={{ dragging: drag !== null }}
   role="presentation"
   ondragleave={onDragLeave}
   onfocusin={onFocusIn}
@@ -302,9 +302,13 @@
 >
   {#if virtual}
     {#if scroller}
+      <!-- itemSize is the height of a row (36px cover, 8px above and below).
+           Without it virtua estimates one and moves the scroller to make up
+           for it. -->
       <Virtualizer
         bind:this={vlist}
         data={rows}
+        itemSize={52}
         getKey={(row) => row.key}
         scrollRef={scroller}
         {startMargin}

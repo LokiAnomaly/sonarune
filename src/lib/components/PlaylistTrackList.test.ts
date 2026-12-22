@@ -22,9 +22,9 @@ import type { PlaylistTrackDto, TrackDto } from "#lib/types.js";
 // sizes virtua measures and the boxes a drag measures are stand-ins: rows of
 // ROW px under a HEADER px header, in a scroller VIEWPORT px high.
 
-const ROW = 48;
+const ROW = 52;
 const HEADER = 320;
-const VIEWPORT = 480;
+const VIEWPORT = 800;
 
 let scroller: HTMLElement;
 let scrollTop = 0;
@@ -126,6 +126,15 @@ beforeEach(() => {
     set: (value: number) => (scrollTop = value),
   });
   document.body.appendChild(scroller);
+  // jsdom has neither method, and virtua scrolls its scroller with both.
+  scroller.scrollTo = ((options: ScrollToOptions) => {
+    scrollTop = options.top ?? scrollTop;
+    setTimeout(() => scroller.dispatchEvent(new Event("scroll")));
+  }) as HTMLElement["scrollTo"];
+  scroller.scrollBy = ((options: ScrollToOptions) => {
+    scrollTop += options.top ?? 0;
+    setTimeout(() => scroller.dispatchEvent(new Event("scroll")));
+  }) as HTMLElement["scrollBy"];
 
   // virtua reads sizes from ResizeObserver entries, and only for elements in
   // the layout (with an offsetParent).

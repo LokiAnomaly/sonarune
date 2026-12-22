@@ -141,7 +141,7 @@
     {#if data.synced}
       <div class="flex flex-col {variant === 'fullscreen' ? 'gap-5' : 'gap-3'}">
         {#each data.lines as line, i (i)}
-          {@const phase = i === activeIndex ? "active" : i < activeIndex ? "past" : "future"}
+          {const phase = $derived(i === activeIndex ? "active" : i < activeIndex ? "past" : "future")}
           <button
             type="button"
             data-line={i}

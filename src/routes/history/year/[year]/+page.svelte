@@ -168,7 +168,7 @@
         <h2 class="mb-3 text-lg font-semibold tracking-tight">{m.stats_most_played_albums()}</h2>
         <div data-card-row class="flex gap-4 overflow-x-auto pb-2">
           {#each review.topAlbums as album, i (album.albumId ?? `\u0001${i}`)}
-            {@const by = album.variousArtists ? m.history_review_various_artists() : album.artist}
+            {const by = $derived(album.variousArtists ? m.history_review_various_artists() : album.artist)}
             <svelte:element
               this={album.albumId ? "a" : "div"}
               href={album.albumId ? `/album/${album.albumId}` : undefined}

@@ -282,7 +282,11 @@ impl DownloadManager {
     /// The whole list with its revision, as the UI reads it on start and
     /// when its window comes back.
     pub fn snapshot(&self) -> DownloadSnapshot {
-        self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).snapshot()
+        self.inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .snapshot()
     }
 
     pub fn enqueue(&self, requests: Vec<DownloadRequest>) -> Vec<DownloadTask> {
@@ -297,7 +301,11 @@ impl DownloadManager {
     fn add(&self, requests: Vec<DownloadRequest>) -> Vec<DownloadTask> {
         let mut added = Vec::new();
         {
-            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut list = self
+                .inner
+                .tasks
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             list.revision += 1;
             let revision = list.revision;
             for request in requests {
@@ -330,7 +338,11 @@ impl DownloadManager {
     }
 
     pub fn cancel(&self, id: &str) -> AppResult<()> {
-        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = list
             .tasks
             .iter()
@@ -349,7 +361,11 @@ impl DownloadManager {
     /// update, the first download that winds down carries all of them to the
     /// panel.
     pub fn cancel_all(&self) {
-        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         for index in 0..list.tasks.len() {
             cancel_at(&mut list, index);
         }
@@ -362,7 +378,11 @@ impl DownloadManager {
     pub fn reset(&self) {
         self.cancel_all();
         {
-            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut list = self
+                .inner
+                .tasks
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             list.tasks.clear();
             list.revision += 1;
         }
@@ -370,7 +390,11 @@ impl DownloadManager {
     }
 
     pub fn retry(&self, id: &str) -> AppResult<()> {
-        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = list
             .tasks
             .iter()
@@ -389,7 +413,11 @@ impl DownloadManager {
     /// thousands in one call, and what an update hand-over cancelled.
     /// Returns how many went back into the queue.
     pub fn retry_failed(&self) -> usize {
-        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut runs = Vec::new();
         for index in 0..list.tasks.len() {
             if let Some(attempt) = requeue_at(&mut list, index) {
@@ -407,7 +435,11 @@ impl DownloadManager {
 
     pub fn clear_finished(&self) {
         {
-            let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut list = self
+                .inner
+                .tasks
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             list.tasks.retain(|task| {
                 matches!(
                     task.public.status,
@@ -432,7 +464,11 @@ impl DownloadManager {
 
     async fn run(&self, id: String, attempt: u64) {
         let (cancel, cancel_wake) = {
-            let list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let list = self
+                .inner
+                .tasks
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             let Some(index) = list.position(&id, attempt) else {
                 return;
             };
@@ -596,7 +632,11 @@ impl DownloadManager {
     }
 
     fn task(&self, id: &str, attempt: u64) -> Option<DownloadTask> {
-        let list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         list.position(id, attempt)
             .map(|index| list.tasks[index].public.clone())
     }
@@ -617,7 +657,11 @@ impl DownloadManager {
     }
 
     fn modify(&self, id: &str, attempt: u64, update: impl FnOnce(&mut DownloadTask)) -> bool {
-        let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut list = self
+            .inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         list.position(id, attempt)
             .is_some_and(|index| list.modify_at(index, update))
     }
@@ -645,7 +689,11 @@ impl DownloadManager {
     }
 
     fn reserve_destination(&self, filename: &str) -> std::io::Result<PathBuf> {
-        let mut reserved = self.inner.reserved_paths.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut reserved = self
+            .inner
+            .reserved_paths
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         for n in 0..1000u16 {
             let name = if n == 0 {
                 filename.to_string()
@@ -664,11 +712,19 @@ impl DownloadManager {
     }
 
     fn release_destination(&self, path: &Path) {
-        self.inner.reserved_paths.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(path);
+        self.inner
+            .reserved_paths
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(path);
     }
 
     fn send(&self, kind: Emit) {
-        let mut emit = self.inner.emit.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut emit = self
+            .inner
+            .emit
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         self.send_locked(&mut emit, kind);
     }
 
@@ -676,13 +732,21 @@ impl DownloadManager {
         let now = Instant::now();
         let event = match kind {
             Emit::List => {
-                let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                let mut list = self
+                    .inner
+                    .tasks
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 // The list carries every change.
                 list.changed.clear();
                 DownloadEvent::State(list.snapshot())
             }
             Emit::Changes | Emit::Progress => {
-                let mut list = self.inner.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                let mut list = self
+                    .inner
+                    .tasks
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 if list.changed.is_empty() {
                     return;
                 }
@@ -710,7 +774,11 @@ impl DownloadManager {
         let manager = self.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(wait).await;
-            let mut emit = manager.inner.emit.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut emit = manager
+                .inner
+                .emit
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             emit.flush_scheduled = false;
             manager.send_locked(&mut emit, Emit::Progress);
         });
@@ -969,12 +1037,12 @@ fn open_folder(path: &Path) -> AppResult<()> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
+    use super::free_space;
     use super::{
         display_name, failed, finalize, part_path, progress_wait, DownloadEvent, DownloadManager,
         DownloadRequest, DownloadStatus, DownloadTask, RunError, PROGRESS_EMIT_INTERVAL,
     };
-    #[cfg(windows)]
-    use super::free_space;
     use crate::commands::{collision_filename, filename_len, sanitize_filename, MAX_FILENAME_LEN};
     use crate::player::SharedSession;
     use std::collections::HashMap;
@@ -998,7 +1066,11 @@ mod tests {
         let sink = events.clone();
         let session: SharedSession = Arc::new(tokio::sync::RwLock::new(None));
         let manager = DownloadManager::with_sink(
-            Box::new(move |event| sink.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(event)),
+            Box::new(move |event| {
+                sink.lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push(event)
+            }),
             None,
             session,
             dir.clone(),
@@ -1017,7 +1089,11 @@ mod tests {
     }
 
     fn take(events: &Events) -> Vec<DownloadEvent> {
-        std::mem::take(&mut *events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+        std::mem::take(
+            &mut *events
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
     }
 
     fn changed(event: &DownloadEvent) -> &[DownloadTask] {
@@ -1142,7 +1218,11 @@ mod tests {
         // No further tick comes (a stalled server): the last one still
         // arrives, once.
         let deadline = Instant::now() + Duration::from_secs(5);
-        while events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty() {
+        while events
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .is_empty()
+        {
             assert!(
                 Instant::now() < deadline,
                 "the held-back progress never went out"
@@ -1280,7 +1360,13 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         let failed_again = || {
             let mut all = sent.clone();
-            all.extend(events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().cloned());
+            all.extend(
+                events
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .iter()
+                    .cloned(),
+            );
             let tasks = replay(
                 std::iter::once(&DownloadEvent::State(super::DownloadSnapshot {
                     revision: 0,
@@ -1377,10 +1463,15 @@ mod tests {
         // events tell.
         let deadline = Instant::now() + Duration::from_secs(10);
         let all_failed = || {
-            replay(events.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter())
-                .iter()
-                .filter(|task| task.status == DownloadStatus::Failed)
-                .count()
+            replay(
+                events
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .iter(),
+            )
+            .iter()
+            .filter(|task| task.status == DownloadStatus::Failed)
+            .count()
                 == 4
         };
         while !all_failed() {

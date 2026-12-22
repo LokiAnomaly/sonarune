@@ -60,8 +60,7 @@
     </svg>
   </button>
   <button
-    class="ctl"
-    class:hover={snapHover}
+    class={['ctl', { hover: snapHover }]}
     onclick={() => win.toggleMaximize()}
     aria-label={maximized ? m.window_restore() : m.window_maximize()}
     title={maximized ? m.window_restore() : m.window_maximize()}

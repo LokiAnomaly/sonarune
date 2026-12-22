@@ -221,8 +221,7 @@
             inputmode="numeric"
             bind:value={year}
             disabled={clearYear}
-            class="w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent disabled:opacity-40"
-            class:border-red-800={yearParsed.invalid}
+            class={['w-full rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent disabled:opacity-40', { 'border-red-800': yearParsed.invalid }]}
           />
           {#if yearParsed.invalid}
             <span class="mt-1 block text-xs text-red-400">{m.edit_year_invalid()}</span>

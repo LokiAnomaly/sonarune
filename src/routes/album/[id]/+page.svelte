@@ -319,9 +319,9 @@
               </td>
             </tr>
             {:else}
-            {@const track = row.track}
-            {@const i = row.index}
-            {@const favorite = player.isFavorite(track.id, track.isFavorite)}
+            {const track = $derived(row.track)}
+            {const i = $derived(row.index)}
+            {const favorite = $derived(player.isFavorite(track.id, track.isFavorite))}
             <tr
               class="group cursor-pointer outline-none transition-colors hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent
                 {track.id === currentTrackId ? 'text-accent' : ''}"
