@@ -124,7 +124,7 @@
   <div
     bind:this={scroller}
     class="relative min-h-0 flex-1 overflow-y-auto {variant === 'fullscreen'
-      ? 'px-1 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]'
+      ? 'px-1 [container-type:size] [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]'
       : 'px-4 pt-2 pb-24'}"
     onwheel={suspend}
     ontouchmove={suspend}
@@ -135,9 +135,9 @@
     }}
   >
     <!-- Room to center the first and last line. Spacers, not padding: padding
-         cannot shrink, and 2×38vh of it outgrew the view in low windows,
+         cannot shrink, and two such spacers outgrew the view in low windows,
          pushing the sync row below the edge. -->
-    {#if variant === "fullscreen"}<div class="h-[38vh]" aria-hidden="true"></div>{/if}
+    {#if variant === "fullscreen"}<div class="h-[45cqh]" aria-hidden="true"></div>{/if}
     {#if data.synced}
       <div class="flex flex-col {variant === 'fullscreen' ? 'gap-5' : 'gap-3'}">
         {#each data.lines as line, i (i)}
@@ -176,7 +176,7 @@
         {/each}
       </div>
     {/if}
-    {#if variant === "fullscreen"}<div class="h-[38vh]" aria-hidden="true"></div>{/if}
+    {#if variant === "fullscreen"}<div class="h-[45cqh]" aria-hidden="true"></div>{/if}
   </div>
     {#if data.synced}
       <div class="flex shrink-0 items-center justify-center gap-1.5 border-t border-edge/50 px-3 py-1.5 text-xs text-ink-muted">

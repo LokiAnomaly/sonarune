@@ -141,8 +141,10 @@
   });
 </script>
 
-<!-- isolate: the cover backdrop sits at -z-10 inside this view, not behind it. -->
-<div class="on-dark relative isolate h-full min-h-0 overflow-hidden bg-base">
+<!-- @container: the layout goes by this view's width, not the window's; the
+     sidebar and the queue take their share first.
+     isolate: the cover backdrop sits at -z-10 inside this view, not behind it. -->
+<div class="on-dark @container relative isolate h-full min-h-0 overflow-hidden bg-base">
   {#if mode === "ambient"}
     <div class="absolute inset-0 overflow-hidden">
       <div class="ambient-blob blob-a" style:background-color={ambient?.a ?? "transparent"}></div>
@@ -192,23 +194,23 @@
 
   {#if current}
     <div
-      class="relative z-[5] flex h-full min-h-0 flex-col items-center justify-center gap-6 p-8
-        {hasLyrics ? 'lg:flex-row lg:gap-14' : ''}"
+      class="relative z-[5] flex h-full min-h-0 flex-col items-center justify-center gap-6 p-8 @max-4xl:pt-16
+        {hasLyrics ? '@4xl:flex-row @4xl:gap-14' : ''}"
     >
       <div
         class="flex min-h-0 flex-col items-center gap-5
           {hasLyrics
-          ? 'w-full max-w-sm shrink-0 lg:h-full lg:max-w-md lg:justify-center'
+          ? 'w-full max-w-sm shrink-0 @4xl:h-full @4xl:max-w-md @4xl:justify-center'
           : 'h-full w-full max-w-xl justify-center'}"
       >
         <!-- The art takes the height the controls leave (up to a cap), so it
              grows with the window without pushing them out of the view: a size
              container, with the square as large as both its sides allow. Below
-             lg with lyrics the column has no fixed height, so the box gets one. -->
+             56rem with lyrics the column has no fixed height, so the box gets one. -->
         <div
           class="flex w-full justify-center [container-type:size]
             {hasLyrics
-            ? 'h-[min(20rem,34vh)] lg:h-auto lg:max-h-[26rem] lg:min-h-0 lg:flex-1'
+            ? 'h-[min(16rem,28vh)] @4xl:h-auto @4xl:max-h-[26rem] @4xl:min-h-0 @4xl:flex-1'
             : 'max-h-[32rem] min-h-0 flex-1'}"
         >
           <div class="w-[min(100cqw,100cqh)] shadow-2xl">
@@ -257,7 +259,8 @@
             <TransportControls size="lg" />
           </div>
 
-          <SpectrumBar class="mt-4 h-14 w-full opacity-90" />
+          <!-- Stacked above lyrics, the height goes to the lines instead. -->
+          <SpectrumBar class="mt-4 h-14 w-full opacity-90 {hasLyrics ? 'hidden @4xl:block' : ''}" />
 
           {#if !hasLyrics && upNext.length > 0}
             <!-- Low windows give its height to the art instead. -->
@@ -288,7 +291,7 @@
         </div>
       </div>
       {#if hasLyrics}
-        <div class="min-h-0 w-full max-w-2xl flex-1 lg:h-full lg:max-w-xl">
+        <div class="min-h-0 w-full max-w-2xl flex-1 @4xl:h-full @4xl:max-w-xl">
           <LyricsView variant="fullscreen" />
         </div>
       {/if}

@@ -21,6 +21,8 @@ caveat that a minor bump may still change behaviour.
   window is narrow instead of wrapping their labels.
 - The app’s icon and name moved from the sidebar into the title bar. A
   setting puts them back.
+- Now Playing stacks the lyrics under the player when the sidebar or queue
+  leave it too narrow for two columns, instead of cutting both off.
 - Dropdowns look and behave like Windows 11’s.
 - Long album, artist, playlist and collection names wrap onto two lines.
 - The sync status in the sidebar opens a panel with the server's state, the
