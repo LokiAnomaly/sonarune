@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { ScrollBarStyle } from "@tauri-apps/api/window";
   import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -83,8 +82,6 @@
         resizable: false,
         alwaysOnTop: true,
         decorations: false,
-        // Must match the main window: WebView2 shares one environment.
-        scrollBarStyle: "fluentOverlay" as ScrollBarStyle,
         // Tauri's own drop handler would swallow HTML5 drag and drop on
         // Windows; see src-tauri/src/webview_drop.rs.
         dragDropEnabled: false,

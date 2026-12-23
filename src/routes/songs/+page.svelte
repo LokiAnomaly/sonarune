@@ -206,8 +206,9 @@
     </p>
   {/if}
 
-  <div class="min-h-0 flex-1">
+  <div class="edge-scroll min-h-0 flex-1">
     <VList
+      class="edge-scroller"
       bind:this={list}
       data={songs}
       getKey={(song) => song.id}

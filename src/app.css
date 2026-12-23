@@ -273,31 +273,80 @@ textarea {
 }
 
 /*
- * Scrollbars. Windows draws its own Fluent overlay bars ("scrollBarStyle" in
- * tauri.conf.json); any ::-webkit-scrollbar rule would replace them, so ours
- * are for the other systems only. `color-scheme` picks their light or dark.
+ * Scrollbars, the same on every system, after WinUI's: a slim pill that
+ * widens under the pointer. Not Windows' native overlay bars -- those cover
+ * the content and, once faded out, cannot be grabbed. These have a gutter of
+ * their own and are only painted transparent when at rest, so the thumb can
+ * be dragged whether or not it shows. Do not set `scrollbar-width` or
+ * `scrollbar-color` globally: Chromium then ignores every rule below.
  */
 :root {
   color-scheme: dark;
+  --scrollbar-size: 14px;
 }
-html:not([data-os="windows"]) ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
 }
-/* On black a 20% thumb disappears; these sit a step above the hairline. */
-html:not([data-os="windows"]) ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
-  border-radius: 6px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
-}
-html:not([data-os="windows"]) ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.38);
-  background-clip: padding-box;
-  border: 3px solid transparent;
-}
-html:not([data-os="windows"]) ::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
+}
+/* Keeps the ends clear of the panels' rounded corners. */
+::-webkit-scrollbar-track:vertical {
+  margin-block: 4px;
+}
+/* The transparent border is the pill's inset, and still part of what can be
+   grabbed. */
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  background-clip: padding-box;
+  border: 5px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:vertical {
+  min-height: 40px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: 40px;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  border-width: 3px;
+  background-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+@media (forced-colors: active) {
+  ::-webkit-scrollbar-thumb,
+  *:hover::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+}
+
+/*
+ * A full-height page's own scroller. It reaches through the page's padding to
+ * the panel's edge, so its bar sits where the shell's does on other pages, and
+ * gives the padding back to its content, gutter included.
+ */
+main {
+  --page-pad: 1.5rem;
+}
+main[data-view-density="compact"] {
+  --page-pad: 0.875rem;
+}
+.edge-scroll {
+  margin-right: calc(-1 * var(--page-pad));
+}
+.edge-scroller {
+  padding-right: calc(var(--page-pad) - var(--scrollbar-size));
+  scrollbar-gutter: stable;
+}
+/* With the A–Z rail: room for it between the content and the bar. */
+.edge-scroller-rail {
+  padding-right: 1.5rem;
+  scrollbar-gutter: stable;
 }
 
 /* Keyboard focus: a visible accent outline on interactive elements that don't

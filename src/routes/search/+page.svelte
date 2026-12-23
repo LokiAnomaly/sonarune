@@ -379,8 +379,8 @@
   {/if}
 
   {#if items.length > 0}
-    <div class="mt-4 min-h-0 flex-1">
-      <VList bind:this={list} data={items} getKey={itemKey} style="height: 100%;" onscroll={maybeLoadMore}>
+    <div class="edge-scroll mt-4 min-h-0 flex-1">
+      <VList class="edge-scroller" bind:this={list} data={items} getKey={itemKey} style="height: 100%;" onscroll={maybeLoadMore}>
         {#snippet children(item, index)}
           <button
             id={`search-result-${index}`}

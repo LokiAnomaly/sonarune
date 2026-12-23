@@ -23,7 +23,9 @@ caveat that a minor bump may still change behaviour.
   setting puts them back.
 - Now Playing stacks the lyrics under the player when the sidebar or queue
   leave it too narrow for two columns, instead of cutting both off.
-- **Windows:** scrollbars are the Windows 11 Fluent overlay ones.
+- Scrollbars are slim Mica-style ones on every system. They have their own space
+  instead of covering content, can be grabbed even while hidden, and sit at the
+  edge of the panel; on the A–Z pages the letters are left of them.
 - The visualizer, the Now Playing backdrop and the projector show the same
   preset.
 - The visualizer overlays (cover, title, progress, lyrics) now appear in the

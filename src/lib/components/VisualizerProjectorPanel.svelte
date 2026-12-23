@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { ScrollBarStyle } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
   import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
   import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -133,8 +132,6 @@
         width: size.width,
         height: size.height,
         decorations: false,
-        // Must match the main window: WebView2 shares one environment.
-        scrollBarStyle: "fluentOverlay" as ScrollBarStyle,
         resizable: true,
         // See src-tauri/src/webview_drop.rs.
         dragDropEnabled: false,

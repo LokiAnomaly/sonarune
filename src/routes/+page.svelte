@@ -323,17 +323,28 @@
     <EmptyState icon="albums" title={m.albums_empty()} hint={m.empty_library_hint()} />
   {/if}
 
-  <div class="flex min-h-0 flex-1 gap-1">
-    <div class="min-h-0 flex-1" bind:clientWidth={gridWidth}>
+  <div class="edge-scroll relative min-h-0 flex-1">
+    <!-- As wide as the grid inside the scroller: without bar and rail. -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0"
+      style="margin-right: {letterJumpAvailable
+        ? 'calc(var(--scrollbar-size) + 1.5rem)'
+        : 'var(--page-pad)'};"
+      bind:clientWidth={gridWidth}
+    ></div>
+    <div class="h-full">
       {#if gridWidth > 0}
         {#if loading && albums.length === 0 && !error}
-          <div class="grid gap-4" style="grid-template-columns: repeat({cols}, minmax(0, 1fr));">
+          <div
+            class="grid gap-4 {letterJumpAvailable ? 'pr-[calc(var(--scrollbar-size)+1.5rem)]' : 'pr-(--page-pad)'}"
+            style="grid-template-columns: repeat({cols}, minmax(0, 1fr));">
             {#each Array(cols * 3) as _, i (i)}
               <CardSkeleton />
             {/each}
           </div>
         {:else}
         <VList
+          class={letterJumpAvailable ? "edge-scroller-rail" : "edge-scroller"}
           bind:this={list}
           data={rows}
           getKey={(row, index) => row[0]?.id ?? index}
@@ -400,7 +411,9 @@
       {/if}
     </div>
     {#if letterJumpAvailable}
-      <AlphabetRail onselect={jumpToLetter} />
+      <div class="absolute inset-y-0 right-(--scrollbar-size)">
+        <AlphabetRail onselect={jumpToLetter} />
+      </div>
     {/if}
   </div>
 </div>

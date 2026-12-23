@@ -107,7 +107,7 @@
     </p>
   {/if}
 
-  <div bind:this={scroller} class="min-h-0 flex-1 overflow-y-auto" onscroll={maybeLoadMore}>
+  <div bind:this={scroller} class="edge-scroll edge-scroller min-h-0 flex-1 overflow-y-auto" onscroll={maybeLoadMore}>
     <div data-card-grid class="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4 pb-6">
       {#each albums as album (album.id)}
         <a

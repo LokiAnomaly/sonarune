@@ -176,10 +176,17 @@
     </p>
   {/if}
 
-  <div class="flex min-h-0 flex-1 gap-1">
-    <div class="min-h-0 flex-1" bind:clientWidth={gridWidth}>
+  <div class="edge-scroll relative min-h-0 flex-1">
+    <!-- As wide as the grid inside the scroller: without bar and rail. -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0"
+      style="margin-right: calc(var(--scrollbar-size) + 1.5rem);"
+      bind:clientWidth={gridWidth}
+    ></div>
+    <div class="h-full">
       {#if gridWidth > 0}
       <VList
+        class="edge-scroller-rail"
         bind:this={list}
         data={rows}
         getKey={(row, index) => row[0]?.id ?? index}
@@ -219,7 +226,9 @@
       </VList>
       {/if}
     </div>
-    <AlphabetRail onselect={jumpToLetter} />
+    <div class="absolute inset-y-0 right-(--scrollbar-size)">
+      <AlphabetRail onselect={jumpToLetter} />
+    </div>
   </div>
 </div>
 

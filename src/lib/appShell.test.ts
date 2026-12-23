@@ -20,20 +20,22 @@ describe("app shell", () => {
 describe("scrollbars", () => {
   const read = (path: string) => readFileSync(resolve(path), "utf8");
 
-  it("are Windows' own in every window, which have to agree", () => {
-    const [main] = JSON.parse(read("src-tauri/tauri.conf.json")).app.windows;
-    expect(main.scrollBarStyle).toBe("fluentOverlay");
-    for (const file of ["PlayerBar", "VisualizerProjectorPanel"]) {
-      expect(read(`src/lib/components/${file}.svelte`)).toContain(
-        'scrollBarStyle: "fluentOverlay"',
-      );
+  it("are not Windows' overlay ones, in any window", () => {
+    // Those cover the content and cannot be grabbed once faded out. The
+    // windows share one WebView2 environment, so they have to agree.
+    for (const path of [
+      "src-tauri/tauri.conf.json",
+      "src/lib/components/PlayerBar.svelte",
+      "src/lib/components/VisualizerProjectorPanel.svelte",
+    ]) {
+      expect(read(path)).not.toContain("fluentOverlay");
     }
   });
 
-  it("are not restyled on Windows", () => {
-    // A rule for the pseudo-element replaces the native bar.
-    const rules = css.match(/^.*::-webkit-scrollbar.*\{/gm) ?? [];
-    expect(rules.length).toBeGreaterThan(0);
-    for (const rule of rules) expect(rule).toContain(':not([data-os="windows"])');
+  it("are not switched back to the standard ones by a global rule", () => {
+    // `scrollbar-width` or `scrollbar-color` make Chromium ignore the
+    // ::-webkit-scrollbar rules.
+    expect(css).toContain("::-webkit-scrollbar-thumb");
+    expect(css).not.toMatch(/^\s*scrollbar-(width|color):/m);
   });
 });

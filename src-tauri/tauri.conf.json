@@ -19,7 +19,6 @@
         "minHeight": 600,
         "decorations": false,
         "transparent": true,
-        "scrollBarStyle": "fluentOverlay",
         "dragDropEnabled": false
       }
     ],
