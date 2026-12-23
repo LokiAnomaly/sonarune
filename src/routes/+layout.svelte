@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "#lib/selectKeys.js";
   import "../app.css";
   import { onMount } from "svelte";
   import { page } from "$app/state";

@@ -38,7 +38,7 @@ export function lastInputWasKeyboard(): boolean {
 export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+  return tag === "INPUT" || tag === "TEXTAREA" || !!target.closest("select") || target.isContentEditable;
 }
 
 export function isEnabledItem(item: Element): boolean {

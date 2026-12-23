@@ -6,6 +6,7 @@
   import { errorMessage } from "#lib/appErrors.js";
   import { m } from "#lib/paraglide/messages.js";
   import BrandMark from "#lib/components/BrandMark.svelte";
+  import { brand } from "#lib/state/brand.svelte.js";
   import SyncStatus from "#lib/components/SyncStatus.svelte";
   import { layoutPreferences } from "#lib/state/layout.svelte.js";
   import { playlists } from "#lib/state/playlists.svelte.js";
@@ -172,12 +173,14 @@
   class="surface flex min-h-0 w-(--sidebar-width) shrink-0 flex-col gap-1 rounded-panel bg-panel p-2 max-[1007px]:w-14"
   style="--sidebar-width: {layoutPreferences.active.sidebarWidth}px;"
 >
-  <div class="flex shrink-0 items-center gap-2 px-3 py-2 max-[1007px]:justify-center max-[1007px]:px-0">
-    <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent">
-      <BrandMark class="h-3.5 w-3.5 text-(--color-on-accent)" />
+  {#if !brand.inTitleBar}
+    <div class="flex shrink-0 items-center gap-2 px-3 py-2 max-[1007px]:justify-center max-[1007px]:px-0">
+      <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent">
+        <BrandMark class="h-3.5 w-3.5 text-(--color-on-accent)" />
+      </div>
+      <span class="text-sm font-semibold max-[1007px]:sr-only">{m.app_name()}</span>
     </div>
-    <span class="text-sm font-semibold max-[1007px]:sr-only">{m.app_name()}</span>
-  </div>
+  {/if}
 
   {@render navLink(search[0])}
 

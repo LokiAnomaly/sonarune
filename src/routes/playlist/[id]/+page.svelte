@@ -483,7 +483,12 @@
             }}
           />
         {:else}
-          <h1 class="mt-2 truncate text-5xl leading-snug font-black tracking-tight">{detail.playlist.name}</h1>
+          <h1
+            class="mt-2 line-clamp-2 text-5xl leading-snug font-black tracking-tight break-words"
+            title={detail.playlist.name}
+          >
+            {detail.playlist.name}
+          </h1>
         {/if}
         <p class="mt-4 text-sm font-medium text-ink-muted">
           {(trackCount === 1 ? m.playlist_tracks_one : m.playlist_tracks_many)({

@@ -43,6 +43,7 @@
     type ThemeSettings,
   } from "#lib/theme.js";
   import { applyMaterial, loadMaterial, setMaterial, type Material, loadAppearance, setAppearance, type Appearance } from "#lib/material.js";
+  import { brand } from "#lib/state/brand.svelte.js";
   import { loadDeleteAcknowledge, setDeleteAcknowledge } from "#lib/deleteConfirm.js";
   import { loadTaskbarCover, setTaskbarCover } from "#lib/taskbarCover.js";
   import type {
@@ -784,6 +785,16 @@
         </select>
       </label>
     </div>
+
+    <label class="mt-5 flex items-center justify-between gap-4">
+      <span class="text-sm font-medium">{m.settings_brand_title_bar()}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={brand.inTitleBar}
+        onchange={(e) => brand.set(e.currentTarget.checked)}
+      />
+    </label>
 
     <div class="mt-5 flex items-center justify-between gap-4">
       <p class="text-sm font-medium">{m.settings_startup_view()}</p>

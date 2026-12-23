@@ -19,7 +19,10 @@ caveat that a minor bump may still change behaviour.
 
 - The album page's action buttons have icons, and show only the icons when the
   window is narrow instead of wrapping their labels.
-- Long album titles wrap onto two lines.
+- The app’s icon and name moved from the sidebar into the title bar. A
+  setting puts them back.
+- Dropdowns look and behave like Windows 11’s.
+- Long album, artist, playlist and collection names wrap onto two lines.
 - The sync status in the sidebar opens a panel with the server's state, the
   last library sync and a "Sync now" button. It lines up with the navigation,
   stays as an icon in a narrow window, and shows when a sync failed.

@@ -886,6 +886,7 @@
   "settings_deleting": "Löschen",
   "settings_delete_acknowledge": "Zusätzliche Bestätigung vor dem Löschen",
   "settings_delete_acknowledge_hint": "Ein Häkchen setzen, bevor Titel oder Alben vom Server gelöscht werden können. Wenn aus, wird trotzdem einmal nachgefragt.",
+  "settings_brand_title_bar": "App-Name und Symbol in der Titelleiste",
   "settings_material_hint": "Mica übernimmt einen sanften Farbton vom Desktophintergrund. AMOLED-Schwarz schaltet auf OLED-Bildschirmen Pixel ab.",
   "settings_material_unsupported": "Mica setzt Windows 11 voraus.",
   "settings_material_mica": "Mica",

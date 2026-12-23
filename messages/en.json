@@ -886,6 +886,7 @@
   "settings_deleting": "Deleting",
   "settings_delete_acknowledge": "Extra confirmation before deleting",
   "settings_delete_acknowledge_hint": "Tick a box before tracks or albums can be deleted from the server. When off, you are still asked once.",
+  "settings_brand_title_bar": "App name and icon in the title bar",
   "settings_material_hint": "Mica takes a soft tint from your desktop wallpaper. AMOLED black turns pixels off on OLED screens.",
   "settings_material_unsupported": "Mica needs Windows 11.",
   "settings_material_mica": "Mica",
