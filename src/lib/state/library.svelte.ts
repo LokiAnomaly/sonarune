@@ -25,6 +25,9 @@ class LibraryStore {
   /** Epoch ms of the last successful sync, or null before the first one. */
   lastSyncedAt = $state<number | null>(null);
 
+  /** Whether the most recent server check failed. */
+  failed = $state(false);
+
   /** Force the views that watch `revision` to refetch (e.g. after reconnect). */
   poke() {
     this.revision++;
@@ -72,6 +75,7 @@ class LibraryStore {
         clearTimeout(this.#spinnerTimer);
         this.syncing = false;
         if (event.payload === "idle") this.lastSyncedAt = Date.now();
+        this.failed = event.payload === "error";
       }
     });
 

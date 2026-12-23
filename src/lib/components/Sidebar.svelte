@@ -232,7 +232,7 @@
   </nav>
 
   <div class="shrink-0 border-t border-edge pt-1">
-    <div class="max-[1007px]:hidden"><SyncStatus /></div>
+    <SyncStatus />
     {@render navLink(settings[0])}
   </div>
 </aside>
