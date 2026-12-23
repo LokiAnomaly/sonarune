@@ -322,3 +322,33 @@ describe("importPreferences", () => {
     expect(storedNames(FAVORITES_KEY)).toEqual(["mine", "a"]);
   });
 });
+
+describe("preset sharing", () => {
+  it("has a follower show the lead's preset and leave changes to it", async () => {
+    localStorage.setItem("sonarune.vis.current", "b");
+    localStorage.setItem("sonarune.vis.lead", String(Date.now()));
+    vi.mocked(loadInitialPresetPack).mockResolvedValue({
+      id: "base",
+      label: "Base",
+      entries: [entry("a"), entry("b"), entry("c")],
+    });
+    const onPreset = vi.fn();
+    const controller = await VisualizerController.create(
+      document.createElement("canvas"),
+      { onError: vi.fn(), onPreset, isCancelled: () => false },
+      "follow",
+    );
+    await settle();
+    expect(onPreset).toHaveBeenLastCalledWith("b");
+
+    controller!.onTrackChange("next song");
+    await settle();
+    expect(onPreset).toHaveBeenCalledTimes(1);
+
+    localStorage.setItem("sonarune.vis.current", "c");
+    window.dispatchEvent(new StorageEvent("storage", { key: "sonarune.vis.current" }));
+    await settle();
+    expect(onPreset).toHaveBeenLastCalledWith("c");
+    await controller!.destroy();
+  });
+});

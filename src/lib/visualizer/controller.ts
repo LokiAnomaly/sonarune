@@ -27,6 +27,18 @@ const SENSITIVITY_KEY = "sonarune.vis.sensitivity";
 const QUALITY_KEY = "sonarune.vis.quality";
 /** Opt-in for the online Butterchurn Weekly presets (see `PresetRotation`). */
 export const REMOTE_PRESETS_KEY = "sonarune.vis.remotePresets";
+/** The preset on screen, shared so every surface shows the same one. */
+export const CURRENT_PRESET_KEY = "sonarune.vis.current";
+/** When the leading surface last said it is there. */
+export const LEAD_KEY = "sonarune.vis.lead";
+/** A hidden window's timers may run only once a minute. */
+const LEAD_STALE_MS = 90_000;
+/**
+ * How a surface takes part in sharing presets: the "lead" (the main window)
+ * decides automatic changes; a "follow" surface (the projector) only does so
+ * while no lead is running. A change made by hand is shared from either.
+ */
+export type SyncRole = "lead" | "follow";
 const DEFAULT_CYCLE: CycleSetting = "auto";
 const DEFAULT_BLEND = 2.7;
 const DEFAULT_SENSITIVITY = 1;
@@ -172,6 +184,12 @@ export class VisualizerController {
    * preset can take seconds to download.
    */
   #loading = false;
+  // Preset sharing between surfaces (see `SyncRole`).
+  #role: SyncRole | undefined;
+  #currentName = "";
+  #heartbeat: ReturnType<typeof setInterval> | undefined;
+  /** Loads made to follow another surface; they are not shared back. */
+  #followed = new Set<number>();
 
   private constructor(
     engine: VisualizerEngine,
@@ -186,6 +204,7 @@ export class VisualizerController {
   static async create(
     canvas: HTMLCanvasElement,
     callbacks: ControllerCallbacks,
+    role?: SyncRole,
   ): Promise<VisualizerController | null> {
     const engine = await VisualizerEngine.create(
       canvas,
@@ -217,7 +236,10 @@ export class VisualizerController {
       rotation.setRemoteEnabled(created.#remoteOptIn);
       created.setSensitivity(loadSensitivitySetting(), false);
       created.setQuality(loadQualitySetting(), false);
-      created.nextPreset(0);
+      created.#role = role;
+      // Start on what the other surfaces show, if this pack already has it.
+      if (!created.#followStored(0)) created.nextPreset(0);
+      created.#startSharing();
       created.setBlend(loadBlendSetting(), false);
       created.setCycle(loadCycleSetting());
       callbacks.onCatalog?.(rotation.entries(), {
@@ -236,6 +258,8 @@ export class VisualizerController {
         // and nothing would try again before the next switch — up to a dwell
         // time, a whole cycle, or the next track. Try with what just arrived.
         if (!created.#hasPreset && !created.#loading) created.nextPreset(0);
+        // The shared preset may be in the pack that just arrived.
+        else if (created.#following()) created.#followStored();
       });
       return created;
     } catch (error) {
@@ -244,6 +268,44 @@ export class VisualizerController {
       await (controller ? controller.destroy() : engine.destroy()).catch(() => {});
       throw error;
     }
+  }
+
+  #startSharing() {
+    if (!this.#role) return;
+    window.addEventListener("storage", this.#onShared);
+    if (this.#role !== "lead") return;
+    const beat = () => localStorage.setItem(LEAD_KEY, String(Date.now()));
+    beat();
+    this.#heartbeat = setInterval(beat, 1000);
+    window.addEventListener("pagehide", this.#stopLeading);
+  }
+
+  #stopLeading = () => {
+    clearInterval(this.#heartbeat);
+    localStorage.removeItem(LEAD_KEY);
+  };
+
+  #onShared = (event: StorageEvent) => {
+    if (event.key === CURRENT_PRESET_KEY) this.#followStored();
+  };
+
+  /** Whether automatic changes are another surface's to make right now. */
+  #following(): boolean {
+    if (this.#role !== "follow") return false;
+    const beat = Number(localStorage.getItem(LEAD_KEY));
+    return beat > 0 && Date.now() - beat < LEAD_STALE_MS;
+  }
+
+  /** Show the shared preset. False if there is none this surface can load. */
+  #followStored(blendSeconds = this.#blendSeconds): boolean {
+    if (!this.#role || this.#locked || this.#halted()) return false;
+    const name = localStorage.getItem(CURRENT_PRESET_KEY);
+    if (!name) return false;
+    if (name === this.#currentName) return true;
+    const entry = this.#rotation.entryByName(name);
+    if (!entry || (entry.sourceUrl && !this.#remoteAllowed())) return false;
+    void this.#selectEntry(entry, blendSeconds, true);
+    return true;
   }
 
   get cycle(): CycleSetting {
@@ -307,13 +369,14 @@ export class VisualizerController {
     void this.#selectEntry(entry);
   }
 
-  async #selectEntry(entry: PresetEntry) {
+  async #selectEntry(entry: PresetEntry, blendSeconds = this.#blendSeconds, follow = false) {
     // The user's pick replaces a switch that was waiting for a beat.
     this.#pendingSwitch = false;
     this.#pendingWaitS = 0;
     const load = this.#beginLoad();
+    if (follow) this.#followed.add(load.generation);
     try {
-      const result = await this.#loadEntry(entry, this.#blendSeconds, load);
+      const result = await this.#loadEntry(entry, blendSeconds, load);
       if (result === "retry") await this.#pickNext(0, load);
     } finally {
       this.#finishLoad(load.generation);
@@ -531,7 +594,7 @@ export class VisualizerController {
       // abort it (see #loading).
       this.#timer = setInterval(() => {
         this.#sinceSwitchS += 1;
-        if (this.#locked || this.#loading || this.#halted()) return;
+        if (this.#locked || this.#loading || this.#halted() || this.#following()) return;
         if (this.#pendingSwitch) {
           this.#pendingWaitS += 1;
           if (this.#pendingWaitS >= BEAT_ALIGN_WAIT_S) this.nextPreset();
@@ -555,7 +618,7 @@ export class VisualizerController {
     if (cycle === "auto" || cycle <= 0 || this.#halted()) return;
     this.#cycleTimer = setTimeout(() => {
       this.#scheduleCycle();
-      if (!this.#locked && !this.#loading) this.nextPreset();
+      if (!this.#locked && !this.#loading && !this.#following()) this.nextPreset();
     }, cycle * 1000);
   }
 
@@ -635,6 +698,10 @@ export class VisualizerController {
       this.#sinceSwitchS = 0;
       this.#pendingSwitch = false;
       this.#scheduleCycle();
+      this.#currentName = entry.name;
+      if (this.#role && !this.#followed.has(load.generation)) {
+        localStorage.setItem(CURRENT_PRESET_KEY, entry.name);
+      }
       this.#callbacks.onPreset(entry.name);
       return "loaded";
     } catch (error) {
@@ -701,7 +768,7 @@ export class VisualizerController {
   /** Track changed: flash the title, and a new preset (unless locked). */
   onTrackChange(title?: string) {
     if (title) this.#engine.songTitle(title);
-    if (!this.#locked) this.nextPreset();
+    if (!this.#locked && !this.#following()) this.nextPreset();
   }
 
   setSize(width: number, height: number) {
@@ -711,7 +778,7 @@ export class VisualizerController {
   #onEnergy(state: EnergyState) {
     this.#level = state.level;
     // A load in flight is a switch already under way (see #loading).
-    if (this.#cycle !== "auto" || this.#locked || this.#loading) return;
+    if (this.#cycle !== "auto" || this.#locked || this.#loading || this.#following()) return;
     // A musical break past the min dwell decides a switch...
     if (state.breakDetected && this.#sinceSwitchS >= MIN_DWELL_S) {
       this.#requestSwitch();
@@ -724,6 +791,9 @@ export class VisualizerController {
 
   async destroy() {
     this.#destroyed = true;
+    window.removeEventListener("storage", this.#onShared);
+    window.removeEventListener("pagehide", this.#stopLeading);
+    if (this.#heartbeat !== undefined) this.#stopLeading();
     this.#loadGeneration += 1;
     this.#loading = false;
     this.#loadAbort?.abort();

@@ -24,6 +24,10 @@ caveat that a minor bump may still change behaviour.
 - Now Playing stacks the lyrics under the player when the sidebar or queue
   leave it too narrow for two columns, instead of cutting both off.
 - **Windows:** scrollbars are the Windows 11 Fluent overlay ones.
+- The visualizer, the Now Playing backdrop and the projector show the same
+  preset.
+- The visualizer overlays (cover, title, progress, lyrics) now appear in the
+  main window too, not only on the projector.
 - Dropdowns look and behave like Windows 11’s.
 - Long album, artist, playlist and collection names wrap onto two lines.
 - The sync status in the sidebar opens a panel with the server's state, the

@@ -149,5 +149,5 @@ export function burnInTransform(
   }
   const x = ((hash >>> 3) % 9) - 4;
   const y = ((hash >>> 11) % 7) - 3;
-  return `translate3d(${x}vw, ${y}vh, 0)`;
+  return `translate3d(${x}cqw, ${y}cqh, 0)`;
 }

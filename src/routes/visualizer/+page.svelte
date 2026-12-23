@@ -4,6 +4,14 @@
   import { errorCause } from "#lib/appErrors.js";
   import { m } from "#lib/paraglide/messages.js";
   import { player } from "#lib/state/player.svelte.js";
+  import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+  import VisualizerOverlays from "#lib/components/VisualizerOverlays.svelte";
+  import {
+    PROJECTOR_SETTINGS_EVENT,
+    PROJECTOR_SETTINGS_KEY,
+    loadProjectorSettings,
+    normalizeProjectorSettings,
+  } from "#lib/visualizer/projector.js";
   import VisualizerProjectorPanel from "#lib/components/VisualizerProjectorPanel.svelte";
   import {
     VisualizerController,
@@ -73,6 +81,30 @@
   let backupInput = $state<HTMLInputElement | null>(null);
   let backupStatus = $state("");
   let projectorPanelOpen = $state(false);
+  let overlaySettings = $state(loadProjectorSettings());
+  let overlays = $state<VisualizerOverlays | null>(null);
+
+  // The panel here announces its changes as an app event; what the projector
+  // changes arrives as a storage event.
+  onMount(() => {
+    let gone = false;
+    let unlisten: UnlistenFn | undefined;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PROJECTOR_SETTINGS_KEY) overlaySettings = loadProjectorSettings();
+    };
+    window.addEventListener("storage", onStorage);
+    void listen(PROJECTOR_SETTINGS_EVENT, (event) => {
+      overlaySettings = normalizeProjectorSettings(event.payload);
+    }).then((fn) => {
+      if (gone) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      gone = true;
+      unlisten?.();
+      window.removeEventListener("storage", onStorage);
+    };
+  });
 
   const availablePresets = $derived(
     remotePresets ? presetList : presetList.filter((entry) => !entry.sourceUrl),
@@ -214,6 +246,7 @@
 
   function pokeOverlay() {
     overlayVisible = true;
+    overlays?.poke();
     clearTimeout(overlayTimer);
     overlayTimer = setTimeout(() => (overlayVisible = false), OVERLAY_IDLE_MS);
   }
@@ -255,7 +288,7 @@
             catalogProgress = progress;
           },
           isCancelled: () => cancelled,
-        });
+        }, "lead");
         // The factory checks `isCancelled` too, but teardown can land in the
         // window between its last check and this assignment — the controller
         // owns a WebGL context and an AudioWorklet, so a leaked one keeps
@@ -324,13 +357,14 @@
 
 <div
   bind:this={container}
-  class="on-dark relative h-full min-h-0 bg-black"
+  class="on-dark relative h-full min-h-0 bg-black [container-type:size]"
   onmousemove={pokeOverlay}
   role="presentation"
   data-testid="visualizer"
   data-ready={ready ? "true" : undefined}
 >
   <canvas bind:this={canvas} class="h-full w-full"></canvas>
+  <VisualizerOverlays bind:this={overlays} settings={overlaySettings} />
 
   {#if banner.message}
     <button

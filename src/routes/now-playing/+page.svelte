@@ -93,7 +93,7 @@
           onError: (message) => console.warn("now-playing backdrop:", message),
           onPreset: () => {},
           isCancelled: () => cancelled,
-        });
+        }, "lead");
         if (!created) return;
         if (cancelled) {
           created.destroy();
