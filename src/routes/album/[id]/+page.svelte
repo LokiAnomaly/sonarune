@@ -14,6 +14,7 @@
   import SongInfo from "#lib/components/SongInfo.svelte";
   import { contextMenuKey, menuPoint } from "#lib/menu.js";
   import { activatesRow } from "#lib/rowKeys.js";
+  import { deleteAcknowledgement } from "#lib/deleteConfirm.js";
   import { deleteTracks, trackMenuItems } from "#lib/trackMenu.js";
   import { startDrag } from "#lib/dragToPlaylist.js";
   import MetadataEditor from "#lib/components/MetadataEditor.svelte";
@@ -164,7 +165,7 @@
       body: m.delete_album_confirm({ name: d.album.name }),
       confirmLabel: m.delete_action(),
       danger: true,
-      acknowledge: m.delete_album_acknowledge({ count: d.tracks.length }),
+      acknowledge: deleteAcknowledgement(d.tracks.length),
     });
     if (!ok) return;
     try {
@@ -232,7 +233,12 @@
       </div>
       <div class="min-w-0">
         <p class="text-xs font-semibold">{m.album_eyebrow()}</p>
-        <h1 class="mt-2 truncate text-5xl leading-snug font-black tracking-tight">{detail.album.name}</h1>
+        <h1
+          class="mt-2 line-clamp-2 text-5xl leading-snug font-black tracking-tight break-words"
+          title={detail.album.name}
+        >
+          {detail.album.name}
+        </h1>
         <p class="mt-4 text-sm font-medium text-ink-muted">
           <ArtistLinks
             artists={detail.album.artists}

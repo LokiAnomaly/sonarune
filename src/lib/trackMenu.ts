@@ -1,3 +1,4 @@
+import { deleteAcknowledgement } from "#lib/deleteConfirm.js";
 import { goto } from "$app/navigation";
 import { api } from "#lib/api.js";
 import { apiLibrary } from "#lib/api/library.js";
@@ -60,6 +61,7 @@ export async function deleteTracks(tracks: TrackDto[], onRemoved: (ids: string[]
         : m.delete_tracks_confirm({ count: ids.length }),
     confirmLabel: m.delete_action(),
     danger: true,
+    acknowledge: deleteAcknowledgement(ids.length),
   });
   if (!ok) return;
   try {

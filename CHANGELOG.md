@@ -12,12 +12,14 @@ caveat that a minor bump may still change behaviour.
 - **Windows:** a light theme for Mica. Settings has a new Appearance choice:
   follow Windows (the default), light or dark. This also fixes the unreadable
   window with Windows in light mode.
-- Deleting an album now asks you to tick a box before the Delete button works.
+- Deleting tracks or an album now asks you to tick a box before the Delete
+  button works. Settings can turn this extra step off.
 
 ### Changed
 
 - The album page's action buttons have icons, and show only the icons when the
   window is narrow instead of wrapping their labels.
+- Long album titles wrap onto two lines.
 - A [privacy policy](PRIVACY.md): what Sonarune sends and to whom, what it
   keeps on your computer and for how long, and how to delete it.
 

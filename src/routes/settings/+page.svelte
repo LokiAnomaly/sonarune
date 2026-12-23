@@ -43,6 +43,7 @@
     type ThemeSettings,
   } from "#lib/theme.js";
   import { applyMaterial, loadMaterial, setMaterial, type Material, loadAppearance, setAppearance, type Appearance } from "#lib/material.js";
+  import { loadDeleteAcknowledge, setDeleteAcknowledge } from "#lib/deleteConfirm.js";
   import { loadTaskbarCover, setTaskbarCover } from "#lib/taskbarCover.js";
   import type {
     AudioDeviceSnapshot,
@@ -479,6 +480,7 @@
   // The window background, and whether Mica exists on this system.
   let material = $state<Material>(loadMaterial());
   let taskbarCover = $state(loadTaskbarCover());
+  let deleteAcknowledge = $state(loadDeleteAcknowledge());
   let micaSupported = $state<boolean | null>(null);
   let systemAccent = $state<string | null>(null);
   onMount(() => {
@@ -851,6 +853,25 @@
       </label>
     </section>
   {/if}
+
+  <section class="mb-8 rounded-lg bg-card p-5">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">{m.settings_deleting()}</h2>
+    <label class="flex items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-medium">{m.settings_delete_acknowledge()}</p>
+        <p class="mt-0.5 max-w-md text-xs text-ink-muted">{m.settings_delete_acknowledge_hint()}</p>
+      </div>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={deleteAcknowledge}
+        onchange={(e) => {
+          deleteAcknowledge = e.currentTarget.checked;
+          setDeleteAcknowledge(deleteAcknowledge);
+        }}
+      />
+    </label>
+  </section>
 
   <UpdateSettings bind:desktop onsave={() => void saveDesktop()} />
 
