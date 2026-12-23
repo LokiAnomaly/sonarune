@@ -16,3 +16,24 @@ describe("app shell", () => {
     expect(rule).toMatch(/overflow:\s*clip;/);
   });
 });
+
+describe("scrollbars", () => {
+  const read = (path: string) => readFileSync(resolve(path), "utf8");
+
+  it("are Windows' own in every window, which have to agree", () => {
+    const [main] = JSON.parse(read("src-tauri/tauri.conf.json")).app.windows;
+    expect(main.scrollBarStyle).toBe("fluentOverlay");
+    for (const file of ["PlayerBar", "VisualizerProjectorPanel"]) {
+      expect(read(`src/lib/components/${file}.svelte`)).toContain(
+        'scrollBarStyle: "fluentOverlay"',
+      );
+    }
+  });
+
+  it("are not restyled on Windows", () => {
+    // A rule for the pseudo-element replaces the native bar.
+    const rules = css.match(/^.*::-webkit-scrollbar.*\{/gm) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).toContain(':not([data-os="windows"])');
+  });
+});

@@ -23,6 +23,7 @@ caveat that a minor bump may still change behaviour.
   setting puts them back.
 - Now Playing stacks the lyrics under the player when the sidebar or queue
   leave it too narrow for two columns, instead of cutting both off.
+- **Windows:** scrollbars are the Windows 11 Fluent overlay ones.
 - Dropdowns look and behave like Windows 11’s.
 - Long album, artist, playlist and collection names wrap onto two lines.
 - The sync status in the sidebar opens a panel with the server's state, the

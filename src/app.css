@@ -185,10 +185,10 @@ body {
     inset 0 0 0 1px var(--color-edge),
     0 18px 48px -12px rgb(0 0 0 / 0.25);
 }
-:root[data-appearance="light"] ::-webkit-scrollbar-thumb {
+:root[data-appearance="light"]:not([data-os="windows"]) ::-webkit-scrollbar-thumb {
   background-color: rgb(0 0 0 / 0.28);
 }
-:root[data-appearance="light"] ::-webkit-scrollbar-thumb:hover {
+:root[data-appearance="light"]:not([data-os="windows"]) ::-webkit-scrollbar-thumb:hover {
   background-color: rgb(0 0 0 / 0.45);
 }
 :root[data-appearance="light"] .skeleton {
@@ -272,23 +272,31 @@ textarea {
   user-select: text;
 }
 
-::-webkit-scrollbar {
+/*
+ * Scrollbars. Windows draws its own Fluent overlay bars ("scrollBarStyle" in
+ * tauri.conf.json); any ::-webkit-scrollbar rule would replace them, so ours
+ * are for the other systems only. `color-scheme` picks their light or dark.
+ */
+:root {
+  color-scheme: dark;
+}
+html:not([data-os="windows"]) ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
 /* On black a 20% thumb disappears; these sit a step above the hairline. */
-::-webkit-scrollbar-thumb {
+html:not([data-os="windows"]) ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
   border-radius: 6px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover {
+html:not([data-os="windows"]) ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.38);
   background-clip: padding-box;
   border: 3px solid transparent;
 }
-::-webkit-scrollbar-track {
+html:not([data-os="windows"]) ::-webkit-scrollbar-track {
   background: transparent;
 }
 
