@@ -273,31 +273,48 @@ textarea {
 }
 
 /*
- * Scrollbars, the same on every system, after WinUI's: a slim pill that
- * widens under the pointer. Not Windows' native overlay bars -- those cover
- * the content and, once faded out, cannot be grabbed. These have a gutter of
- * their own and are only painted transparent when at rest, so the thumb can
- * be dragged whether or not it shows. Do not set `scrollbar-width` or
+ * Scrollbars, the same on every system, after WinUI's ScrollBar: a 2px line
+ * while the pointer is in the window; under the pointer a 6px thumb on a
+ * rounded track with an arrow at each end. Not Windows' native overlay bars
+ * -- those cover the content and, once faded out, cannot be grabbed. These
+ * have a gutter of their own. Do not set `scrollbar-width` or
  * `scrollbar-color` globally: Chromium then ignores every rule below.
+ * `data-scrollbar` is set by lib/scrollbars.ts.
  */
 :root {
   color-scheme: dark;
-  --scrollbar-size: 14px;
+  --scrollbar-size: 12px;
+}
+/* ControlStrongFill and its arrows, dark and light. */
+:root,
+:root[data-appearance="light"] .on-dark {
+  --scrollbar-thumb: rgb(255 255 255 / 0.545);
+  --scrollbar-track: rgb(255 255 255 / 0.06);
+  --scrollbar-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+}
+:root[data-appearance="light"] {
+  --scrollbar-thumb: rgb(0 0 0 / 0.447);
+  --scrollbar-track: rgb(0 0 0 / 0.05);
+  --scrollbar-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
 }
 ::-webkit-scrollbar {
   width: var(--scrollbar-size);
   height: var(--scrollbar-size);
-}
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
+  border-radius: 6px;
   background: transparent;
 }
-/* Keeps the ends clear of the panels' rounded corners. */
-::-webkit-scrollbar-track:vertical {
-  margin-block: 4px;
+::-webkit-scrollbar-corner,
+::-webkit-scrollbar-track {
+  background: transparent;
 }
-/* The transparent border is the pill's inset, and still part of what can be
-   grabbed. */
+/* The transparent border is the pill's inset (12 - 2 * 5 = 2px), and still
+   part of what can be grabbed. */
 ::-webkit-scrollbar-thumb {
   background-color: transparent;
   background-clip: padding-box;
@@ -305,22 +322,55 @@ textarea {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:vertical {
-  min-height: 40px;
+  min-height: 32px;
 }
 ::-webkit-scrollbar-thumb:horizontal {
-  min-width: 40px;
+  min-width: 32px;
 }
-*:hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
+/* Shown as long as the pointer is inside the window. */
+:root:hover ::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
 }
-::-webkit-scrollbar-thumb:hover,
-::-webkit-scrollbar-thumb:active {
+/* The arrows keep their room at all times, so nothing jumps when they show. */
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 8px 8px;
+}
+::-webkit-scrollbar-button:single-button:vertical {
+  height: 14px;
+}
+::-webkit-scrollbar-button:single-button:horizontal {
+  width: 14px;
+}
+/* Open: the pointer is over this bar, or dragging its thumb. */
+[data-scrollbar="y"]::-webkit-scrollbar:vertical,
+[data-scrollbar="x"]::-webkit-scrollbar:horizontal {
+  background: var(--scrollbar-track);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-thumb:vertical,
+[data-scrollbar="x"]::-webkit-scrollbar-thumb:horizontal {
   border-width: 3px;
-  background-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  background-color: var(--scrollbar-thumb);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-button:vertical:decrement {
+  background-image: var(--scrollbar-up);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-button:vertical:increment {
+  background-image: var(--scrollbar-down);
+}
+[data-scrollbar="x"]::-webkit-scrollbar-button:horizontal:decrement {
+  background-image: var(--scrollbar-left);
+}
+[data-scrollbar="x"]::-webkit-scrollbar-button:horizontal:increment {
+  background-image: var(--scrollbar-right);
 }
 @media (forced-colors: active) {
-  ::-webkit-scrollbar-thumb,
-  *:hover::-webkit-scrollbar-thumb {
+  :root ::-webkit-scrollbar-thumb {
     background-color: CanvasText;
   }
 }

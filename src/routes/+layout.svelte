@@ -29,6 +29,7 @@
   import { installShortcuts } from "#lib/shortcuts.js";
   import { isTextField } from "#lib/controls.js";
   import { guardDrops } from "#lib/dropGuard.js";
+  import { watchScrollbars } from "#lib/scrollbars.js";
   import { syncTrayLabels } from "#lib/tray.js";
   import { coverUrl } from "#lib/api.js";
   import { ambientColors } from "#lib/ambient.js";
@@ -70,6 +71,8 @@
   const isProjector = $derived(page.url.pathname === "/projector");
   const isStandalone = $derived(page.url.pathname === "/mini" || isProjector);
   const viewLayout = $derived(layoutPreferences.active);
+
+  onMount(() => watchScrollbars());
 
   onMount(() => {
     // Suppress the WebView's default right-click menu (Back / Refresh / Print
