@@ -178,6 +178,11 @@
     {/if}
     {#if variant === "fullscreen"}<div class="h-[45cqh]" aria-hidden="true"></div>{/if}
   </div>
+    {#if data.source}
+      <p class="shrink-0 px-3 pt-1 text-center text-xs text-ink-muted">
+        {m.lyrics_source({ provider: data.source === "lrclib" ? "LRCLIB" : "NetEase" })}
+      </p>
+    {/if}
     {#if data.synced}
       <div class="flex shrink-0 items-center justify-center gap-1.5 border-t border-edge/50 px-3 py-1.5 text-xs text-ink-muted">
         <button

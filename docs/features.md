@@ -164,6 +164,8 @@ UI shows it, it never computes it.
 - **Synced lyrics**, line- and word-level, as a side panel or fullscreen, with
   auto-scroll and click-a-line-to-seek.
 - **Per-track lyrics offset**, shared by every lyrics view and remembered.
+- **Online lyrics** from LRCLIB and NetEase, off until switched on; the
+  server's own lyrics can stay first.
 - **Waveform seek bar**: the whole track's peaks, analysed once the file has
   been downloaded, with the buffered range, hover times and keyboard control.
 - **Ambient backdrop** from two colors extracted from the cover.

@@ -1,8 +1,10 @@
+import { untrack } from "svelte";
 import { api } from "#lib/api.js";
 import { loadLyricsOffset, lyricsOffsetKey, saveLyricsOffset } from "#lib/lyricsOffset.js";
 import { player } from "#lib/state/player.svelte.js";
 import { session } from "#lib/state/session.svelte.js";
-import type { LyricsDto } from "#lib/types.js";
+import { LYRICS_REVISION_KEY, LYRICS_SETTINGS_EVENT } from "#lib/lyricsRevision.js";
+import type { LyricsDto, LyricsQuery } from "#lib/types.js";
 
 const CACHE_MAX = 10;
 
@@ -26,6 +28,8 @@ class LyricsStore {
   #cache = new Map<string, LyricsDto>(); // insertion order = LRU order
   // Plain field (untracked) so the watcher effect doesn't depend on it.
   #requestedFor: string | null = null;
+  /** Bumped by a reload, so answers from before it are dropped. */
+  #generation = 0;
 
   constructor() {
     // App-lifetime singleton; the root is intentionally never disposed.
@@ -38,7 +42,9 @@ class LyricsStore {
     // Other windows (the projector) share localStorage but not this store;
     // `storage` fires only for changes made in another window.
     if (typeof window !== "undefined") {
+      window.addEventListener(LYRICS_SETTINGS_EVENT, () => this.#reload());
       window.addEventListener("storage", (event) => {
+        if (event.key === LYRICS_REVISION_KEY) return this.#reload();
         const id = this.forTrackId;
         if (id && (event.key === null || event.key === lyricsOffsetKey(id))) {
           this.manualOffsetMs = loadLyricsOffset(id);
@@ -60,6 +66,15 @@ class LyricsStore {
     if (!id) return;
     this.manualOffsetMs = 0;
     saveLyricsOffset(id, 0);
+  }
+
+  /** The settings changed: everything cached was fetched under the old ones. */
+  #reload() {
+    this.#cache.clear();
+    const id = this.#requestedFor;
+    this.#requestedFor = null;
+    this.#generation++;
+    this.#track(id);
   }
 
   #track(itemId: string | null) {
@@ -86,9 +101,22 @@ class LyricsStore {
     this.lyrics = null;
     this.forTrackId = itemId;
     this.loading = true;
+    // Untracked: the watcher follows the track's id, not its every update.
+    const current = untrack(() => player.state.current);
+    const query: LyricsQuery | undefined =
+      current?.itemId === itemId
+        ? {
+            title: current.name,
+            artist: current.artist,
+            album: current.album,
+            durationMs: current.durationMs,
+          }
+        : undefined;
+    const generation = this.#generation;
     api
-      .getLyrics(itemId)
+      .getLyrics(itemId, query)
       .then((dto) => {
+        if (generation !== this.#generation) return;
         this.#cache.set(itemId, dto);
         if (this.#cache.size > CACHE_MAX) {
           const oldest = this.#cache.keys().next().value;
@@ -99,7 +127,7 @@ class LyricsStore {
         this.loading = false;
       })
       .catch((e) => {
-        if (this.#requestedFor !== itemId) return;
+        if (generation !== this.#generation || this.#requestedFor !== itemId) return;
         console.warn("lyrics fetch failed", e);
         this.lyrics = null;
         this.loading = false;

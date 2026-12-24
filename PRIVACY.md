@@ -1,7 +1,7 @@
 # Privacy policy
 
 For Sonarune, the desktop music client for Jellyfin from
-<https://github.com/Ariazonaa/sonarune>. Last changed: 13 December 2026.
+<https://github.com/Ariazonaa/sonarune>. Last changed: 24 December 2026.
 
 Sonarune is an independent project. It is not affiliated with Jellyfin or
 ListenBrainz.
@@ -12,7 +12,8 @@ ListenBrainz.
   its own, and sends no statistics and no crash reports.
 - It talks to the Jellyfin server you sign in to. Whoever runs that server
   sees what you do there, as with any Jellyfin client.
-- What you listen to goes to ListenBrainz only if you enter a token for it.
+- What you listen to goes to ListenBrainz only if you enter a token for it,
+  and to lyrics providers only if you switch online lyrics on.
 - The play history and recent searches are kept on your computer until you
   delete them.
 
@@ -42,6 +43,7 @@ included. Use `https://` outside your own network.
 | your Jellyfin server | which track plays, the position, whether it is paused, and when it stops | during playback |
 | your Jellyfin server | requests to download each track of the library once | only with "Analyse the library in the background" on (off by default); the analysis itself runs on your computer |
 | `api.listenbrainz.org` | your ListenBrainz token; artist, title and album of the playing track, and the time you began listening once it counts as a listen (half the track or four minutes) | only while a ListenBrainz token is saved (none by default) |
+| `lrclib.net`, `music.163.com` (NetEase) | title, artist, album and length of the playing track | only with "Fetch lyrics from the internet" on (off by default), for the providers you leave enabled |
 | `github.com` | the version of the updater component, nothing about you | once per start, to look for updates; "Check for updates automatically" in Settings switches it off. Also when you look for or install an update yourself |
 | `s3-us-east-2.amazonaws.com` | which visualizer preset is wanted | only with "Online presets (Butterchurn Weekly)" on (off by default) |
 
@@ -51,6 +53,7 @@ from further addresses of its own.
 What these services keep is up to them: for your Jellyfin server ask whoever
 runs it; for the others see the privacy policies of
 [ListenBrainz](https://metabrainz.org/privacy) (MetaBrainz),
+[LRCLIB](https://lrclib.net), [NetEase](https://music.163.com),
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
 and [Amazon Web Services](https://aws.amazon.com/privacy/). A Jellyfin server
 can also have plugins that pass on what you play; Sonarune has no part in that.

@@ -34,6 +34,7 @@ pub mod keys {
     pub const AUDIO_DSP: &str = "audio_dsp";
     pub const PLAYBACK: &str = "playback";
     pub const EXTRAS: &str = "extras";
+    pub const LYRICS: &str = "lyrics";
     pub const PLAY_MODE: &str = "play_mode";
     pub const CAN_DELETE: &str = "can_delete";
     pub const CAN_EDIT: &str = "can_edit";
@@ -682,6 +683,7 @@ impl Store {
             keys::DESKTOP,
             keys::AUDIO_PROFILES,
             keys::PLAYBACK_SPEED,
+            keys::LYRICS,
         ] {
             if let Some(value) = self.get(key) {
                 let value = if key == keys::EXTRAS {
@@ -714,6 +716,7 @@ impl Store {
             keys::DESKTOP,
             keys::AUDIO_PROFILES,
             keys::PLAYBACK_SPEED,
+            keys::LYRICS,
         ] {
             if let Some(serde_json::Value::String(value)) = map.get(key) {
                 let value = match key {
@@ -750,6 +753,12 @@ impl Store {
                     }
                     keys::PLAYBACK => {
                         if !parses_as::<crate::player::PlaybackSettings>(value) {
+                            continue;
+                        }
+                        value.clone()
+                    }
+                    keys::LYRICS => {
+                        if !parses_as::<crate::lyrics_online::LyricsSettings>(value) {
                             continue;
                         }
                         value.clone()

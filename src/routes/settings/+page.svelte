@@ -23,6 +23,7 @@
   } from "#lib/eqPresets.js";
   import ShortcutSettings from "#lib/components/ShortcutSettings.svelte";
   import LayoutSettings from "#lib/components/LayoutSettings.svelte";
+  import LyricsSettings from "#lib/components/LyricsSettings.svelte";
   import StrandedHistorySettings from "#lib/components/StrandedHistorySettings.svelte";
   import TrustedCertSettings from "#lib/components/TrustedCertSettings.svelte";
   import UpdateSettings from "#lib/components/UpdateSettings.svelte";
@@ -883,6 +884,8 @@
       />
     </label>
   </section>
+
+  <LyricsSettings />
 
   <UpdateSettings bind:desktop onsave={() => void saveDesktop()} />
 

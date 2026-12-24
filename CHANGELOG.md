@@ -9,6 +9,9 @@ caveat that a minor bump may still change behaviour.
 
 ### Added
 
+- Lyrics from the internet (LRCLIB and NetEase), off by default. Settings has
+  a new Lyrics section: switch it on, choose and order the providers, and
+  keep your server’s own lyrics first or not.
 - **Windows:** a light theme for Mica. Settings has a new Appearance choice:
   follow Windows (the default), light or dark. This also fixes the unreadable
   window with Windows in light mode.

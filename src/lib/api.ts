@@ -16,6 +16,8 @@ import type {
   ExtrasSettings,
   GenreDto,
   LyricsDto,
+  LyricsQuery,
+  LyricsSettings,
   Page,
   PlaybackSettings,
   PlayerState,
@@ -177,7 +179,11 @@ export const api = {
    *  found since start (`library:changed` carries the same count). */
   checkLibraryNow: () => invoke<number>("check_library_now"),
   checkServer: () => invoke<ServerCheck>("check_server"),
-  getLyrics: (itemId: string) => invoke<LyricsDto>("get_lyrics", { itemId }),
+  getLyrics: (itemId: string, track?: LyricsQuery) =>
+    invoke<LyricsDto>("get_lyrics", { itemId, track }),
+  getLyricsSettings: () => invoke<LyricsSettings>("get_lyrics_settings"),
+  setLyricsSettings: (settings: LyricsSettings) =>
+    invoke<void>("set_lyrics_settings", { settings }),
   playInstantMix: (itemId: string) => invoke<void>("play_instant_mix", { itemId }),
   playerSetSpeed: (speed: number, preservePitch: boolean) =>
     invoke<void>("player_set_speed", { speed, preservePitch }),

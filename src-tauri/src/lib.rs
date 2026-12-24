@@ -19,6 +19,7 @@ mod history;
 mod identity;
 mod legacy;
 mod library_watch;
+mod lyrics_online;
 mod player;
 mod proto;
 mod shell;
@@ -405,6 +406,8 @@ pub fn run() {
             commands::set_sleep_timer,
             commands::player_set_speed,
             commands::player_set_stop_after,
+            commands::get_lyrics_settings,
+            commands::set_lyrics_settings,
             commands::get_extras_settings,
             commands::set_extras_settings,
             commands::export_settings,

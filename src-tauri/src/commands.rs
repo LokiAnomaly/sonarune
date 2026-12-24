@@ -3,6 +3,7 @@ use crate::api::JellyfinClient;
 use crate::cache::{CacheInfo, CoverCache};
 use crate::desktop::DesktopSettings;
 use crate::error::{AppError, AppResult};
+use crate::lyrics_online::{self, LyricsQuery, LyricsSettings};
 use crate::player::{self, PlayerCommand, PlayerState, QueueTrack};
 use crate::store::keys;
 use crate::AppState;
@@ -3347,13 +3348,58 @@ pub async fn check_server(state: State<'_, AppState>) -> AppResult<ServerCheck> 
     })
 }
 
+/// The server's lyrics and, when switched on in Settings, a provider's
+/// ([`crate::lyrics_online`]).
 #[tauri::command]
-pub async fn get_lyrics(state: State<'_, AppState>, item_id: String) -> AppResult<LyricsDto> {
-    with_retry(&state, |c| {
+pub async fn get_lyrics(
+    state: State<'_, AppState>,
+    item_id: String,
+    track: Option<LyricsQuery>,
+) -> AppResult<LyricsDto> {
+    let settings = stored_lyrics_settings(&state);
+    let local = with_retry(&state, |c| {
         let item_id = item_id.clone();
         async move { c.lyrics(&item_id).await }
     })
-    .await
+    .await;
+    let Some(track) = track.filter(|_| settings.online) else {
+        return local;
+    };
+    let has_local = matches!(&local, Ok(lyrics) if !lyrics.lines.is_empty());
+    if settings.prefer_local && has_local {
+        return local;
+    }
+    match lyrics_online::fetch(&settings.providers, &track).await {
+        Ok(Some(found)) => Ok(found),
+        Ok(None) => local,
+        // The server's lyrics stand in; without any, report the failure so
+        // that the track is asked about again.
+        Err(_) if has_local => local,
+        Err(error) => Err(error),
+    }
+}
+
+fn stored_lyrics_settings(state: &AppState) -> LyricsSettings {
+    state
+        .store
+        .get(keys::LYRICS)
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn get_lyrics_settings(state: State<'_, AppState>) -> AppResult<LyricsSettings> {
+    Ok(stored_lyrics_settings(&state))
+}
+
+#[tauri::command]
+pub async fn set_lyrics_settings(
+    state: State<'_, AppState>,
+    settings: LyricsSettings,
+) -> AppResult<()> {
+    let json = serde_json::to_string(&settings)
+        .map_err(|e| AppError::Other(format!("cannot serialize settings: {e}")))?;
+    state.store.set(keys::LYRICS, &json)
 }
 
 /// Remove the entry at stored index `index` — only while that slot still
