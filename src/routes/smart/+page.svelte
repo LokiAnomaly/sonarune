@@ -449,7 +449,7 @@
               class="mt-1.5 w-full rounded-md border border-edge bg-panel-2 px-3 py-2 text-sm text-ink outline-none focus:border-accent"
             />
           </label>
-          <label class="flex items-center gap-2 self-end rounded-md border border-edge bg-panel-2 px-3 py-2 text-sm font-semibold">
+          <label class="flex h-[38px] items-center gap-2 self-end justify-self-start text-sm font-medium">
             <input
               type="checkbox"
               checked={filter.favoriteOnly}

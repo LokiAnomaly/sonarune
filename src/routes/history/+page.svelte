@@ -136,7 +136,7 @@
   const latestYear = $derived(years?.years[0] ?? null);
 </script>
 
-<div class="p-6">
+<div class="mx-auto max-w-3xl p-6">
   <div class="mb-1 flex flex-wrap items-center gap-3">
     <h1 class="mr-auto text-2xl font-semibold tracking-tight">{m.history_title()}</h1>
     {#if latestYear !== null}
@@ -250,7 +250,7 @@
   {/each}
 
   {#if entries.length > 0 && !exhausted}
-    <div class="mt-2 flex max-w-3xl justify-center">
+    <div class="mt-2 flex justify-center">
       <button
         class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => load(false)}

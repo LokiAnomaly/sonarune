@@ -97,7 +97,7 @@
   </div>
 {/snippet}
 
-<div class="p-6">
+<div class="mx-auto max-w-3xl p-6">
   <a href="/history" class="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-muted hover:text-ink">
     <span aria-hidden="true">←</span> {m.history_title()}
   </a>
