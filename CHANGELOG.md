@@ -7,6 +7,11 @@ caveat that a minor bump may still change behaviour.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows:** the GPU chosen for Sonarune in Windows’ graphics settings is
+  now the one its window is drawn on.
+
 ### Added
 
 - Lyrics from the internet (LRCLIB and NetEase), off by default. Settings has

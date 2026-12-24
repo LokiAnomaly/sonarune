@@ -15,6 +15,7 @@ mod desktop;
 mod diagnostics;
 mod download;
 mod error;
+mod gpu_preference;
 mod history;
 mod identity;
 mod legacy;
@@ -136,6 +137,9 @@ pub fn run() {
     }
     // The credentials follow the identifier as well, before anything reads them.
     commands::init_keyring_service(&context.config().identifier);
+
+    // Before any window: the webview picks its GPU as it starts.
+    gpu_preference::apply();
 
     tauri::Builder::default()
         // A second launch (e.g. while closed to the tray) must not start a
