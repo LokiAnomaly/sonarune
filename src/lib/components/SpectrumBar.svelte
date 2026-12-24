@@ -13,6 +13,10 @@
   let { class: cls = "h-16 w-full" }: { class?: string } = $props();
 
   const BARS = 56;
+  // Every draw is a frame for the desktop compositor too: 30 a second look
+  // lively enough, and none at all once the bars lie still.
+  const FRAME_MS = 1000 / 30;
+  const STILL = 0.002;
 
   let canvas = $state<HTMLCanvasElement | null>(null);
 
@@ -35,8 +39,10 @@
       const { speed, preservePitch } = player.state;
       const pitchRate = preservePitch && speed > 0 ? pcm.sampleRate / speed : pcm.sampleRate;
       analyzer.push(toMono(pcm.samples, pcm.channels), pcm.sampleRate, performance.now(), pitchRate);
+      wake();
     };
     let raf = 0;
+    let drawnAt = 0;
     let disposed = false;
     // The canvas needs the color as a value; re-read it whenever the accent
     // changes (settings, or the cover accent following the track).
@@ -44,19 +50,31 @@
       getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim() ||
       "#1db954";
     let accent = readAccent();
-    const onAccentChanged = () => (accent = readAccent());
+    const onAccentChanged = () => {
+      accent = readAccent();
+      wake();
+    };
     window.addEventListener(ACCENT_CHANGED, onAccentChanged);
 
     // A spectrum, not a visualizer: it may sleep with its window, which then
     // simply sends it nothing (src-tauri/src/player/tap.rs, `TapConsumer`).
     invoke("visualizer_subscribe", { channel, consumer: "spectrum" }).catch(() => {});
 
-    const draw = (now: number) => {
+    // `raf` is 0 while the loop sleeps.
+    function wake() {
+      if (!raf && !disposed) raf = requestAnimationFrame(draw);
+    }
+
+    function draw(now: number) {
+      raf = 0;
       if (disposed) return;
-      raf = requestAnimationFrame(draw);
+      // The margin keeps a 60 Hz screen at every second refresh.
+      if (now - drawnAt < FRAME_MS - 4) return wake();
+      drawnAt = now;
       // The tap sends nothing while playback is paused or stopped: let the
       // bars fall instead of freezing on the last spectrum.
-      if (!analyzer.analyze(targets) && analyzer.isStale(now)) targets.fill(0);
+      const stale = !analyzer.analyze(targets) && analyzer.isStale(now);
+      if (stale) targets.fill(0);
       const el = canvas;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -69,23 +87,32 @@
       }
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = accent;
+      let moving = !stale;
       const gap = Math.max(1, Math.round(w / BARS / 6));
       const barW = (w - gap * (BARS - 1)) / BARS;
       for (let b = 0; b < BARS; b++) {
         // Fast attack, slow release for a lively-but-smooth feel.
         const t = targets[b];
-        values[b] += (t - values[b]) * (t > values[b] ? 0.55 : 0.12);
+        values[b] += (t - values[b]) * (t > values[b] ? 0.8 : 0.23);
+        if (values[b] < STILL && t === 0) values[b] = 0;
+        else if (stale) moving = true;
         const bh = Math.max(dpr, values[b] * h);
         ctx.globalAlpha = 0.35 + 0.65 * values[b];
         ctx.fillRect(b * (barW + gap), h - bh, barW, bh);
       }
       ctx.globalAlpha = 1;
-    };
-    raf = requestAnimationFrame(draw);
+      // Fallen flat with nothing coming in: sleep until a frame arrives.
+      if (moving) wake();
+    }
+    // Sizing the canvas clears it, so draw again.
+    const resized = new ResizeObserver(wake);
+    if (canvas) resized.observe(canvas);
+    wake();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      resized.disconnect();
       window.removeEventListener(ACCENT_CHANGED, onAccentChanged);
       invoke("visualizer_unsubscribe", { channelId: channel.id }).catch(() => {});
     };
