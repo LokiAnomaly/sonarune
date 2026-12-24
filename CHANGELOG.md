@@ -27,6 +27,8 @@ caveat that a minor bump may still change behaviour.
   while the pointer is in the window, and a wider thumb with track and arrows
   under the pointer. They have their own space instead of covering content and
   sit at the edge of the panel; on the A–Z pages the letters are left of them.
+- Text fields look like Windows 11’s, and Search and Settings are centred.
+  Search’s Songs, Albums and Artists are tabs with an accent line.
 - The visualizer, the Now Playing backdrop and the projector show the same
   preset.
 - The visualizer overlays (cover, title, progress, lyrics) now appear in the

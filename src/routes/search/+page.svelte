@@ -310,7 +310,8 @@
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col p-6 pb-0">
-  <div class="shrink-0">
+  <div class="mx-auto w-full max-w-3xl shrink-0">
+    <div class="relative">
     <input
       bind:this={input}
       type="search"
@@ -320,38 +321,46 @@
       placeholder={m.search_placeholder()}
       aria-label={m.nav_search()}
       aria-activedescendant={selectedIndex >= 0 ? `search-result-${selectedIndex}` : undefined}
-      class="w-full max-w-2xl rounded-md bg-panel-2 px-5 py-3 text-sm font-medium outline-none placeholder:text-ink-muted focus:ring-2 focus:ring-ink/30"
+      class="w-full py-2 pr-10 pl-3 text-sm placeholder:text-ink-muted [&::-webkit-search-cancel-button]:mr-1"
       {@attach (node) => node.focus()}
     />
-    <p class="mt-2 text-xs text-ink-muted">{m.search_keyboard_hint()}</p>
+      <svg viewBox="0 0 24 24" class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.5 15.5 5 5" />
+      </svg>
+    </div>
+    <p class="mt-2 text-center text-xs text-ink-muted">{m.search_keyboard_hint()}</p>
 
-    <div class="mt-5 flex items-center gap-2" role="tablist" aria-label={m.nav_search()}>
+    <div class="relative mt-3 flex items-center justify-center gap-1" role="tablist" aria-label={m.nav_search()}>
       {#each ["tracks", "albums", "artists"] as tab (tab)}
         <button
           role="tab"
           aria-selected={kind === tab}
-          class="rounded-md px-4 py-2 text-sm font-semibold transition-colors
-            {kind === tab ? 'bg-accent text-(--color-on-accent)' : 'bg-panel-2 text-ink-muted hover:text-ink'}"
+          class="relative rounded-md px-3 py-2 text-sm font-semibold transition-colors hover:bg-ink/5
+            {kind === tab ? 'text-ink' : 'text-ink-muted hover:text-ink'}"
           onclick={() => selectKind(tab as SearchKind)}
         >
           {tab === "tracks" ? m.search_tracks() : tab === "albums" ? m.search_albums() : m.search_artists()}
+          {#if kind === tab}
+            <span class="absolute bottom-0 left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-full bg-accent"></span>
+          {/if}
         </button>
       {/each}
       {#if term.trim() && answered}
-        <span class="ml-auto text-xs font-semibold text-ink-muted">{(total === 1 ? m.search_results_count_one : m.search_results_count_many)({ count: total })}</span>
+        <span class="absolute right-0 text-xs font-semibold text-ink-muted">{(total === 1 ? m.search_results_count_one : m.search_results_count_many)({ count: total })}</span>
       {/if}
     </div>
   </div>
 
   {#if error}
     <button
-      class="mt-4 shrink-0 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-left text-sm text-red-300"
+      class="mx-auto mt-4 w-full max-w-3xl shrink-0 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-left text-sm text-red-300"
       onclick={() => error = null}
     >{m.error_generic({ message: error })}</button>
   {/if}
 
   {#if showHistory}
-    <div class="mt-6 max-w-2xl shrink-0">
+    <div class="mx-auto mt-6 w-full max-w-3xl shrink-0">
       <div class="mb-2 flex items-center justify-between">
         <h2 class="text-xs font-semibold text-ink-muted">{m.search_recent()}</h2>
         <button class="text-xs font-semibold text-ink-muted hover:text-ink" onclick={clearHistory}>
@@ -367,7 +376,7 @@
       </div>
     </div>
   {:else if searching}
-    <div class="mt-6 h-1.5 w-full max-w-2xl overflow-hidden rounded-full bg-ink/10">
+    <div class="mx-auto mt-6 h-1.5 w-full max-w-3xl overflow-hidden rounded-full bg-ink/10">
       <div class="h-full w-1/3 animate-pulse rounded-full bg-accent"></div>
     </div>
   {:else if term.trim() && answered && items.length === 0}
@@ -382,6 +391,7 @@
     <div class="edge-scroll mt-4 min-h-0 flex-1">
       <VList class="edge-scroller" bind:this={list} data={items} getKey={itemKey} style="height: 100%;" onscroll={maybeLoadMore}>
         {#snippet children(item, index)}
+          <div class="mx-auto max-w-3xl">
           <button
             id={`search-result-${index}`}
             data-list-row
@@ -418,6 +428,7 @@
               <span class="text-xs text-ink-muted tabular-nums">{formatDuration(item.value.durationMs)}</span>
             {/if}
           </button>
+          </div>
         {/snippet}
       </VList>
     </div>

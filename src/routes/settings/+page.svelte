@@ -656,7 +656,7 @@
   }
 </script>
 
-<div class="max-w-2xl p-6">
+<div class="mx-auto max-w-3xl p-6">
   <h1 class="mb-6 text-2xl font-semibold tracking-tight">{m.settings_title()}</h1>
 
   <section class="mb-8 rounded-lg bg-card p-5">

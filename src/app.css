@@ -626,6 +626,59 @@ option {
   }
 }
 
+/*
+ * Text fields as WinUI's TextBox, a companion to the ComboBox above: a quiet
+ * translucent fill, so Mica shows through, a hairline with a stronger bottom
+ * edge, and a 2px accent line under the field being typed in. Unlayered, so it
+ * wins over the utilities on each field (which still set size and padding).
+ * Borderless fields inside a box of their own (`bg-transparent`: the command
+ * palette) are left alone.
+ */
+:root,
+:root[data-appearance="light"] .on-dark {
+  --field-fill: rgb(255 255 255 / 0.06);
+  --field-fill-hover: rgb(255 255 255 / 0.084);
+  --field-fill-focus: rgb(30 30 30 / 0.7);
+  --field-border: rgb(255 255 255 / 0.07);
+  --field-underline: rgb(255 255 255 / 0.54);
+}
+:root[data-appearance="light"] {
+  --field-fill: rgb(255 255 255 / 0.7);
+  --field-fill-hover: rgb(249 249 249 / 0.5);
+  --field-fill-focus: #fff;
+  --field-border: rgb(0 0 0 / 0.06);
+  --field-underline: rgb(0 0 0 / 0.45);
+}
+:is(
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"]
+  ),
+  textarea
+):not(.bg-transparent) {
+  min-height: 2rem;
+  border: 1px solid var(--field-border);
+  border-bottom-color: var(--field-underline);
+  border-radius: 0.25rem;
+  background-color: var(--field-fill);
+  color: var(--color-ink);
+  outline: none;
+  &:hover:not(:disabled, :focus) {
+    background-color: var(--field-fill-hover);
+  }
+  &:focus {
+    border-bottom-color: var(--color-accent);
+    background-color: var(--field-fill-focus);
+    box-shadow: inset 0 -1px 0 var(--color-accent);
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
 /* On/off settings are toggle switches; checkboxes stay for picking items. */
 input[type="checkbox"][role="switch"] {
   appearance: none;
