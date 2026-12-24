@@ -9,6 +9,8 @@ caveat that a minor bump may still change behaviour.
 
 ### Fixed
 
+- Now Playing takes far less GPU: its background and spectrum redraw less
+  often and stand still while nothing plays.
 - **Windows:** the GPU chosen for Sonarune in Windows’ graphics settings is
   now the one its window is drawn on.
 

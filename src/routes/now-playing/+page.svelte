@@ -146,7 +146,7 @@
      isolate: the cover backdrop sits at -z-10 inside this view, not behind it. -->
 <div class="on-dark @container relative isolate h-full min-h-0 overflow-hidden bg-base">
   {#if mode === "ambient"}
-    <div class="absolute inset-0 overflow-hidden">
+    <div class={["absolute inset-0 overflow-hidden", { "ambient-still": !player.playing }]}>
       <div class="ambient-blob blob-a" style:background-color={ambient?.a ?? "transparent"}></div>
       <div class="ambient-blob blob-b" style:background-color={ambient?.b ?? "transparent"}></div>
     </div>
@@ -304,25 +304,44 @@
 </div>
 
 <style>
-  /* Two huge blurred discs drifting slowly; color transition on track change. */
+  /*
+   * Two huge soft discs drifting slowly; color transition on track change.
+   * Kept cheap, since each step is a frame the desktop compositor has to
+   * redraw: the softness is a gradient mask rather than a blur filter, the
+   * drift takes 10 steps a second instead of one per screen refresh, and it
+   * stands still while nothing plays.
+   */
   .ambient-blob {
     position: absolute;
-    width: 85vmax;
-    height: 85vmax;
-    border-radius: 50%;
-    filter: blur(90px);
+    width: 110vmax;
+    height: 110vmax;
+    /* Many stops, so the falloff has no visible rim. */
+    mask-image: radial-gradient(
+      closest-side,
+      #000 30%,
+      rgb(0 0 0 / 0.95) 42%,
+      rgb(0 0 0 / 0.83) 52%,
+      rgb(0 0 0 / 0.65) 62%,
+      rgb(0 0 0 / 0.44) 72%,
+      rgb(0 0 0 / 0.24) 82%,
+      rgb(0 0 0 / 0.08) 91%,
+      transparent
+    );
     transition: background-color 1500ms ease;
     will-change: transform;
   }
   .blob-a {
-    top: -30%;
-    left: -20%;
-    animation: drift-a 26s ease-in-out infinite alternate;
+    top: -46%;
+    left: -33%;
+    animation: drift-a 26s steps(260) infinite alternate;
   }
   .blob-b {
-    right: -25%;
-    bottom: -35%;
-    animation: drift-b 32s ease-in-out infinite alternate;
+    right: -38%;
+    bottom: -51%;
+    animation: drift-b 32s steps(320) infinite alternate;
+  }
+  .ambient-still .ambient-blob {
+    animation-play-state: paused;
   }
   @keyframes drift-a {
     from {
