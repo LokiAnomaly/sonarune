@@ -9,6 +9,8 @@ caveat that a minor bump may still change behaviour.
 
 ### Fixed
 
+- The visualizer takes less GPU: it draws at most 60 frames a second, and
+  Medium and Low quality render at a lower resolution (Low also at 30 frames).
 - Now Playing takes far less GPU: its background and spectrum redraw less
   often and stand still while nothing plays.
 - **Windows:** the GPU chosen for Sonarune in Windows’ graphics settings is
