@@ -50,14 +50,18 @@ const MAX_DWELL_S = 45;
 /** Longest we hold a decided switch waiting for a beat to land on. */
 const BEAT_ALIGN_WAIT_S = 2;
 
-/** Render-quality presets: per-pixel mesh, output AA, device-pixel-ratio cap. */
+/**
+ * Render-quality presets: per-pixel mesh, output AA, the device-pixel-ratio cap,
+ * the share of those pixels actually rendered, and the frame-rate cap. The GPU
+ * cost goes with pixels times frames, so the last two are what matter.
+ */
 const QUALITY_SETTINGS: Record<
   VisualizerQuality,
-  { mesh: [number, number]; aa: boolean; dprCap: number }
+  { mesh: [number, number]; aa: boolean; dprCap: number; scale: number; fps: number }
 > = {
-  low: { mesh: [24, 18], aa: false, dprCap: 1 },
-  medium: { mesh: [32, 24], aa: false, dprCap: 2 },
-  high: { mesh: [48, 36], aa: true, dprCap: 3 },
+  low: { mesh: [24, 18], aa: false, dprCap: 1, scale: 0.5, fps: 30 },
+  medium: { mesh: [32, 24], aa: false, dprCap: 2, scale: 0.75, fps: 60 },
+  high: { mesh: [48, 36], aa: true, dprCap: 3, scale: 1, fps: 60 },
 };
 
 export function loadCycleSetting(): CycleSetting {
@@ -567,7 +571,7 @@ export class VisualizerController {
   setQuality(quality: VisualizerQuality, persist = true) {
     this.#quality = quality;
     const q = QUALITY_SETTINGS[quality];
-    this.#engine.setQuality(q.mesh[0], q.mesh[1], q.aa, q.dprCap);
+    this.#engine.setQuality(q);
     if (persist) localStorage.setItem(QUALITY_KEY, quality);
   }
 
