@@ -1,7 +1,3 @@
-mod api;
-mod audio_devices;
-mod audio_profiles;
-mod cache;
 mod commands;
 mod commands_discover;
 mod commands_library;
@@ -9,61 +5,28 @@ mod commands_metadata;
 mod commands_sonic;
 mod commands_visualizer;
 mod credential_purge;
-mod credentials;
 mod db_recovery;
-mod desktop;
-mod diagnostics;
-mod download;
-mod error;
 mod gpu_preference;
-mod history;
-mod identity;
-mod legacy;
-mod library_watch;
-mod lyrics_online;
-mod player;
+mod host;
 mod proto;
 mod shell;
-mod sonic;
-mod sonic_scan;
-mod store;
-mod system_proxy;
 mod taskbar;
-mod tls;
 mod tray;
 mod updater;
 mod webview_drop;
 mod webview_power;
 
-use library_watch::LibraryWatchHandle;
-use player::{PlayerHandle, SharedSession};
-use std::sync::Arc;
-use store::Store;
-use tauri::Manager;
+// The backend lives in `core/`; these keep `crate::player` and friends
+// working throughout the shell.
+pub(crate) use sonarune_core::{
+    api, audio_devices, audio_profiles, cache, desktop, diagnostics, download, error, history,
+    legacy, library_watch, player, rt, sonic_scan, store, AppState,
+};
 
-pub struct AppState {
-    pub store: Arc<Store>,
-    pub session: SharedSession,
-    pub player: PlayerHandle,
-    pub library_watch: LibraryWatchHandle,
-    /// Background analysis of the library for sonic similarity.
-    pub sonic_scan: sonic_scan::ScanHandle,
-    /// Serializes automatic re-login. The app fires many commands at once
-    /// (home rows, search, images), so an expired token produces a burst of
-    /// 401s; without this every one of them would start its own login.
-    pub relogin_gate: Arc<tokio::sync::Mutex<()>>,
-    /// Set when a re-login was rejected by the server (as opposed to failing
-    /// on the network). Stops the retry loop from hammering `/Users/
-    /// AuthenticateByName` with a password the server no longer accepts, which
-    /// can trip Jellyfin's brute-force lockout on the user's own account.
-    pub relogin_blocked: Arc<std::sync::atomic::AtomicBool>,
-    /// Tells the UI when the backend ends a session on its own
-    /// (`session:ended`), e.g. after the server refused the stored password.
-    pub session_notice: commands::SessionNotice,
-    /// Serializes restoring the stored session: Rust does it at startup, and
-    /// every window asks again (`commands::restore_stored_session`).
-    pub restore_gate: Arc<tokio::sync::Mutex<()>>,
-}
+use player::SharedSession;
+use sonarune_core::events::HostRef;
+use std::sync::Arc;
+use tauri::Manager;
 
 /// Let the player flush its final "stopped" report and ListenBrainz listen,
 /// cancel in-flight downloads and take the tray icon down. Every way out
@@ -110,6 +73,8 @@ pub fn quit(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // The core's tasks run on Tauri's runtime.
+    rt::set(tauri::async_runtime::handle().inner().clone());
     tracing_subscriber::fmt()
         .with_writer(diagnostics::writer())
         .with_ansi(false)
@@ -118,7 +83,10 @@ pub fn run() {
                 // The OS certificate verifier logs every certificate it
                 // rejects as an error — for a pinned self-signed server that
                 // is every connection, and tls.rs accepts them anyway.
-                .unwrap_or_else(|_| "info,sonarune_lib=debug,rustls_platform_verifier=off".into()),
+                .unwrap_or_else(|_| {
+                    "info,sonarune_lib=debug,sonarune_core=debug,rustls_platform_verifier=off"
+                        .into()
+                }),
         )
         .init();
 
@@ -136,7 +104,7 @@ pub fn run() {
         legacy::migrate_data_dirs(&context.config().identifier);
     }
     // The credentials follow the identifier as well, before anything reads them.
-    commands::init_keyring_service(&context.config().identifier);
+    sonarune_core::commands::init_keyring_service(&context.config().identifier);
 
     // Before any window: the webview picks its GPU as it starts.
     gpu_preference::apply();
@@ -237,9 +205,10 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             // Not `?`: Tauri panics on a setup error, and the app would vanish
             // without a word on every start (db_recovery).
-            let (store, recovery) = db_recovery::open(&data_dir);
+            let (store, recovery) = sonarune_core::db_recovery::open(&data_dir);
             let store = Arc::new(store);
             app.manage(recovery);
+            let host: HostRef = Arc::new(host::TauriHost(app.handle().clone()));
             // Same rule as for the data directories: only the real app's
             // release build takes over what the old name left behind.
             // Jellysic only ever shipped for Windows; elsewhere this would be a
@@ -249,17 +218,14 @@ pub fn run() {
                 && !cfg!(debug_assertions)
                 && app.config().identifier == legacy::IDENTIFIER
             {
-                commands::migrate_legacy_credentials(&store);
+                sonarune_core::commands::migrate_legacy_credentials(&store);
             }
             let session: SharedSession = Arc::new(tokio::sync::RwLock::new(None));
             let desktop_settings = desktop::load(&store);
             let downloads_dir = commands::downloads_folder(app.handle())
                 .unwrap_or_else(|_| data_dir.join("downloads"));
-            let downloads = download::DownloadManager::new(
-                app.handle().clone(),
-                session.clone(),
-                downloads_dir,
-            )?;
+            let downloads =
+                download::DownloadManager::new(host.clone(), session.clone(), downloads_dir)?;
             app.manage(downloads);
 
             // SMTC needs the main window handle (MPRIS on Linux needs none);
@@ -278,7 +244,7 @@ pub fn run() {
             cover_cache.schedule_eviction();
 
             let player = player::spawn(
-                app.handle().clone(),
+                host.clone(),
                 store.clone(),
                 session.clone(),
                 hwnd,
@@ -286,9 +252,8 @@ pub fn run() {
             );
 
             // Poll the server for library changes (new music) and tell the UI.
-            let library_watch = library_watch::spawn(app.handle().clone(), session.clone());
-            let sonic_scan =
-                sonic_scan::spawn(app.handle().clone(), session.clone(), store.clone());
+            let library_watch = library_watch::spawn(host.clone(), session.clone());
+            let sonic_scan = sonic_scan::spawn(host.clone(), session.clone(), store.clone());
 
             app.manage(AppState {
                 store,
@@ -298,7 +263,7 @@ pub fn run() {
                 sonic_scan,
                 relogin_gate: Arc::new(tokio::sync::Mutex::new(())),
                 relogin_blocked: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-                session_notice: commands::SessionNotice::new(app.handle().clone()),
+                session_notice: sonarune_core::commands::SessionNotice::new(host.clone()),
                 restore_gate: Arc::new(tokio::sync::Mutex::new(())),
             });
 
@@ -310,7 +275,7 @@ pub fn run() {
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let state = handle.state::<AppState>();
-                if let Err(e) = commands::restore_stored_session(&state).await {
+                if let Err(e) = sonarune_core::commands::restore_stored_session(&state).await {
                     tracing::warn!("restoring the session at startup failed: {e}");
                 }
             });
@@ -608,5 +573,18 @@ mod acl_tests {
                 "{permission} lets a secondary window speak for the backend"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    /// The server, the user agent and the diagnostics report the core's
+    /// version, so it has to move with the app's.
+    #[test]
+    fn core_and_app_share_one_version() {
+        assert_eq!(
+            sonarune_core::api::CLIENT_VERSION,
+            env!("CARGO_PKG_VERSION")
+        );
     }
 }

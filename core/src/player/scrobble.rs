@@ -193,7 +193,7 @@ pub fn submit_listen_blocking(
     within: Duration,
 ) {
     let body = listen_body(&track, listened_at);
-    tauri::async_runtime::block_on(async move {
+    crate::rt::block_on(async move {
         if tokio::time::timeout(within, post(token, body))
             .await
             .is_err()
@@ -220,7 +220,7 @@ async fn post(token: String, body: serde_json::Value) {
 }
 
 fn submit(token: String, body: serde_json::Value) {
-    tauri::async_runtime::spawn(post(token, body));
+    crate::rt::spawn(post(token, body));
 }
 
 #[cfg(test)]

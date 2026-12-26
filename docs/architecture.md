@@ -399,14 +399,15 @@ If you want to follow this in code:
 
 | Concern | Start here |
 | --- | --- |
-| App wiring, managed state | `src-tauri/src/lib.rs` |
-| Invoke surface | `src-tauri/src/commands*.rs` |
-| Player thread & queue | `src-tauri/src/player/mod.rs` |
-| Source chain | `src-tauri/src/player/{source,dsp,fade,tap,opus}.rs` |
-| HTTP client | `src-tauri/src/api/{mod,types}.rs` |
-| TLS pinning | `src-tauri/src/tls.rs` |
-| Cover art | `src-tauri/src/proto.rs`, `src-tauri/src/cache.rs` |
-| Storage | `src-tauri/src/store.rs` |
+| App wiring, managed state | `src-tauri/src/lib.rs`, `core/src/lib.rs` |
+| Backend-to-GUI interface | `core/src/events.rs`, `src-tauri/src/host.rs` |
+| Invoke surface | `core/src/commands*.rs` (wrappers in `src-tauri/src/`) |
+| Player thread & queue | `core/src/player/mod.rs` |
+| Source chain | `core/src/player/{source,dsp,fade,tap,opus}.rs` |
+| HTTP client | `core/src/api/{mod,types}.rs` |
+| TLS pinning | `core/src/tls.rs` |
+| Cover art | `src-tauri/src/proto.rs`, `core/src/cache.rs` |
+| Storage | `core/src/store.rs` |
 
 The rules those modules are written against, in short: the WebView never
 touches audio or HTTP, user-facing strings live in `messages/{en,de}.json`, and

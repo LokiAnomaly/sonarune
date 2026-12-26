@@ -22,7 +22,7 @@ If it only works against a real server, say so -- the stand-in Jellyfin in
 ## Checklist
 
 - [ ] `npm run verify` passes (svelte-check at zero warnings, tests, `cargo fmt`,
-      `clippy -D warnings`, `cargo test --lib`, production build)
+      `clippy --workspace -D warnings`, `cargo test --workspace --lib`, production build)
 - [ ] No user-facing string is hardcoded; new ones are in `messages/en.json`
       **and** `messages/de.json`, aria-labels included
 - [ ] No color literal in a component; colors come from the tokens in `src/app.css`

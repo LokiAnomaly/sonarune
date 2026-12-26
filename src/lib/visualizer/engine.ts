@@ -53,7 +53,7 @@ export interface RenderQuality {
 /**
  * Bridges the Rust PCM tap into a muted Web Audio graph that Butterchurn
  * analyses. The tap sends interleaved stereo (wire format in `pcm.ts` and
- * src-tauri/src/player/tap.rs); the worklet hands left and right to
+ * core/src/player/tap.rs); the worklet hands left and right to
  * Butterchurn's separate L/R analysers.
  */
 export class VisualizerEngine {
@@ -181,7 +181,7 @@ export class VisualizerEngine {
         return null;
       }
       // A visualizer: its window must not be suspended in the background
-      // (src-tauri/src/player/tap.rs, `TapConsumer`).
+      // (core/src/player/tap.rs, `TapConsumer`).
       await invoke("visualizer_subscribe", { channel, consumer: "visualizer" });
 
       const loop = (now: number) => {

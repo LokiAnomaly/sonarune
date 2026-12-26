@@ -94,7 +94,7 @@ pub fn run(identifier: &str) -> i32 {
 /// Only the real app has a claim on what the old name left behind, as in
 /// `legacy.rs`.
 fn services(identifier: &str) -> Vec<&str> {
-    let mut services = vec![crate::commands::keyring_service_for(identifier)];
+    let mut services = vec![sonarune_core::commands::keyring_service_for(identifier)];
     if identifier == crate::legacy::IDENTIFIER {
         services.push(crate::legacy::OLD_KEYRING_SERVICE);
     }
@@ -154,7 +154,7 @@ fn is_own_target(target: &str, services: &[&str]) -> bool {
 /// `::password` suffix. An IPv6 host has `::` of its own, so every `::` is
 /// tried as the separator.
 fn is_own_entry(entry: &str) -> bool {
-    entry == crate::commands::LISTENBRAINZ_ENTRY_NAME
+    entry == sonarune_core::commands::LISTENBRAINZ_ENTRY_NAME
         || entry.match_indices("::").any(|(at, sep)| {
             let (server, account) = (&entry[..at], &entry[at + sep.len()..]);
             !account.is_empty() && is_server_address(server)
@@ -326,7 +326,7 @@ mod tests {
     /// purge would not follow fails here.
     #[test]
     fn the_names_the_app_writes_are_recognised_and_listed() {
-        use crate::commands::{
+        use sonarune_core::commands::{
             keyring_service_for, password_entry_name, server_address, token_entry_name,
             LISTENBRAINZ_ENTRY_NAME,
         };
@@ -533,7 +533,7 @@ mod credential_manager {
         let shouted = (service.clone(), format!("{}::carol", server.to_uppercase()));
         let listenbrainz = (
             service.clone(),
-            crate::commands::LISTENBRAINZ_ENTRY_NAME.to_owned(),
+            sonarune_core::commands::LISTENBRAINZ_ENTRY_NAME.to_owned(),
         );
         let cleanup = Cleanup(vec![
             token.clone(),

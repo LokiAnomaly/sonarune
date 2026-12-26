@@ -2,7 +2,7 @@ import { m } from "#lib/paraglide/messages.js";
 
 /**
  * A command's rejection as Rust sends it: `ErrorReport` in
- * `src-tauri/src/error.rs`, whose tests pin the same shapes. The code is what
+ * `core/src/error.rs`, whose tests pin the same shapes. The code is what
  * the UI words; the detail is the English the error was raised with, which
  * is what every build before the codes sent instead, and what is shown for a
  * code there are no words for.

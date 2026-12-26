@@ -22,6 +22,7 @@
 
 use crate::api::{JellyfinClient, LibrarySignature};
 use crate::error::AppError;
+use crate::events::{Event, HostRef};
 use crate::identity::{Owner, Server};
 use crate::player::analysis::TrackAnalysis;
 use crate::player::SharedSession;
@@ -31,7 +32,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
 use tokio::sync::Notify;
 
 const PAGE: u32 = 500;
@@ -354,7 +354,7 @@ fn counts_after(listed: Listed, done: u64, covered: u64, shown: (u64, Option<u64
     }
 }
 
-pub fn spawn(app: AppHandle, session: SharedSession, store: Arc<Store>) -> ScanHandle {
+pub fn spawn(app: HostRef, session: SharedSession, store: Arc<Store>) -> ScanHandle {
     let enabled = store.get(keys::SONIC_SCAN).as_deref() == Some("true");
     // Before the first listing of the session: what the last one found for
     // the account signed in.
@@ -382,13 +382,13 @@ pub fn spawn(app: AppHandle, session: SharedSession, store: Arc<Store>) -> ScanH
         shown_for: signed_in,
         renewed_at: None,
     };
-    tauri::async_runtime::spawn(scan.run());
+    crate::rt::spawn(scan.run());
     handle
 }
 
 /// The scan task and what it keeps between passes.
 struct Scan {
-    app: AppHandle,
+    app: HostRef,
     session: SharedSession,
     store: Arc<Store>,
     handle: ScanHandle,
@@ -434,7 +434,7 @@ impl Scan {
             update(&mut status);
             status.clone()
         };
-        let _ = self.app.emit("sonic:scan", snapshot);
+        self.app.emit(Event::SonicScan(&snapshot));
     }
 
     /// The counts of the last complete listing of `identity`'s library, or

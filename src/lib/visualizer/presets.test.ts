@@ -232,13 +232,13 @@ describe("resolvePreset", () => {
 
 describe("Weekly preset pins", () => {
   // The manifest Rust compiles in (scripts/pin-weekly-presets.mjs writes it).
-  const manifestSources = import.meta.glob<string>("/src-tauri/src/weekly_presets.json", {
+  const manifestSources = import.meta.glob<string>("/core/src/weekly_presets.json", {
     query: "?raw",
     import: "default",
     eager: true,
   });
   // Files the bucket no longer has (`--allow-missing`); absent while none are.
-  const missingSources = import.meta.glob<string>("/src-tauri/src/weekly_presets_missing.json", {
+  const missingSources = import.meta.glob<string>("/core/src/weekly_presets_missing.json", {
     query: "?raw",
     import: "default",
     eager: true,

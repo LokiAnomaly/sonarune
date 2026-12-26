@@ -109,7 +109,7 @@ export const config = {
       // entries (the keyring service follows the identifier): it cannot touch
       // a real session, and it cannot create io.sonarune.app on a machine
       // whose Jellysic install has not been migrated yet -- an existing
-      // directory there would stop that migration (src-tauri/src/legacy.rs).
+      // directory there would stop that migration (core/src/legacy.rs).
       ["run", "tauri", "build", "--", "--debug", "--no-bundle", "--config", "e2e/tauri.e2e.conf.json"],
       { cwd: projectRoot, stdio: "inherit", shell: true },
     );

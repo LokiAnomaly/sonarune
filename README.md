@@ -406,8 +406,8 @@ npm run tauri build      # release build + NSIS installer
 ## Testing & CI
 
 `npm run verify` is the one-command quality gate and mirrors CI exactly:
-`svelte-check` → frontend unit tests → `cargo fmt --check` →
-`clippy -D warnings` → `cargo test --lib` → frontend build. The Rust suite
+`svelte-check` → frontend unit tests → `cargo fmt --all --check` →
+`clippy --workspace -D warnings` → `cargo test --workspace --lib` → frontend build. The Rust suite
 includes DSP, decoder, fade, scrobble and queue tests, with **property tests**
 for the queue invariants. End-to-end tests drive the real built app through
 WebView2 (WebdriverIO → `tauri-driver`). Details and the manual live-test matrix
@@ -423,7 +423,8 @@ caching.
 
 ```
 src/                     SvelteKit frontend (routes, components, runes state, i18n)
-src-tauri/src/           Rust: api/ · player/ · commands*.rs · store · tls · jfimg
+core/src/                Rust backend, no GUI code: api/ · player/ · commands*.rs · store · tls
+src-tauri/src/           Tauri shell: windows, tray, updater, jfimg, command wrappers
 e2e/                     WebDriver end-to-end harness (wdio.conf + specs)
 docs/testing.md          test inventory + manual acceptance matrix
 messages/{en,de}.json    all user-facing strings (Paraglide)
@@ -445,8 +446,8 @@ the long version: how to set up, how to work without a Jellyfin server, and
 what gets a patch sent back. Two things up front.
 
 **`npm run verify` has to pass.** It runs what CI runs: `svelte-check` at zero
-errors and zero warnings, the frontend tests, `cargo fmt --check`,
-`clippy -D warnings`, `cargo test --lib`, and a production build. Details in
+errors and zero warnings, the frontend tests, `cargo fmt --all --check`,
+`clippy --workspace -D warnings`, `cargo test --workspace --lib`, and a production build. Details in
 [`docs/testing.md`](docs/testing.md).
 
 **Three rules are not style preferences.** The WebView never touches audio or

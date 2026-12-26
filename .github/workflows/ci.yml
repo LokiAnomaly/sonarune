@@ -91,15 +91,15 @@ jobs:
 
       - name: rustfmt
         working-directory: src-tauri
-        run: cargo fmt --check
+        run: cargo fmt --all --check
 
       - name: clippy (warnings are errors)
         working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo test
         working-directory: src-tauri
-        run: cargo test --lib
+        run: cargo test --workspace --lib
 
   quality-linux:
     runs-on: ubuntu-22.04
@@ -136,8 +136,8 @@ jobs:
 
       - name: clippy (warnings are errors)
         working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo test
         working-directory: src-tauri
-        run: cargo test --lib
+        run: cargo test --workspace --lib

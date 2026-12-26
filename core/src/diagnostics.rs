@@ -106,7 +106,7 @@ impl Drop for DiagnosticWriter {
 /// Logs are sanitized before they enter the in-memory ring. Entries containing
 /// a URL, credential marker, or absolute path are replaced wholesale so a
 /// partially parsed value can never leak into a diagnostic export.
-pub(crate) fn redact_log_line(line: &str) -> String {
+pub fn redact_log_line(line: &str) -> String {
     let lower = line.to_ascii_lowercase();
     let sensitive = [
         "http://",

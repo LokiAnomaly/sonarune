@@ -142,7 +142,7 @@ UI shows it, it never computes it.
   while a sleep timer is about to end the session. The **sound** seed uses
   Sonarune's own sonic similarity instead of the server's mix: what sounds like
   the last few tracks, ordered so each follows on from the one before.
-- **Sonic similarity** (`src-tauri/src/sonic.rs`): the analysis that already
+- **Sonic similarity** (`core/src/sonic.rs`): the analysis that already
   finds tempo, beats and key also measures timbre (12 mel-cepstral
   coefficients and their spread), brightness, noisiness, attack, bass share,
   level and dynamic range (`player/timbre.rs`). Every track you play gets it;

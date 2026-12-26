@@ -679,7 +679,7 @@ mod tests {
             include_str!("player/source/stream.rs"),
             include_str!("store.rs"),
             include_str!("tls.rs"),
-            include_str!("updater.rs"),
+            include_str!("../../src-tauri/src/updater.rs"),
         ];
         // A message raised only in a test proves nothing.
         let sources: Vec<String> = SOURCES.iter().map(|s| without_tests(s)).collect();

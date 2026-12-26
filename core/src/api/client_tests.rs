@@ -719,7 +719,7 @@ async fn a_cover_fetch_refuses_a_page_that_answered_200() {
 async fn a_json_body_is_read_with_a_ceiling() {
     let response = |body: &str| {
         reqwest::Response::from(
-            tauri::http::Response::builder()
+            http::Response::builder()
                 .status(200)
                 .body(body.as_bytes().to_vec())
                 .unwrap(),

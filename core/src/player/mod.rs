@@ -1,6 +1,6 @@
 pub mod analysis;
 pub mod dsp;
-mod errors;
+pub mod errors;
 pub mod fade;
 mod limiter;
 pub mod opus;
@@ -15,6 +15,7 @@ pub mod waveform;
 use crate::api::JellyfinClient;
 use crate::audio_devices::OutputDevice;
 use crate::error::{AppError, AppResult};
+use crate::events::{Event, HostRef};
 use crate::store::{keys, Store};
 use dsp::AudioDsp;
 pub use dsp::DspParams;
@@ -26,7 +27,6 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tauri::Emitter;
 
 pub type SharedSession = Arc<tokio::sync::RwLock<Option<Arc<JellyfinClient>>>>;
 
@@ -1207,7 +1207,7 @@ fn open_track_renewing(
 /// (`commands::renew_session`), so an open the player gives up on (`stop`)
 /// stops waiting for it at once, and the renewal still runs to its end.
 fn renew_stream_auth(
-    app: &tauri::AppHandle,
+    app: &HostRef,
     stale: &Arc<JellyfinClient>,
     unauthorized: AppError,
     stop: &tokio_util::sync::CancellationToken,
@@ -1217,7 +1217,7 @@ fn renew_stream_auth(
     }
     let fallback = unauthorized.replay();
     let at = Instant::now();
-    tauri::async_runtime::block_on(async {
+    crate::rt::block_on(async {
         tokio::select! {
             renewed = crate::commands::renew_session(app, stale, at, unauthorized) => {
                 renewed.map(|client| StreamAuth::from_client(&client))
@@ -1612,7 +1612,7 @@ fn stream_broke_off(
 /// broke off (`Worker::handle_track_end`). The UI words the message.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct StreamBrokeOffEvent<'a> {
+pub struct StreamBrokeOffEvent<'a> {
     name: &'a str,
 }
 
@@ -2081,7 +2081,7 @@ impl TrackAnalysisInfo {
 /// analysis finished (see `waveform.rs`).
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct WaveformEvent<'a> {
+pub struct WaveformEvent<'a> {
     item_id: &'a str,
     peaks: &'a [u8],
 }
@@ -2511,7 +2511,7 @@ fn sleep_fade_step(
 /// Spawn the player thread. It owns the audio output for the whole app
 /// lifetime; the WebView never touches audio.
 pub fn spawn(
-    app: tauri::AppHandle,
+    app: HostRef,
     store: Arc<Store>,
     session: SharedSession,
     hwnd: Option<isize>,
@@ -2587,7 +2587,7 @@ pub fn spawn(
                         // otherwise flood the UI with the same banner.
                         if reported_output_error.is_none() {
                             reported_output_error = Some(Instant::now());
-                            let _ = app.emit("player:error", message.clone());
+                            app.emit(Event::PlayerError(&message.clone()));
                         }
                         // Collect commands while waiting, and honour a quit
                         // request immediately.
@@ -2614,7 +2614,7 @@ pub fn spawn(
                                             .is_none_or(|at| at.elapsed() >= OUTPUT_RETRY_DELAY)
                                     {
                                         reported_output_error = Some(Instant::now());
-                                        let _ = app.emit("player:error", message.clone());
+                                        app.emit(Event::PlayerError(&message.clone()));
                                     }
                                     defer_command(&mut deferred, cmd);
                                 }
@@ -2665,7 +2665,7 @@ pub fn spawn(
 }
 
 struct Worker {
-    app: tauri::AppHandle,
+    app: HostRef,
     store: Arc<Store>,
     session: SharedSession,
     shared_state: Arc<Mutex<PlayerState>>,
@@ -2854,7 +2854,7 @@ struct Worker {
 impl Worker {
     #[allow(clippy::too_many_arguments)]
     fn new(
-        app: tauri::AppHandle,
+        app: HostRef,
         store: Arc<Store>,
         session: SharedSession,
         shared_state: Arc<Mutex<PlayerState>>,
@@ -2872,14 +2872,16 @@ impl Worker {
             notify: {
                 let app = app.clone();
                 Arc::new(move |item_id: &str, peaks: &[u8]| {
-                    let _ = app.emit("player:waveform", WaveformEvent { item_id, peaks });
+                    app.emit(Event::PlayerWaveform(&WaveformEvent { item_id, peaks }));
                 })
             },
             analyses,
             analysis_notify: {
                 let app = app.clone();
                 Arc::new(move |item_id: &str, analysis: &analysis::TrackAnalysis| {
-                    let _ = app.emit("player:analysis", TrackAnalysisInfo::new(item_id, analysis));
+                    app.emit(Event::PlayerAnalysis(&TrackAnalysisInfo::new(
+                        item_id, analysis,
+                    )));
                 })
             },
         };
@@ -2918,15 +2920,14 @@ impl Worker {
                     let opened = open_output(&None, &tempo, tx.clone())?;
                     if let Some(requested_device) = playback.output_device.clone() {
                         crate::audio_devices::mark_fallback(requested_device.clone());
-                        let _ = app.emit(
-                            "audio:output-fallback",
-                            crate::audio_devices::AudioOutputFallbackEvent {
+                        app.emit(Event::AudioOutputFallback(
+                            &crate::audio_devices::AudioOutputFallbackEvent {
                                 requested_device: playback
                                     .output_device_name
                                     .clone()
                                     .unwrap_or(requested_device),
                             },
-                        );
+                        ));
                     }
                     opened
                 }
@@ -3070,12 +3071,11 @@ impl Worker {
                 if let Some(volume) = profile.volume {
                     self.apply_volume(volume);
                 }
-                let _ = self.app.emit(
-                    "audio:profile-applied",
-                    crate::audio_profiles::ProfileAppliedEvent {
+                self.app.emit(Event::AudioProfileApplied(
+                    &crate::audio_profiles::ProfileAppliedEvent {
                         device: device.name.clone(),
                     },
-                );
+                ));
                 self.emit();
             }
             Ok(None) => {}
@@ -4539,10 +4539,10 @@ impl Worker {
                 // Not on to the next track as if nothing happened: stop on
                 // this one, where it broke off, so Play continues it there.
                 tracing::warn!("the stream broke off at {stopped_at} ms");
-                let _ = self.app.emit(
-                    "player:stream-broke-off",
-                    StreamBrokeOffEvent { name: &prev.name },
-                );
+                self.app
+                    .emit(Event::PlayerStreamBrokeOff(&StreamBrokeOffEvent {
+                        name: &prev.name,
+                    }));
                 self.stop_internal();
                 self.position_offset_ms = stopped_at;
                 self.emit();
@@ -4912,7 +4912,7 @@ impl Worker {
     /// its session, for the next Play to try again.
     fn resume_closed(&mut self) {
         // The installer is about to end the process (see start_current_at).
-        if crate::updater::handing_over() {
+        if crate::handover::handing_over() {
             self.emit();
             return;
         }
@@ -5244,7 +5244,7 @@ impl Worker {
         // The installer is about to end the process (`updater::hand_over`,
         // which sends the final reports): a track started now would be cut
         // off at once. The queue keeps what was asked for.
-        if crate::updater::handing_over() {
+        if crate::handover::handing_over() {
             self.emit();
             return;
         }
@@ -5592,21 +5592,20 @@ impl Worker {
     /// the system default stands in for it until Settings switches back.
     fn mark_fallback(&self, requested: String) {
         crate::audio_devices::mark_fallback(requested.clone());
-        let _ = self.app.emit(
-            "audio:output-fallback",
-            crate::audio_devices::AudioOutputFallbackEvent {
+        self.app.emit(Event::AudioOutputFallback(
+            &crate::audio_devices::AudioOutputFallbackEvent {
                 requested_device: self
                     .playback
                     .output_device_name
                     .clone()
                     .unwrap_or(requested),
             },
-        );
+        ));
     }
 
     /// Tell the error banner (`player:error`); the UI words it.
     fn report_error(&self, event: PlayerErrorEvent) {
-        let _ = self.app.emit("player:error", event);
+        self.app.emit(Event::PlayerError(&event));
     }
 
     /// Swap the audio output and pick playback back up. Returns false (and
@@ -5994,7 +5993,7 @@ impl Worker {
         Sent: std::future::Future<Output = AppResult<()>> + Send + 'static,
     {
         let app = self.app.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::rt::spawn(async move {
             let renew = move |stale: Arc<JellyfinClient>, unauthorized| async move {
                 crate::commands::renew_session(&app, &stale, Instant::now(), unauthorized).await
             };
@@ -6030,7 +6029,7 @@ impl Worker {
                 scrobble::submit_listen(token, track.clone(), listen.started_at);
             }
             if self.record_history(track, &listen) {
-                let _ = self.app.emit("history:changed", ());
+                self.app.emit(Event::HistoryChanged);
             }
         }
         let Some(session_id) = self.play_session_id.take() else {
@@ -6131,7 +6130,7 @@ impl Worker {
         }
         if let (Some(session_id), Some(client)) = (session_id, self.session_client()) {
             let item_id = track.item_id.clone();
-            tauri::async_runtime::block_on(async move {
+            crate::rt::block_on(async move {
                 let report = client.report_stopped(&item_id, &session_id, position_ms);
                 match tokio::time::timeout(FINAL_REPORT_TIMEOUT, report).await {
                     Ok(Ok(())) => {}
@@ -6190,8 +6189,7 @@ impl Worker {
     fn update_media_metadata(&mut self, track: &QueueTrack) {
         let mut cover = self.cover_file_url(track);
         // The taskbar preview takes a real cover only, never the stand-in.
-        crate::taskbar::set_cover(
-            &self.app,
+        self.app.cover_changed(
             cover
                 .as_deref()
                 .and_then(|url| url.strip_prefix("file://"))
@@ -6220,7 +6218,7 @@ impl Worker {
     /// last track may linger in the media overlay. souvlaki only overwrites
     /// what it is given, so it gets empty fields and the neutral cover.
     fn clear_media_metadata(&mut self) {
-        crate::taskbar::set_cover(&self.app, None);
+        self.app.cover_changed(None);
         let cover = self.placeholder_cover_url();
         let Some(controls) = self.media.as_mut() else {
             return;
@@ -6238,7 +6236,7 @@ impl Worker {
     /// it (see `cover_file_url`). Written into the cover directory on first
     /// use, and again whenever the cache has cleared or evicted it.
     fn placeholder_cover_url(&self) -> Option<String> {
-        const ICON: &[u8] = include_bytes!("../../icons/128x128.png");
+        const ICON: &[u8] = include_bytes!("../../../src-tauri/icons/128x128.png");
         // No overlay, no picture to put in it.
         self.media.as_ref()?;
         // Not a name the jfimg cache uses (`cache::cover_file_name`).
@@ -6276,7 +6274,7 @@ impl Worker {
         let path = self.cover_dir.join(name);
         let track_item_id = track.item_id.clone();
         let tx = self.tx.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::rt::spawn(async move {
             match client.fetch_image(&item_id, &tag, 360).await {
                 Ok(bytes) => {
                     // `name` is validated, so this is always the cache dir
@@ -6381,7 +6379,7 @@ impl Worker {
             .then(|| (self.store.clone(), crate::identity::Server::of(&client)));
         let tx = self.tx.clone();
         let app = self.app.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::rt::spawn(async move {
             // A revoked session (the device removed while the window sits in
             // the tray): renewed the way every caller renews it, so the mix
             // still arrives before the queue runs out.
@@ -6850,7 +6848,7 @@ impl Worker {
                 played_count: played,
                 duplicate_count: self.duplicate_count,
             };
-            let _ = self.app.emit("player:queue-index", position);
+            self.app.emit(Event::PlayerQueueIndex(&position));
             return;
         }
         let order = order.to_vec();
@@ -6879,7 +6877,7 @@ impl Worker {
             duplicate_count: self.duplicate_count,
         };
         self.persist_queue();
-        let _ = self.app.emit("player:queue", &snapshot);
+        self.app.emit(Event::PlayerQueue(&snapshot));
         *self
             .shared_queue
             .lock()
@@ -7022,9 +7020,7 @@ impl Worker {
             .shared_state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = state.clone();
-        let _ = self.app.emit("player:state", &state);
-        crate::tray::update_player(&self.app, &state);
-        crate::taskbar::update(&self.app, &state);
+        self.app.emit(Event::PlayerState(&state));
     }
 }
 

@@ -44,9 +44,9 @@ feature actually asks the server for. Details in
 | --- | --- |
 | `svelte-check` | zero errors **and** zero warnings |
 | Vitest | frontend unit tests |
-| `cargo fmt --check` | formatting, not negotiable |
-| `clippy -D warnings` | warnings are errors here |
-| `cargo test --lib` | Rust unit tests, including property tests on the queue |
+| `cargo fmt --all --check` | formatting, not negotiable |
+| `clippy --workspace -D warnings` | warnings are errors here |
+| `cargo test --workspace --lib` | Rust unit tests, including property tests on the queue |
 | production build | catches what only breaks when bundled |
 
 End-to-end tests drive the real built app through WebView2 and are not part of

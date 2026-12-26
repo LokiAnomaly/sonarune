@@ -14,9 +14,9 @@ const rust = join(root, "src-tauri");
 const gates = [
   { name: "svelte-check", cmd: "npm run check", cwd: root },
   { name: "frontend tests", cmd: "npm run test", cwd: root },
-  { name: "rustfmt", cmd: "cargo fmt --check", cwd: rust },
-  { name: "clippy", cmd: "cargo clippy --all-targets -- -D warnings", cwd: rust },
-  { name: "cargo test", cmd: "cargo test --lib", cwd: rust },
+  { name: "rustfmt", cmd: "cargo fmt --all --check", cwd: rust },
+  { name: "clippy", cmd: "cargo clippy --workspace --all-targets -- -D warnings", cwd: rust },
+  { name: "cargo test", cmd: "cargo test --workspace --lib", cwd: rust },
   { name: "frontend build", cmd: "npm run build", cwd: root },
 ];
 

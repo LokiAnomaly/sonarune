@@ -8,11 +8,11 @@
 
 use crate::api::LibrarySignature;
 use crate::error::AppError;
+use crate::events::{Event, HostRef};
 use crate::player::SharedSession;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::Notify;
 
 /// Background poll cadence: short enough to feel automatic, cheap enough to
@@ -57,14 +57,14 @@ impl LibraryWatchHandle {
     }
 }
 
-pub fn spawn(app: AppHandle, session: SharedSession) -> LibraryWatchHandle {
+pub fn spawn(app: HostRef, session: SharedSession) -> LibraryWatchHandle {
     let notify = Arc::new(Notify::new());
     let revision = Arc::new(AtomicU64::new(0));
     let handle = LibraryWatchHandle {
         notify: notify.clone(),
         revision: revision.clone(),
     };
-    tauri::async_runtime::spawn(async move {
+    crate::rt::spawn(async move {
         // Baseline is keyed by server URL and user id so a switch to a
         // different server or account (even without the loop observing the
         // disconnect) re-baselines instead of comparing signatures across
@@ -87,7 +87,7 @@ pub fn spawn(app: AppHandle, session: SharedSession) -> LibraryWatchHandle {
             // Let the UI show a "checking" state; a fast poll finishes before
             // the frontend's spinner debounce elapses, so it stays invisible
             // for the routine 30 s ticks and only shows on a slow/manual check.
-            let _ = app.emit("library:sync", "checking");
+            app.emit(Event::LibrarySync("checking"));
             let signature = match client.library_signature().await {
                 // A revoked session: renewed the way every caller renews it,
                 // and asked once more. The renewed one is the same account,
@@ -112,19 +112,19 @@ pub fn spawn(app: AppHandle, session: SharedSession) -> LibraryWatchHandle {
                     if library_changed(last.as_ref(), &identity, &sig) {
                         tracing::debug!("library changed on server");
                         let count = revision.fetch_add(1, Ordering::Relaxed) + 1;
-                        let _ = app.emit("library:changed", count);
+                        app.emit(Event::LibraryChanged(count));
                         // New music is what the sonic scan waits for, and
                         // removed music what it releases.
-                        if let Some(state) = app.try_state::<crate::AppState>() {
+                        if let Some(state) = app.app_state() {
                             state.sonic_scan.poke();
                         }
                     }
                     last = Some((identity, sig));
-                    let _ = app.emit("library:sync", "idle");
+                    app.emit(Event::LibrarySync("idle"));
                 }
                 Err(e) => {
                     tracing::debug!("library poll failed: {e}");
-                    let _ = app.emit("library:sync", "error");
+                    app.emit(Event::LibrarySync("error"));
                 }
             }
         }

@@ -6,7 +6,7 @@ import { m } from "#lib/paraglide/messages.js";
  *
  * Rust sends a code with the data that goes with it — the track, the output
  * device, the cause — and keeps the English for the log
- * (`src-tauri/src/player/errors.rs`, whose `the_banner_codes_are_stable` test
+ * (`core/src/player/errors.rs`, whose `the_banner_codes_are_stable` test
  * pins the same shapes). A cause the UI has no words for is shown in the
  * English detail it came with; a code it does not know, or a payload of
  * another shape, still says what arrived rather than nothing.

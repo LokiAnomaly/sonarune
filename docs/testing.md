@@ -7,8 +7,8 @@ npm run verify
 ```
 
 It runs every gate CI runs, fail-fast, in this order: `svelte-check` → frontend
-unit tests → `cargo fmt --check` → `clippy --all-targets -D warnings` →
-`cargo test --lib` → frontend production build. Rust gates need **cmake + cargo**
+unit tests → `cargo fmt --all --check` → `clippy --workspace --all-targets -D warnings` →
+`cargo test --workspace --lib` → frontend production build. Rust gates need **cmake + cargo**
 on PATH (the `opus` crate builds bundled libopus); the frontend gates need
 `npm install` first.
 
@@ -27,7 +27,7 @@ all of that installed and the actions cache reachable. The workflow sets
 
 A second job, `quality-linux`, builds the Linux side of the crate on
 `ubuntu-22.04` (WebKitGTK, MPRIS, ALSA, the Secret Service) and runs clippy and
-`cargo test --lib` there; it installs the libraries a Linux build links against
+`cargo test --workspace --lib` there; it installs the libraries a Linux build links against
 with apt. The frontend gates and rustfmt are the same on both and run once.
 `npm run verify` runs on Linux as well.
 
@@ -48,7 +48,7 @@ holds it.
 
 ## Automated tests
 
-**Rust (`cargo test --lib`, in `src-tauri/`)** — DSP, opus decoder, fades,
+**Rust (`cargo test --workspace --lib`, in `src-tauri/`, covering `core/` too)** — DSP, opus decoder, fades,
 scrobble rules, null-sink gapless continuity, queue helpers (shuffle/undo/dedup
 and index/permutation remap), the smart-view resolver (incl. which filters page
 on the server, the added-since early stop and the page cache), the seek-bar
@@ -118,7 +118,7 @@ total) and that scan pages served from the cached ids continue seamlessly:
 
 ```bash
 SONARUNE_TEST_URL=… SONARUNE_TEST_USER=… SONARUNE_TEST_PASS=… \
-  cargo test --lib smoke -- --ignored --nocapture
+  cargo test --workspace --lib smoke -- --ignored --nocapture
 ```
 
 ## End-to-end (WebDriver) — the real app

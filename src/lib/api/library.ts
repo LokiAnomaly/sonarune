@@ -21,7 +21,7 @@ import type {
   YearReview,
 } from "#lib/types.js";
 
-/** Library-slice commands (src-tauri/src/commands_library.rs). */
+/** Library-slice commands (core/src/commands_library.rs). */
 export const apiLibrary = {
   getPlaylists: () => invoke<PlaylistDto[]>("get_playlists"),
   getPlaylist: (playlistId: string) => invoke<PlaylistDetail>("get_playlist", { playlistId }),

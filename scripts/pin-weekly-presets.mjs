@@ -6,12 +6,12 @@
 // and that 32-hex name is NOT a hash of the file — nothing anchors the bytes.
 // This script downloads every listed file once, validates it (UTF-8, JSON, a
 // `baseVals` object, size cap) and writes the SHA-256 of its content to
-// `src-tauri/src/weekly_presets.json` ("<32hex>.json" -> "<sha256 hex>").
+// `core/src/weekly_presets.json` ("<32hex>.json" -> "<sha256 hex>").
 // The content is the decoded body: S3 serves these files with
 // `Content-Encoding: gzip`, which `fetch` undoes here just as the Rust side
 // does before hashing.
 //
-// The Rust command `fetch_weekly_preset` (`src-tauri/src/commands_visualizer.rs`)
+// The Rust command `fetch_weekly_preset` (`core/src/commands_visualizer.rs`)
 // compiles that manifest in, fetches only listed files and hands a preset to
 // the WebView only when its bytes hash to the pinned value. `presets.ts` hides
 // Weekly entries that are not pinned.
@@ -27,12 +27,12 @@
 //   - the app reports that a Weekly preset "changed on the server" and you
 //     decide to accept the new content.
 // Pinning trusts whatever the server delivers at that moment: look at what
-// changed (`git diff src-tauri/src/weekly_presets*.json` names the files)
+// changed (`git diff core/src/weekly_presets*.json` names the files)
 // before committing, because the new bytes run as code inside the app.
 //
 // `--allow-missing` writes the manifest without files that answer HTTP 403/404
 // (gone from the bucket) instead of failing, and lists them in
-// `src-tauri/src/weekly_presets_missing.json`: the package still names them, so
+// `core/src/weekly_presets_missing.json`: the package still names them, so
 // the drift check needs to tell a file the bucket lost from one nobody pinned.
 // The app treats them like any unpinned entry (`preset:not-listed`). A run
 // that pins everything removes that list again. Any other failure leaves both
@@ -44,9 +44,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEEKS_DIR = path.join(ROOT, "node_modules", "butterchurn-presets-weekly", "weeks");
-const OUT = path.join(ROOT, "src-tauri", "src", "weekly_presets.json");
+const OUT = path.join(ROOT, "core", "src", "weekly_presets.json");
 // Read by the drift check in presets.test.ts; Rust does not compile it in.
-const MISSING_OUT = path.join(ROOT, "src-tauri", "src", "weekly_presets_missing.json");
+const MISSING_OUT = path.join(ROOT, "core", "src", "weekly_presets_missing.json");
 // Must match ORIGIN in commands_visualizer.rs and WEEKLY_ORIGIN in presets.ts.
 const ORIGIN = "https://s3-us-east-2.amazonaws.com/butterchurn-presets/";
 const FILE_NAME = /^[a-f0-9]{32}\.json$/;

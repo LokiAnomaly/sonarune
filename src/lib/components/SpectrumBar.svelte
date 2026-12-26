@@ -57,7 +57,7 @@
     window.addEventListener(ACCENT_CHANGED, onAccentChanged);
 
     // A spectrum, not a visualizer: it may sleep with its window, which then
-    // simply sends it nothing (src-tauri/src/player/tap.rs, `TapConsumer`).
+    // simply sends it nothing (core/src/player/tap.rs, `TapConsumer`).
     invoke("visualizer_subscribe", { channel, consumer: "spectrum" }).catch(() => {});
 
     // `raf` is 0 while the loop sleeps.

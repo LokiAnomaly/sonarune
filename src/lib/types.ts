@@ -1,4 +1,4 @@
-// Mirrors of the Rust DTOs (src-tauri/src/api/types.rs, player.rs, commands.rs).
+// Mirrors of the Rust DTOs (core/src/api/types.rs, player.rs, commands.rs).
 
 import type { AppErrorReport } from "#lib/appErrors.js";
 
@@ -40,7 +40,7 @@ export interface MetadataEdits {
 }
 
 /** Edits for many tracks at once. A field left out stays as it is on every
- *  one of them — see `BulkMetadataEdits` in src-tauri/src/api/types.rs. */
+ *  one of them — see `BulkMetadataEdits` in core/src/api/types.rs. */
 export interface BulkMetadataEdits {
   albumArtists?: string[];
   genres?: string[];

@@ -26,9 +26,9 @@
 
 use std::ffi::OsString;
 
+use http::Uri;
 use hyper_util::client::proxy::matcher::Matcher;
 use reqwest::Url;
-use tauri::http::Uri;
 
 /// Route `builder`'s requests by the Windows proxy settings, where they apply.
 pub fn apply(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {

@@ -56,7 +56,6 @@
 //! cache-busting parameter on every check would cost everyone a cached
 //! response to spare one person a few minutes once per release.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -364,43 +363,7 @@ fn updater(app: &AppHandle, source: Source) -> Result<Updater, UpdateError> {
     builder.build().map_err(|e| classify(source.phase(), e))
 }
 
-/// Whether this process is being handed over to the installer: set by
-/// [`hand_over`], cleared by [`recover_from_failed_launch`] when the launch
-/// fails. A type of its own so the tests can have one without touching the
-/// app's.
-struct HandOverFlag(AtomicBool);
-
-impl HandOverFlag {
-    const fn new() -> Self {
-        Self(AtomicBool::new(false))
-    }
-
-    fn begin(&self) {
-        self.0.store(true, Ordering::Release);
-    }
-
-    /// Ends a hand-over, and says whether one was under way: an install that
-    /// failed before the hook (writing the installer out) took nothing away
-    /// that would need giving back.
-    fn end(&self) -> bool {
-        self.0.swap(false, Ordering::AcqRel)
-    }
-
-    fn is_set(&self) -> bool {
-        self.0.load(Ordering::Acquire)
-    }
-}
-
-static HAND_OVER: HandOverFlag = HandOverFlag::new();
-
-/// Whether the installer is about to end the process. The player starts no
-/// track meanwhile (`Worker::start_current`): the hand-over begins with the
-/// final reports, the window stays usable and media keys still reach the
-/// player, and a track begun after them would be cut off a moment later, its
-/// start reported to a server that never hears it stop.
-pub(crate) fn handing_over() -> bool {
-    HAND_OVER.is_set()
-}
+use sonarune_core::handover::HAND_OVER;
 
 /// How long the hand-over waits for the main thread to save the window
 /// geometry. The save itself takes milliseconds; this only bounds a main
@@ -766,10 +729,11 @@ mod tests {
     //! wrong answer means either no updates or, worse, unchecked ones.
 
     use super::{
-        beta_endpoint, code_for, describe, http_status, newer_of, run_bounded, stable_offer,
-        HandOverFlag, Phase, UpdateError,
+        beta_endpoint, code_for, describe, http_status, newer_of, run_bounded, stable_offer, Phase,
+        UpdateError,
     };
     use crate::desktop::UpdateChannel;
+    use sonarune_core::handover::HandOverFlag;
     use std::time::{Duration, Instant};
     use tauri_plugin_updater::Error as E;
 

@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn identifier_matches_the_app_config() {
         let conf: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+            serde_json::from_str(include_str!("../../src-tauri/tauri.conf.json")).unwrap();
         assert_eq!(conf["identifier"], super::IDENTIFIER);
     }
 

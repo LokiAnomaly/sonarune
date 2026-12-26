@@ -1088,7 +1088,7 @@ pub fn open_track_source(
     );
 
     let patience = stream::Patience::PLAYBACK;
-    let opened = tauri::async_runtime::block_on(async {
+    let opened = crate::rt::block_on(async {
         let opened = stream::open(
             http,
             url,

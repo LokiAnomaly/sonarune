@@ -2,7 +2,7 @@
 //
 // It speaks just enough of the Jellyfin API for the app to sign in, browse,
 // play and visualize: the client's wire DTOs are `#[serde(default)]` all the
-// way down (src-tauri/src/api/types.rs), so a response only has to carry the
+// way down (core/src/api/types.rs), so a response only has to carry the
 // fields it actually wants populated.
 //
 //   node scripts/devserver/server.mjs [--port 8096]

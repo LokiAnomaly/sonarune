@@ -25,7 +25,7 @@ function account(): string | null {
 }
 
 /**
- * Sonic similarity from the UI's side (`src-tauri/src/sonic.rs`): the
+ * Sonic similarity from the UI's side (`core/src/sonic.rs`): the
  * library scan's status, a radio from one track, and a path between two —
  * picked in two right-clicks, "from here" and then "to here".
  */

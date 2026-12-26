@@ -12,7 +12,7 @@ import {
 
 // The Rust side of the contract, as text (Vite glob: no fs access).
 const rust = Object.values(
-  import.meta.glob("/src-tauri/src/error.rs", { query: "?raw", import: "default", eager: true }),
+  import.meta.glob("/core/src/error.rs", { query: "?raw", import: "default", eager: true }),
 )[0] as string;
 
 /** A report as `a_command_error_arrives_as_code_and_detail` pins it. */

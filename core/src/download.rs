@@ -3,6 +3,7 @@ use crate::commands::{
     collision_filename, filename_len, sanitize_filename, truncate_to_filename_len, MAX_FILENAME_LEN,
 };
 use crate::error::{AppError, AppResult, ErrorReport};
+use crate::events::{Event, HostRef};
 use crate::player::SharedSession;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -10,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::{Notify, Semaphore};
 
@@ -239,13 +239,11 @@ impl Drop for PartGuard {
 }
 
 impl DownloadManager {
-    pub fn new(app: AppHandle, session: SharedSession, dir: PathBuf) -> AppResult<Self> {
+    pub fn new(app: HostRef, session: SharedSession, dir: PathBuf) -> AppResult<Self> {
         let events = app.clone();
-        let sink = move |event: DownloadEvent| {
-            let _ = match event {
-                DownloadEvent::State(snapshot) => events.emit("download:state", snapshot),
-                DownloadEvent::Changed(tasks) => events.emit("download:changed", tasks),
-            };
+        let sink = move |event: DownloadEvent| match event {
+            DownloadEvent::State(snapshot) => events.emit(Event::DownloadState(&snapshot)),
+            DownloadEvent::Changed(tasks) => events.emit(Event::DownloadChanged(&tasks)),
         };
         let renewal: Renewal = Box::new(move |client, at, unauthorized| {
             let app = app.clone();
@@ -457,7 +455,7 @@ impl DownloadManager {
 
     fn spawn(&self, id: String, attempt: u64) {
         let manager = self.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::rt::spawn(async move {
             manager.run(id, attempt).await;
         });
     }
@@ -772,7 +770,7 @@ impl DownloadManager {
         }
         emit.flush_scheduled = true;
         let manager = self.clone();
-        tauri::async_runtime::spawn(async move {
+        crate::rt::spawn(async move {
             tokio::time::sleep(wait).await;
             let mut emit = manager
                 .inner

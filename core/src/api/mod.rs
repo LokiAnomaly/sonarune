@@ -1111,7 +1111,7 @@ const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 /// let alone serve as immutable — the HTML page some portal answered with.
 /// The media type of an image by its magic bytes, or `None` when `bytes`
 /// do not start like a showable image. See [`looks_like_image`].
-pub(crate) fn image_content_type(bytes: &[u8]) -> Option<&'static str> {
+pub fn image_content_type(bytes: &[u8]) -> Option<&'static str> {
     let at = |offset: usize, magic: &[u8]| bytes.get(offset..offset + magic.len()) == Some(magic);
     if at(0, &[0xFF, 0xD8, 0xFF]) {
         Some("image/jpeg")
@@ -1136,7 +1136,7 @@ pub(crate) fn image_content_type(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn looks_like_image(bytes: &[u8]) -> bool {
+pub fn looks_like_image(bytes: &[u8]) -> bool {
     image_content_type(bytes).is_some()
 }
 
@@ -4347,7 +4347,7 @@ mod request_helper_tests {
     fn error_body_is_read_only_up_to_the_cap() {
         let body = format!("{}{}", " x".repeat(10_000), "TAIL");
         let response = reqwest::Response::from(
-            tauri::http::Response::builder()
+            http::Response::builder()
                 .status(502)
                 .body(body.into_bytes())
                 .unwrap(),

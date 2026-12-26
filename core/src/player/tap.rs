@@ -10,6 +10,7 @@
 //! chunk is copied into a buffer the first subscriber pre-allocated
 //! (`ChunkPool`), and a forwarder thread polls the pool, encodes and sends.
 
+use crate::pcm::PcmSink;
 use rodio::Source;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -311,7 +312,7 @@ struct Subscription {
     /// Label of the owning window, see [`TapShared::consumers`].
     window: String,
     consumer: TapConsumer,
-    channel: tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
+    channel: Box<dyn PcmSink>,
 }
 
 #[derive(Default)]
@@ -389,13 +390,7 @@ impl TapShared {
         // handful of times) — on this thread, not the audio thread. A paused
         // window's channels are skipped, not dropped; a skipped frame is
         // never sent, so it leaves no gap in the channel's message order.
-        channels.retain(|_, sub| {
-            paused.contains(&sub.window)
-                || sub
-                    .channel
-                    .send(tauri::ipc::InvokeResponseBody::Raw(frame.to_vec()))
-                    .is_ok()
-        });
+        channels.retain(|_, sub| paused.contains(&sub.window) || sub.channel.send(frame.to_vec()));
         // Nobody left to receive: stop the audio thread producing frames.
         if !guard.any_receiving() {
             self.active.store(false, Ordering::Release);
@@ -460,7 +455,7 @@ impl VisualizerTap {
         &self,
         window_label: String,
         consumer: TapConsumer,
-        channel: tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
+        channel: Box<dyn PcmSink>,
     ) {
         self.shared.pool.get_or_init(ChunkPool::new);
         let mut consumers = self
@@ -1159,7 +1154,7 @@ pub(super) mod tests {
         // context and AudioWorklet. The spectrum bar on Now Playing must not
         // keep a minimised app at its foreground footprint all night.
         let tap = VisualizerTap::new();
-        let channel = || tauri::ipc::Channel::new(|_| Ok(()));
+        let channel = || recording_channel().0;
 
         assert!(!tap.keeps_window_awake("main"));
 
@@ -1199,19 +1194,31 @@ pub(super) mod tests {
         assert_eq!(TapConsumer::default(), TapConsumer::Visualizer);
     }
 
-    /// A channel that hands every frame it is sent to `rx`.
-    fn recording_channel() -> (
-        tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
-        mpsc::Receiver<Vec<u8>>,
-    ) {
+    use crate::pcm::PcmSink;
+
+    /// A sink that hands every frame it is sent to `rx`.
+    struct TestSink {
+        id: u32,
+        tx: mpsc::Sender<Vec<u8>>,
+    }
+
+    impl PcmSink for TestSink {
+        fn id(&self) -> u32 {
+            self.id
+        }
+
+        fn send(&self, frame: Vec<u8>) -> bool {
+            // Nobody reading is no dead consumer, as with a webview's channel.
+            let _ = self.tx.send(frame);
+            true
+        }
+    }
+
+    fn recording_channel() -> (Box<TestSink>, mpsc::Receiver<Vec<u8>>) {
+        static NEXT_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let (tx, rx) = mpsc::channel::<Vec<u8>>();
-        let channel = tauri::ipc::Channel::new(move |body| {
-            if let tauri::ipc::InvokeResponseBody::Raw(bytes) = body {
-                let _ = tx.send(bytes);
-            }
-            Ok(())
-        });
-        (channel, rx)
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        (Box::new(TestSink { id, tx }), rx)
     }
 
     #[test]
