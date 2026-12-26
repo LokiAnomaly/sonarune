@@ -43,7 +43,7 @@
 
 <div
   class="flex w-full items-center gap-2 text-ink-muted tabular-nums
-    {size === 'lg' ? 'text-xs' : 'text-[11px]'} {className}"
+    {size === 'lg' ? 'text-xs' : 'text-xs'} {className}"
 >
   <span class="min-w-10 shrink-0 text-right">{formatDuration(shownPosition)}</span>
   <SeekBar

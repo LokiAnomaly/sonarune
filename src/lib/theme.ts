@@ -1,17 +1,20 @@
 /**
  * Theme handling: the accent color.
  *
- * The app is AMOLED dark only — there is no light mode, so nothing here sets a
- * mode or a `data-theme` attribute. Persisted in localStorage
+ * Light or dark is the window background's business (material.ts); here the
+ * accent is only adjusted to stay readable on either. Persisted in localStorage
  * ("sonarune.theme"). An inline script in app.html re-applies the stored
  * accent before first paint, so this module only has to handle changes made
  * from the settings UI; the module-scope init below is a safety net
  * (idempotent) for anything the pre-paint script missed.
  */
 
+import { api } from "#lib/api.js";
+import { MATERIAL_CHANGED } from "#lib/material.js";
+
 /** "cover": the accent follows the playing cover; the stored fixed accent
  *  stays as the fallback (grey artwork, nothing playing yet). */
-type AccentMode = "fixed" | "cover";
+type AccentMode = "fixed" | "cover" | "system";
 
 export interface ThemeSettings {
   accent: string;
@@ -61,9 +64,9 @@ export function lightenHex(hex: string, amount = 0.12): string {
   if (h.length !== 6) return hex;
   const num = parseInt(h, 16);
   if (Number.isNaN(num)) return hex;
-  const r = Math.min(255, Math.round(((num >> 16) & 0xff) + 255 * amount));
-  const g = Math.min(255, Math.round(((num >> 8) & 0xff) + 255 * amount));
-  const b = Math.min(255, Math.round((num & 0xff) + 255 * amount));
+  const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 0xff) + 255 * amount)));
+  const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 0xff) + 255 * amount)));
+  const b = Math.max(0, Math.min(255, Math.round((num & 0xff) + 255 * amount)));
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
 }
 
@@ -96,7 +99,8 @@ export function loadTheme(): ThemeSettings {
         typeof parsed.accentHover === "string"
           ? parsed.accentHover
           : DEFAULT_THEME.accentHover,
-      accentMode: parsed.accentMode === "fixed" ? "fixed" : "cover",
+      accentMode:
+        parsed.accentMode === "fixed" || parsed.accentMode === "system" ? parsed.accentMode : "cover",
     };
   } catch {
     return { ...DEFAULT_THEME };
@@ -169,13 +173,15 @@ function onAccentFor(accent: string): string {
  */
 export function coverAccent(cover: CoverHue, baseLuminance: number): AccentColors {
   const s = Math.min(0.85, Math.max(0.45, cover.s));
+  // Walk away from the background: darker on light, lighter on dark.
+  const away = baseLuminance > 0.5 ? -1 : 1;
   let l = 0.6;
   for (let i = 0; i < 20; i++) {
     if (contrastRatio(luminance(hslToRgb(cover.h, s, l)), baseLuminance) >= MIN_ACCENT_CONTRAST) break;
-    l = Math.min(0.9, Math.max(0.1, l + 0.02));
+    l = Math.min(0.9, Math.max(0.1, l + away * 0.02));
   }
   const rgb = hslToRgb(cover.h, s, l);
-  const hoverL = Math.min(0.9, Math.max(0.1, l + 0.06));
+  const hoverL = Math.min(0.9, Math.max(0.1, l + away * 0.06));
   return {
     accent: toHex(rgb),
     hover: toHex(hslToRgb(cover.h, s, hoverL)),
@@ -219,6 +225,10 @@ function accentFor(theme: ThemeSettings): AccentColors {
   if (theme.accentMode === "cover" && coverHue) {
     return coverAccent(coverHue, baseLuminance());
   }
+  if (theme.accentMode === "system" && systemHex) {
+    const accent = readableAccent(systemHex, baseLuminance());
+    return { accent, hover: lightenHex(accent), onAccent: onAccentFor(accent) };
+  }
   // Before the first cover is analysed, keep the accent the pre-paint script
   // already applied instead of flashing the fixed one.
   if (theme.accentMode === "cover" && !coverKnown) {
@@ -232,8 +242,16 @@ function accentFor(theme: ThemeSettings): AccentColors {
   };
 }
 
+/** A fixed accent was picked against dark; darken it where the page is light. */
+function onLight(colors: AccentColors, base: number): AccentColors {
+  if (base <= 0.5) return colors;
+  const accent = readableAccent(colors.accent, base);
+  if (accent === colors.accent) return colors;
+  return { accent, hover: lightenHex(accent, -0.06), onAccent: onAccentFor(accent) };
+}
+
 function writeAccent(theme: ThemeSettings): void {
-  const colors = accentFor(theme);
+  const colors = onLight(accentFor(theme), baseLuminance());
   const root = document.documentElement;
   root.style.setProperty("--color-accent", colors.accent);
   root.style.setProperty("--color-accent-hover", colors.hover);
@@ -242,6 +260,34 @@ function writeAccent(theme: ThemeSettings): void {
     localStorage.setItem(COVER_ACCENT_KEY, JSON.stringify(colors));
   }
   window.dispatchEvent(new Event(ACCENT_CHANGED));
+}
+
+/** The accent set in Windows, as last read; null where there is none. */
+let systemHex: string | null = null;
+
+/** Shade a color until it reads against the background, as Windows uses a
+ *  lighter accent in dark mode and a darker one in light mode. */
+export function readableAccent(hex: string, backgroundLuminance: number): string {
+  let color = hex;
+  for (let i = 0; i < 20; i++) {
+    const lum = hexLuminance(color);
+    if (lum === null || contrastRatio(lum, backgroundLuminance) >= MIN_ACCENT_CONTRAST) break;
+    color = lightenHex(color, backgroundLuminance > 0.5 ? -0.06 : 0.06);
+  }
+  return color;
+}
+
+/** Read the Windows accent again (at startup and when the window gets focus,
+ *  since the user changes it in another window). Resolves to it. */
+export async function refreshSystemAccent(): Promise<string | null> {
+  try {
+    systemHex = (await api.getSystemAccent()) || null;
+  } catch {
+    systemHex = null;
+  }
+  const theme = loadTheme();
+  if (theme.accentMode === "system") writeAccent(theme);
+  return systemHex;
 }
 
 /** Sets the accent custom properties and persists the settings. */
@@ -266,5 +312,6 @@ function initTheme(): void {
 }
 
 if (typeof window !== "undefined") {
+  window.addEventListener(MATERIAL_CHANGED, () => writeAccent(loadTheme()));
   initTheme();
 }

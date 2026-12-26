@@ -61,7 +61,7 @@ describe("monitor selection", () => {
 });
 
 describe("burnInTransform", () => {
-  const shape = /^translate3d\(-?\d+vw, -?\d+vh, 0\)$/;
+  const shape = /^translate3d\(-?\d+cqw, -?\d+cqh, 0\)$/;
   it("is a no-op when disabled", () => {
     expect(burnInTransform("cover", 3, "track-1", false, false)).toBe("translate3d(0, 0, 0)");
   });

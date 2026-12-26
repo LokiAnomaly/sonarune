@@ -7,8 +7,50 @@ caveat that a minor bump may still change behaviour.
 
 ## [Unreleased]
 
+### Fixed
+
+- The visualizer takes less GPU: it draws at most 60 frames a second, and
+  Medium and Low quality render at a lower resolution (Low also at 30 frames).
+- Now Playing takes far less GPU: its background and spectrum redraw less
+  often and stand still while nothing plays.
+- **Windows:** the GPU chosen for Sonarune in Windows’ graphics settings is
+  now the one its window is drawn on.
+
 ### Added
 
+- Lyrics from the internet (LRCLIB and NetEase), off by default. Settings has
+  a new Lyrics section: switch it on, choose and order the providers, and
+  keep your server’s own lyrics first or not.
+- **Windows:** a light theme for Mica. Settings has a new Appearance choice:
+  follow Windows (the default), light or dark. This also fixes the unreadable
+  window with Windows in light mode.
+- Deleting tracks or an album now asks you to tick a box before the Delete
+  button works. Settings can turn this extra step off.
+
+### Changed
+
+- The album page's action buttons have icons, and show only the icons when the
+  window is narrow instead of wrapping their labels.
+- The app’s icon and name moved from the sidebar into the title bar. A
+  setting puts them back.
+- Now Playing stacks the lyrics under the player when the sidebar or queue
+  leave it too narrow for two columns, instead of cutting both off.
+- Scrollbars look and behave like Windows 11's on every system: a thin line
+  while the pointer is in the window, and a wider thumb with track and arrows
+  under the pointer. They have their own space instead of covering content and
+  sit at the edge of the panel; on the A–Z pages the letters are left of them.
+- Text fields look like Windows 11’s, and Search, Settings and History are
+  centred. “Favorites only” in smart views is a plain checkbox.
+  Search’s Songs, Albums and Artists are tabs with an accent line.
+- The visualizer, the Now Playing backdrop and the projector show the same
+  preset.
+- The visualizer overlays (cover, title, progress, lyrics) now appear in the
+  main window too, not only on the projector.
+- Dropdowns look and behave like Windows 11’s.
+- Long album, artist, playlist and collection names wrap onto two lines.
+- The sync status in the sidebar opens a panel with the server's state, the
+  last library sync and a "Sync now" button. It lines up with the navigation,
+  stays as an icon in a narrow window, and shows when a sync failed.
 - A [privacy policy](PRIVACY.md): what Sonarune sends and to whom, what it
   keeps on your computer and for how long, and how to delete it.
 

@@ -161,7 +161,8 @@ Folded up by area; the full list, with the reasoning, is in
 <details>
 <summary><b>Desktop integration</b></summary>
 
-- Windows **SMTC** (media keys + the OS now-playing overlay), system tray with a
+- Windows **SMTC** (media keys + the OS now-playing overlay), taskbar progress
+  and playback buttons, system tray with a
   background mode, a frameless **mini-player** window.
 - **Drops to ~115 MB in the background.** Hidden or minimised, the WebView is
   suspended and the music keeps playing from the Rust side.
@@ -174,9 +175,10 @@ Folded up by area; the full list, with the reasoning, is in
 <details>
 <summary><b>Look & feel</b></summary>
 
-- **AMOLED dark**: a true-black ground, a short ladder of near blacks, hairlines
-  instead of light edges. The accent follows the playing cover by default
-  (kept readable against the black), or pick one of 8 presets or your own.
+- **Windows 11 look, dark**: Mica behind the window by default, or AMOLED black
+  (a true-black ground with a short ladder of near blacks) in Settings. The
+  accent follows the playing cover by default (kept readable on the
+  background), or pick the Windows accent, one of 8 presets or your own.
 - View-density and layout presets; skeletons, empty states, an offline banner,
   and a stale-while-revalidate cache for instant navigation.
 

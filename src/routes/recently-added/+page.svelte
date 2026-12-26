@@ -99,7 +99,7 @@
 <svelte:window onresize={maybeLoadMore} />
 
 <div class="flex h-full min-h-0 flex-col p-6 pb-0">
-  <h1 class="mb-5 shrink-0 text-2xl font-bold tracking-tight">{m.nav_recently_added()}</h1>
+  <h1 class="mb-5 shrink-0 text-2xl font-semibold tracking-tight">{m.nav_recently_added()}</h1>
 
   {#if error}
     <p class="mb-4 shrink-0 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
@@ -107,7 +107,7 @@
     </p>
   {/if}
 
-  <div bind:this={scroller} class="min-h-0 flex-1 overflow-y-auto" onscroll={maybeLoadMore}>
+  <div bind:this={scroller} class="edge-scroll edge-scroller min-h-0 flex-1 overflow-y-auto" onscroll={maybeLoadMore}>
     <div data-card-grid class="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4 pb-6">
       {#each albums as album (album.id)}
         <a
@@ -131,7 +131,7 @@
               title={m.album_play()}
             >
               <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-                <path d="M8 5v14l11-7L8 5z" />
+                <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
               </svg>
             </button>
           </div>

@@ -164,6 +164,8 @@ UI shows it, it never computes it.
 - **Synced lyrics**, line- and word-level, as a side panel or fullscreen, with
   auto-scroll and click-a-line-to-seek.
 - **Per-track lyrics offset**, shared by every lyrics view and remembered.
+- **Online lyrics** from LRCLIB and NetEase, off until switched on; the
+  server's own lyrics can stay first.
 - **Waveform seek bar**: the whole track's peaks, analysed once the file has
   been downloaded, with the buffered range, hover times and keyboard control.
 - **Ambient backdrop** from two colors extracted from the cover.
@@ -233,8 +235,9 @@ UI shows it, it never computes it.
 <details>
 <summary><b>Look and feel</b> — one dark theme, done properly</summary>
 
-- **AMOLED dark**, one theme: a true-black ground, a short ladder of near
-  blacks, hairlines instead of light edges. There is no light mode.
+- **Dark, two window backgrounds**: Mica (Windows 11, the default) or AMOLED
+  black. Where Mica does not exist the window is black. Mica follows Windows' light or dark setting, or stays on one of them; black is always dark.
+  Windows contrast themes are honored.
 - **The accent follows the cover** by default, walked up in lightness until it
   stays readable against black, with a fixed accent as the fallback for grey
   artwork — or pick one of eight presets or your own color.

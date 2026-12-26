@@ -5,9 +5,9 @@
 
   // 24x24 paths: check, info circle, warning triangle.
   const ICONS: Record<ToastKind, string> = {
-    success: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
-    info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
-    error: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+    success: "M4.53 12.97a.75.75 0 0 0-1.06 1.06l4.5 4.5c.3.3.77.3 1.06 0l11-11a.75.75 0 0 0-1.06-1.06L8.5 16.94z",
+    info: "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17m0 7c.41 0 .75.34.75.75v5a.75.75 0 0 1-1.5 0v-5c0-.41.34-.75.75-.75M12 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2",
+    error: "M9.14 3.7a3.25 3.25 0 0 1 5.72 0l6.74 12.5a3.25 3.25 0 0 1-2.86 4.8H5.25a3.25 3.25 0 0 1-2.86-4.8zm4.4.72a1.75 1.75 0 0 0-3.08 0L3.7 16.92a1.75 1.75 0 0 0 1.54 2.58h13.5a1.75 1.75 0 0 0 1.53-2.58zM12 15a1 1 0 1 1 0 2 1 1 0 0 1 0-2m0-7.5c.41 0 .75.34.75.75v4.5a.75.75 0 0 1-1.5 0v-4.5c0-.41.34-.75.75-.75",
   };
   const TONE: Record<ToastKind, string> = {
     success: "text-accent",
@@ -25,7 +25,7 @@
 >
   {#each toast.toasts as t (t.id)}
     <button
-      class="overlay pointer-events-auto flex items-center gap-2 rounded-full py-2 pr-4 pl-3 text-sm font-medium
+      class="overlay pointer-events-auto flex items-center gap-2 rounded-lg py-2 pr-4 pl-3 text-sm font-medium
         {t.kind === 'error' ? 'border border-red-500/40' : ''}"
       onclick={() => toast.dismiss(t.id)}
       title={m.dismiss()}

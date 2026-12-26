@@ -192,4 +192,17 @@ describe("ConfirmDialog", () => {
     confirm.answer(false);
     await expect(second).resolves.toBe(false);
   });
+
+  it("holds the button until the statement is ticked", async () => {
+    render();
+    const p = confirm.ask({ title: "A", body: "a", confirmLabel: "Delete", danger: true, acknowledge: "Sure" });
+    flushSync();
+    const [, danger] = dialogButtons();
+    expect(danger.disabled).toBe(true);
+    document.querySelector<HTMLInputElement>('[role="dialog"] input')!.click();
+    flushSync();
+    expect(danger.disabled).toBe(false);
+    danger.click();
+    await expect(p).resolves.toBe(true);
+  });
 });

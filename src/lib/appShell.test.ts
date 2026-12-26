@@ -16,3 +16,26 @@ describe("app shell", () => {
     expect(rule).toMatch(/overflow:\s*clip;/);
   });
 });
+
+describe("scrollbars", () => {
+  const read = (path: string) => readFileSync(resolve(path), "utf8");
+
+  it("are not Windows' overlay ones, in any window", () => {
+    // Those cover the content and cannot be grabbed once faded out. The
+    // windows share one WebView2 environment, so they have to agree.
+    for (const path of [
+      "src-tauri/tauri.conf.json",
+      "src/lib/components/PlayerBar.svelte",
+      "src/lib/components/VisualizerProjectorPanel.svelte",
+    ]) {
+      expect(read(path)).not.toContain("fluentOverlay");
+    }
+  });
+
+  it("are not switched back to the standard ones by a global rule", () => {
+    // `scrollbar-width` or `scrollbar-color` make Chromium ignore the
+    // ::-webkit-scrollbar rules.
+    expect(css).toContain("::-webkit-scrollbar-thumb");
+    expect(css).not.toMatch(/^\s*scrollbar-(width|color):/m);
+  });
+});

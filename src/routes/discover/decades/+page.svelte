@@ -29,7 +29,7 @@
   <a href="/discover" class="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-muted hover:text-ink">
     <span aria-hidden="true">←</span> {m.discover_back()}
   </a>
-  <h1 class="mb-5 text-2xl font-bold tracking-tight">{m.discover_decades()}</h1>
+  <h1 class="mb-5 text-2xl font-semibold tracking-tight">{m.discover_decades()}</h1>
   {#if error}
     <p class="mb-4 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       {m.error_generic({ message: error })}
@@ -52,11 +52,11 @@
           </p>
           <div class="relative mt-3 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
             <button
-              class="rounded-full bg-black/40 px-3 py-1 text-xs font-bold text-white backdrop-blur"
+              class="rounded-md bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur"
               onclick={() => player.run(apiDiscovery.playDecade(decade.startYear, false))}
             >{m.discover_play()}</button>
             <button
-              class="rounded-full bg-black/40 px-3 py-1 text-xs font-bold text-white backdrop-blur"
+              class="rounded-md bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur"
               onclick={() => player.run(apiDiscovery.playDecade(decade.startYear, true))}
             >{m.discover_shuffle()}</button>
           </div>

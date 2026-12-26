@@ -7,13 +7,44 @@ fn app_commands() -> Vec<String> {
     let lib = std::fs::read_to_string("src/lib.rs").expect("read src/lib.rs");
     let marker = "generate_handler![";
     let start = lib.find(marker).expect("generate_handler! in src/lib.rs") + marker.len();
-    let end = start + lib[start..].find(']').expect("end of generate_handler!");
-    lib[start..end]
+    // Match the closing bracket by depth, not the first `]`: a nested
+    // macro or a `]` inside a comment would otherwise truncate the list
+    // and silently drop commands from the main window's grant.
+    let mut depth = 1usize;
+    let mut end = None;
+    for (offset, ch) in lib[start..].char_indices() {
+        match ch {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    end = Some(start + offset);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let end = end.expect("end of generate_handler!");
+    let commands: Vec<String> = lib[start..end]
         .split(',')
         .map(str::trim)
         .filter(|entry| !entry.is_empty())
         .map(|entry| entry.rsplit("::").next().unwrap_or(entry).to_string())
-        .collect()
+        .collect();
+    assert!(
+        !commands.is_empty(),
+        "generate_handler! parsed as empty: the invoke handler changed shape"
+    );
+    for command in &commands {
+        assert!(
+            command
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_'),
+            "parsed command name is not a Rust identifier: {command:?}"
+        );
+    }
+    commands
 }
 
 /// Write `contents` only when it differs, so the build script does not keep

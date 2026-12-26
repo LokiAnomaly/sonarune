@@ -58,7 +58,8 @@ export function isTextField(target: EventTarget | null): boolean {
  */
 export function controlOwnsKey(target: EventTarget | null, event: KeyboardEvent): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  if (isTextField(target) || target instanceof HTMLSelectElement) return true;
+  // `closest`: in an open dropdown the key comes from the <option>.
+  if (isTextField(target) || target.closest("select")) return true;
   if (!(target instanceof HTMLInputElement)) return false;
   const chord = event.ctrlKey || event.altKey || event.metaKey;
   if (target.type === "range") return !chord && SLIDER_KEYS.has(event.key);

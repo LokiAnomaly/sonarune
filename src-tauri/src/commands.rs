@@ -3,6 +3,7 @@ use crate::api::JellyfinClient;
 use crate::cache::{CacheInfo, CoverCache};
 use crate::desktop::DesktopSettings;
 use crate::error::{AppError, AppResult};
+use crate::lyrics_online::{self, LyricsQuery, LyricsSettings};
 use crate::player::{self, PlayerCommand, PlayerState, QueueTrack};
 use crate::store::keys;
 use crate::AppState;
@@ -81,12 +82,19 @@ impl SessionNotice {
     }
 
     fn ended(&self, ended: SessionEnded) {
-        *self.last.lock().unwrap() = Some(ended.clone());
+        *self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(ended.clone());
         let _ = self.app.emit("session:ended", ended);
     }
 
     fn repeat(&self) {
-        let last = self.last.lock().unwrap().clone();
+        let last = self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         if let Some(ended) = last {
             let _ = self.app.emit("session:ended", ended);
         }
@@ -94,7 +102,10 @@ impl SessionNotice {
 
     /// A sign-in starts or a session works again: nothing left to repeat.
     fn clear(&self) {
-        *self.last.lock().unwrap() = None;
+        *self
+            .last
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 }
 
@@ -1375,7 +1386,9 @@ pub async fn quick_connect_start(
     let server_url = server_address(&server_url)?;
     let device_id = state.store.device_id()?;
     let client = new_client(&state.store, &server_url, &device_id)?;
-    *QUICK_CONNECT_TRUST.lock().unwrap() = None;
+    *QUICK_CONNECT_TRUST
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     let result = match client.quick_connect_initiate().await {
         Err(AppError::Network(err)) => {
             // Quick Connect has no confirmation UI, so it can only reach a
@@ -1389,11 +1402,14 @@ pub async fn quick_connect_start(
             )? {
                 Some((trusting, fingerprint)) => {
                     let result = trusting.quick_connect_initiate().await?;
-                    *QUICK_CONNECT_TRUST.lock().unwrap() = Some(QuickConnectTrust {
-                        server_url,
-                        secret: result.secret.clone(),
-                        fingerprint,
-                    });
+                    *QUICK_CONNECT_TRUST
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                        Some(QuickConnectTrust {
+                            server_url,
+                            secret: result.secret.clone(),
+                            fingerprint,
+                        });
                     result
                 }
                 None => return Err(AppError::Network(err)),
@@ -1443,7 +1459,9 @@ pub async fn quick_connect_poll(
         // Only now, with the sign-in through on this certificate, does it
         // become trusted.
         client = trust_after_login(&state.store, &server_url, &device_id, client, candidate)?;
-        *QUICK_CONNECT_TRUST.lock().unwrap() = None;
+        *QUICK_CONNECT_TRUST
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
     let server_id = identify(&state.store, &client, Identify::SignIn).await;
@@ -1555,8 +1573,10 @@ fn delete_all(keys: &[&str], mut delete: impl FnMut(&str) -> AppResult<()>) {
 
 /// Every pinned certificate across all servers, for the settings list.
 #[tauri::command]
-pub fn list_trusted_certificates(state: State<'_, AppState>) -> Vec<crate::store::TrustedCert> {
-    state.store.trusted_certs()
+pub async fn list_trusted_certificates(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<crate::store::TrustedCert>> {
+    Ok(state.store.trusted_certs())
 }
 
 /// Forget one pinned certificate. The next connection to that server has to
@@ -1565,7 +1585,7 @@ pub fn list_trusted_certificates(state: State<'_, AppState>) -> Vec<crate::store
 /// built with — the settings UI signs out when the forgotten pin belongs to
 /// the active server, so the change cannot silently wait for the next restart.
 #[tauri::command]
-pub fn forget_trusted_certificate(
+pub async fn forget_trusted_certificate(
     state: State<'_, AppState>,
     server_url: String,
     fingerprint: String,
@@ -2146,22 +2166,22 @@ fn write_unique(
 }
 
 #[tauri::command]
-pub fn queue_downloads(
+pub async fn queue_downloads(
     downloads: State<'_, crate::download::DownloadManager>,
     requests: Vec<crate::download::DownloadRequest>,
-) -> Vec<crate::download::DownloadTask> {
-    downloads.enqueue(requests)
+) -> AppResult<Vec<crate::download::DownloadTask>> {
+    Ok(downloads.enqueue(requests))
 }
 
 #[tauri::command]
-pub fn get_downloads(
+pub async fn get_downloads(
     downloads: State<'_, crate::download::DownloadManager>,
-) -> crate::download::DownloadSnapshot {
-    downloads.snapshot()
+) -> AppResult<crate::download::DownloadSnapshot> {
+    Ok(downloads.snapshot())
 }
 
 #[tauri::command]
-pub fn cancel_download(
+pub async fn cancel_download(
     downloads: State<'_, crate::download::DownloadManager>,
     id: String,
 ) -> AppResult<()> {
@@ -2169,7 +2189,7 @@ pub fn cancel_download(
 }
 
 #[tauri::command]
-pub fn retry_download(
+pub async fn retry_download(
     downloads: State<'_, crate::download::DownloadManager>,
     id: String,
 ) -> AppResult<()> {
@@ -2179,24 +2199,32 @@ pub fn retry_download(
 /// Retry every failed and cancelled download; how many went back into the
 /// queue.
 #[tauri::command]
-pub fn retry_failed_downloads(downloads: State<'_, crate::download::DownloadManager>) -> usize {
-    downloads.retry_failed()
+pub async fn retry_failed_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<usize> {
+    Ok(downloads.retry_failed())
 }
 
 /// Cancel every queued and running download at once: the panel lists only
 /// the next few waiting, the rest could not be reached otherwise.
 #[tauri::command]
-pub fn cancel_all_downloads(downloads: State<'_, crate::download::DownloadManager>) {
+pub async fn cancel_all_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<()> {
     downloads.cancel_all();
+    Ok(())
 }
 
 #[tauri::command]
-pub fn clear_finished_downloads(downloads: State<'_, crate::download::DownloadManager>) {
+pub async fn clear_finished_downloads(
+    downloads: State<'_, crate::download::DownloadManager>,
+) -> AppResult<()> {
     downloads.clear_finished();
+    Ok(())
 }
 
 #[tauri::command]
-pub fn open_downloads_folder(
+pub async fn open_downloads_folder(
     downloads: State<'_, crate::download::DownloadManager>,
 ) -> AppResult<()> {
     downloads.open_folder()
@@ -2516,30 +2544,33 @@ pub fn queue_undo(state: State<'_, AppState>) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub fn get_player_state(state: State<'_, AppState>) -> PlayerState {
-    state.player.state()
+pub async fn get_player_state(state: State<'_, AppState>) -> AppResult<PlayerState> {
+    Ok(state.player.state())
 }
 
 /// Seek-bar peaks of an already analysed track; `None` until its download
 /// has finished. New ones arrive as the `player:waveform` event.
 #[tauri::command]
-pub fn get_waveform(state: State<'_, AppState>, item_id: String) -> Option<Vec<u8>> {
-    state.player.waveform(&item_id)
+pub async fn get_waveform(
+    state: State<'_, AppState>,
+    item_id: String,
+) -> AppResult<Option<Vec<u8>>> {
+    Ok(state.player.waveform(&item_id))
 }
 
 /// Tempo and key of a track analysed earlier (this session or stored). New
 /// ones arrive as the `player:analysis` event.
 #[tauri::command]
-pub fn get_track_analysis(
+pub async fn get_track_analysis(
     state: State<'_, AppState>,
     item_id: String,
-) -> Option<player::TrackAnalysisInfo> {
-    state.player.track_analysis(&item_id)
+) -> AppResult<Option<player::TrackAnalysisInfo>> {
+    Ok(state.player.track_analysis(&item_id))
 }
 
 #[tauri::command]
-pub fn get_queue(state: State<'_, AppState>) -> player::QueueSnapshot {
-    state.player.queue_snapshot()
+pub async fn get_queue(state: State<'_, AppState>) -> AppResult<player::QueueSnapshot> {
+    Ok(state.player.queue_snapshot())
 }
 
 /// The visualizer opens a binary IPC channel; the player's PCM tap streams the
@@ -2687,7 +2718,7 @@ fn extras_without_token(stored: Option<&str>) -> (player::ExtrasSettings, Option
 /// The token itself never goes back to the WebView — the UI only learns
 /// whether one is configured.
 #[tauri::command]
-pub fn get_extras_settings(state: State<'_, AppState>) -> player::ExtrasSettings {
+pub async fn get_extras_settings(state: State<'_, AppState>) -> AppResult<player::ExtrasSettings> {
     let mut settings: player::ExtrasSettings = state
         .store
         .get(crate::store::keys::EXTRAS)
@@ -2706,13 +2737,13 @@ pub fn get_extras_settings(state: State<'_, AppState>) -> player::ExtrasSettings
         }
     }
     settings.listenbrainz_configured = listenbrainz_token().is_some();
-    settings
+    Ok(settings)
 }
 
 /// Token semantics: `Some(token)` stores it, `Some("")` clears it, `None`
 /// keeps the stored one. Only non-secret fields are persisted to SQLite.
 #[tauri::command]
-pub fn set_extras_settings(
+pub async fn set_extras_settings(
     state: State<'_, AppState>,
     settings: player::ExtrasSettings,
 ) -> AppResult<()> {
@@ -2742,7 +2773,7 @@ pub fn set_extras_settings(
 }
 
 #[tauri::command]
-pub fn export_settings(state: State<'_, AppState>) -> AppResult<String> {
+pub async fn export_settings(state: State<'_, AppState>) -> AppResult<String> {
     state.store.export_settings()
 }
 
@@ -2784,7 +2815,7 @@ pub(crate) fn downloads_folder(app: &tauri::AppHandle) -> AppResult<std::path::P
 
 /// Returns the list of imported keys; the player takes them over live.
 #[tauri::command]
-pub fn import_settings(
+pub async fn import_settings(
     state: State<'_, AppState>,
     cache: State<'_, CoverCache>,
     json: String,
@@ -2842,12 +2873,14 @@ pub fn import_settings(
 }
 
 #[tauri::command]
-pub fn get_playback_settings(state: State<'_, AppState>) -> player::PlaybackSettings {
-    state
+pub async fn get_playback_settings(
+    state: State<'_, AppState>,
+) -> AppResult<player::PlaybackSettings> {
+    Ok(state
         .store
         .get(crate::store::keys::PLAYBACK)
         .and_then(|json| serde_json::from_str(&json).ok())
-        .unwrap_or_default()
+        .unwrap_or_default())
 }
 
 /// How long a settings change may wait for the player to try an output
@@ -2874,8 +2907,16 @@ pub async fn set_playback_settings(
 }
 
 #[tauri::command]
-pub fn list_audio_devices() -> crate::audio_devices::AudioDeviceSnapshot {
-    crate::audio_devices::snapshot()
+pub async fn list_audio_devices() -> crate::audio_devices::AudioDeviceSnapshot {
+    // Enumerating WASAPI devices can block; keep it off the async runtime's
+    // worker threads too, the way `restore_output_device` does.
+    tauri::async_runtime::spawn_blocking(crate::audio_devices::snapshot)
+        .await
+        .unwrap_or_else(|_| crate::audio_devices::AudioDeviceSnapshot {
+            devices: Vec::new(),
+            fallback_device: None,
+            active_device: None,
+        })
 }
 
 /// Settings' "switch back" after a fallback: play through the configured
@@ -2894,12 +2935,12 @@ pub async fn restore_output_device(
 }
 
 #[tauri::command]
-pub fn get_desktop_settings(state: State<'_, AppState>) -> DesktopSettings {
-    crate::desktop::load(&state.store)
+pub async fn get_desktop_settings(state: State<'_, AppState>) -> AppResult<DesktopSettings> {
+    Ok(crate::desktop::load(&state.store))
 }
 
 #[tauri::command]
-pub fn set_desktop_settings(
+pub async fn set_desktop_settings(
     state: State<'_, AppState>,
     cache: State<'_, CoverCache>,
     settings: DesktopSettings,
@@ -2949,7 +2990,7 @@ pub async fn export_diagnostics(
         None => None,
     };
     let desktop = crate::desktop::load(&state.store);
-    let playback = get_playback_settings(state.clone());
+    let playback = get_playback_settings(state.clone()).await?;
     let player_state = state.player.state();
     // A directory walk over the whole cover cache: keep it off the async
     // worker, like `get_cache_info`.
@@ -3178,13 +3219,16 @@ mod reveal_tests {
 }
 
 #[tauri::command]
-pub fn get_audio_settings(state: State<'_, AppState>) -> player::DspParams {
-    state.player.dsp().params()
+pub async fn get_audio_settings(state: State<'_, AppState>) -> AppResult<player::DspParams> {
+    Ok(state.player.dsp().params())
 }
 
 /// Applies live (the DSP chain re-reads its parameters mid-stream).
 #[tauri::command]
-pub fn set_audio_settings(state: State<'_, AppState>, params: player::DspParams) -> AppResult<()> {
+pub async fn set_audio_settings(
+    state: State<'_, AppState>,
+    params: player::DspParams,
+) -> AppResult<()> {
     state.player.dsp().update(params.clone());
     let json = serde_json::to_string(&params)
         .map_err(|e| AppError::Other(format!("cannot serialize settings: {e}")))?;
@@ -3196,12 +3240,17 @@ pub fn set_audio_settings(state: State<'_, AppState>, params: player::DspParams)
 }
 
 #[tauri::command]
-pub fn get_audio_profiles(state: State<'_, AppState>) -> crate::audio_profiles::AudioProfilesInfo {
-    crate::audio_profiles::info(&state.store, crate::audio_devices::active_device())
+pub async fn get_audio_profiles(
+    state: State<'_, AppState>,
+) -> AppResult<crate::audio_profiles::AudioProfilesInfo> {
+    Ok(crate::audio_profiles::info(
+        &state.store,
+        crate::audio_devices::active_device(),
+    ))
 }
 
 #[tauri::command]
-pub fn set_audio_profiles_enabled(
+pub async fn set_audio_profiles_enabled(
     state: State<'_, AppState>,
     enabled: bool,
 ) -> AppResult<crate::audio_profiles::AudioProfilesInfo> {
@@ -3219,7 +3268,7 @@ pub fn set_audio_profiles_enabled(
 
 /// `device` is the id of the device whose profile goes.
 #[tauri::command]
-pub fn delete_audio_profile(
+pub async fn delete_audio_profile(
     state: State<'_, AppState>,
     device: String,
 ) -> AppResult<crate::audio_profiles::AudioProfilesInfo> {
@@ -3236,9 +3285,9 @@ pub fn delete_audio_profile(
 /// window was hidden went out to a suspended WebView, and the watcher's
 /// baseline has moved on since: the UI compares the count instead.
 #[tauri::command]
-pub fn check_library_now(state: State<'_, AppState>) -> u64 {
+pub async fn check_library_now(state: State<'_, AppState>) -> AppResult<u64> {
     state.library_watch.check_now();
-    state.library_watch.revision()
+    Ok(state.library_watch.revision())
 }
 
 /// What the shell shows about the server: whether the session reaches it (the
@@ -3299,13 +3348,58 @@ pub async fn check_server(state: State<'_, AppState>) -> AppResult<ServerCheck> 
     })
 }
 
+/// The server's lyrics and, when switched on in Settings, a provider's
+/// ([`crate::lyrics_online`]).
 #[tauri::command]
-pub async fn get_lyrics(state: State<'_, AppState>, item_id: String) -> AppResult<LyricsDto> {
-    with_retry(&state, |c| {
+pub async fn get_lyrics(
+    state: State<'_, AppState>,
+    item_id: String,
+    track: Option<LyricsQuery>,
+) -> AppResult<LyricsDto> {
+    let settings = stored_lyrics_settings(&state);
+    let local = with_retry(&state, |c| {
         let item_id = item_id.clone();
         async move { c.lyrics(&item_id).await }
     })
-    .await
+    .await;
+    let Some(track) = track.filter(|_| settings.online) else {
+        return local;
+    };
+    let has_local = matches!(&local, Ok(lyrics) if !lyrics.lines.is_empty());
+    if settings.prefer_local && has_local {
+        return local;
+    }
+    match lyrics_online::fetch(&settings.providers, &track).await {
+        Ok(Some(found)) => Ok(found),
+        Ok(None) => local,
+        // The server's lyrics stand in; without any, report the failure so
+        // that the track is asked about again.
+        Err(_) if has_local => local,
+        Err(error) => Err(error),
+    }
+}
+
+fn stored_lyrics_settings(state: &AppState) -> LyricsSettings {
+    state
+        .store
+        .get(keys::LYRICS)
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn get_lyrics_settings(state: State<'_, AppState>) -> AppResult<LyricsSettings> {
+    Ok(stored_lyrics_settings(&state))
+}
+
+#[tauri::command]
+pub async fn set_lyrics_settings(
+    state: State<'_, AppState>,
+    settings: LyricsSettings,
+) -> AppResult<()> {
+    let json = serde_json::to_string(&settings)
+        .map_err(|e| AppError::Other(format!("cannot serialize settings: {e}")))?;
+    state.store.set(keys::LYRICS, &json)
 }
 
 /// Remove the entry at stored index `index` — only while that slot still

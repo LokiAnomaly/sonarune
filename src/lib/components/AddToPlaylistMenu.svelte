@@ -70,7 +70,7 @@
      keys; Enter creates, Escape and Tab close the menu. -->
 <Popover at={{ x, y }} {trigger} {onclose} label={m.add_to_playlist()} class="flex max-h-80 w-60 flex-col">
   <!-- Visual heading only: the menu's accessible name says the same. -->
-  <p class="px-3 pt-1.5 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-muted" aria-hidden="true">
+  <p class="px-3 pt-1.5 pb-1 text-xs font-semibold text-ink-muted" aria-hidden="true">
     {m.add_to_playlist()}
   </p>
 
@@ -94,7 +94,7 @@
       onclick={() => (creating = true)}
     >
       <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+        <path d="M12 3.25c.41 0 .75.34.75.75v7.25H20a.75.75 0 0 1 0 1.5h-7.25V20a.75.75 0 0 1-1.5 0v-7.25H4a.75.75 0 0 1 0-1.5h7.25V4c0-.41.34-.75.75-.75" />
       </svg>
       <span class="truncate">{m.add_to_playlist_new()}</span>
     </button>
@@ -109,7 +109,7 @@
         onclick={() => addTo(pl)}
       >
         <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ink-muted" fill="currentColor" aria-hidden="true">
-          <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z" />
+          <path d="M3.25 17.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5m3.5.5h14.5a.75.75 0 0 1 .1 1.5H6.75a.75.75 0 0 1-.1-1.5zh14.5zm-3.5-7a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5m3.5.5h14.5a.75.75 0 0 1 .1 1.5H6.75a.75.75 0 0 1-.1-1.5zh14.5zm-3.5-7a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5m3.5.5h14.5a.75.75 0 0 1 .1 1.5H6.75a.75.75 0 0 1-.1-1.5zh14.5z" />
         </svg>
         <span class="truncate">{pl.name}</span>
       </button>

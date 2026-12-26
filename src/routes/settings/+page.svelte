@@ -23,6 +23,7 @@
   } from "#lib/eqPresets.js";
   import ShortcutSettings from "#lib/components/ShortcutSettings.svelte";
   import LayoutSettings from "#lib/components/LayoutSettings.svelte";
+  import LyricsSettings from "#lib/components/LyricsSettings.svelte";
   import StrandedHistorySettings from "#lib/components/StrandedHistorySettings.svelte";
   import TrustedCertSettings from "#lib/components/TrustedCertSettings.svelte";
   import UpdateSettings from "#lib/components/UpdateSettings.svelte";
@@ -38,9 +39,14 @@
     applyTheme,
     lightenHex,
     loadTheme,
+    refreshSystemAccent,
     type AccentOption,
     type ThemeSettings,
   } from "#lib/theme.js";
+  import { applyMaterial, loadMaterial, setMaterial, type Material, loadAppearance, setAppearance, type Appearance } from "#lib/material.js";
+  import { brand } from "#lib/state/brand.svelte.js";
+  import { loadDeleteAcknowledge, setDeleteAcknowledge } from "#lib/deleteConfirm.js";
+  import { loadTaskbarCover, setTaskbarCover } from "#lib/taskbarCover.js";
   import type {
     AudioDeviceSnapshot,
     AudioProfilesInfo,
@@ -473,6 +479,34 @@
     persistCustomPresets(customPresets);
   }
 
+  // The window background, and whether Mica exists on this system.
+  let material = $state<Material>(loadMaterial());
+  let taskbarCover = $state(loadTaskbarCover());
+  let deleteAcknowledge = $state(loadDeleteAcknowledge());
+  let micaSupported = $state<boolean | null>(null);
+  let systemAccent = $state<string | null>(null);
+  onMount(() => {
+    void applyMaterial().then((v) => (micaSupported = v));
+    void refreshSystemAccent().then((v) => (systemAccent = v));
+  });
+
+  function chooseMaterial(next: Material) {
+    material = next;
+    void setMaterial(next);
+  }
+
+  let appearance = $state<Appearance>(loadAppearance());
+
+  function chooseAppearance(next: Appearance) {
+    appearance = next;
+    void setAppearance(next);
+  }
+
+  function setSystemAccent() {
+    theme.accentMode = "system";
+    applyTheme($state.snapshot(theme));
+  }
+
   function setAccent(option: AccentOption) {
     theme.accent = option.accent;
     theme.accentHover = option.accentHover;
@@ -494,6 +528,7 @@
   }
 
   const fixedAccent = $derived(theme.accentMode === "fixed");
+  const coverMode = $derived(theme.accentMode === "cover");
   // True when the accent isn't one of the presets (a custom color is active).
   const customAccent = $derived(fixedAccent && !ACCENTS.some((a) => a.accent === theme.accent));
 
@@ -622,17 +657,17 @@
   }
 </script>
 
-<div class="max-w-2xl p-6">
-  <h1 class="mb-6 text-2xl font-bold tracking-tight">{m.settings_title()}</h1>
+<div class="mx-auto max-w-3xl p-6">
+  <h1 class="mb-6 text-2xl font-semibold tracking-tight">{m.settings_title()}</h1>
 
   <section class="mb-8 rounded-lg bg-card p-5">
-    <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">
       {m.settings_language()}
     </h2>
     <div class="flex items-center gap-2">
       {#each LOCALES as locale (locale.code)}
         <button
-          class="rounded-full px-4 py-1.5 text-sm font-bold transition-colors
+          class="rounded-md px-4 py-1.5 text-sm font-semibold transition-colors
             {getLocale() === locale.code
             ? 'bg-accent text-(--color-on-accent)'
             : 'border border-edge text-ink-muted hover:border-ink-muted hover:text-ink'}"
@@ -645,61 +680,127 @@
   </section>
 
   <section class="mb-8 rounded-lg bg-card p-5">
-    <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">
       {m.settings_appearance()}
     </h2>
 
     <div>
       <p class="mb-2 text-sm font-medium">{m.settings_accent()}</p>
-      <div class="flex items-center gap-3">
-        {#each ACCENTS as option (option.id)}
+      <!-- Swatches and the two named choices wrap as separate groups, and
+           nothing shrinks: a narrow page would squash the circles. -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          {#each ACCENTS as option (option.id)}
+            <button
+              class="swatch h-7 w-7 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
+                {fixedAccent && theme.accent === option.accent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
+              style="background-color: {option.accent}"
+              aria-label={ACCENT_LABELS[option.id]?.() ?? option.id}
+              title={ACCENT_LABELS[option.id]?.() ?? option.id}
+              onclick={() => setAccent(option)}
+            ></button>
+          {/each}
+          <label
+            class="swatch relative h-7 w-7 shrink-0 cursor-pointer rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
+              {customAccent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
+            style="background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)"
+            title={m.settings_accent_custom()}
+          >
+            <input
+              type="color"
+              value={theme.accent}
+              oninput={(e) => setCustomAccent((e.currentTarget as HTMLInputElement).value)}
+              class="absolute inset-0 cursor-pointer opacity-0"
+              aria-label={m.settings_accent_custom()}
+            />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
           <button
-            class="h-7 w-7 rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
-              {fixedAccent && theme.accent === option.accent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
-            style="background-color: {option.accent}"
-            aria-label={ACCENT_LABELS[option.id]?.() ?? option.id}
-            title={ACCENT_LABELS[option.id]?.() ?? option.id}
-            onclick={() => setAccent(option)}
-          ></button>
-        {/each}
-        <label
-          class="relative h-7 w-7 cursor-pointer rounded-full ring-offset-2 ring-offset-card transition-transform hover:scale-110
-            {customAccent ? 'ring-2 ring-ink' : 'ring-1 ring-edge'}"
-          style="background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)"
-          title={m.settings_accent_custom()}
-        >
-          <input
-            type="color"
-            value={theme.accent}
-            oninput={(e) => setCustomAccent((e.currentTarget as HTMLInputElement).value)}
-            class="absolute inset-0 cursor-pointer opacity-0"
-            aria-label={m.settings_accent_custom()}
-          />
-        </label>
-        <button
-          class="flex h-7 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card transition-transform hover:scale-105
-            {fixedAccent ? 'text-ink-muted ring-1 ring-edge' : 'text-ink ring-2 ring-ink'}"
-          aria-pressed={!fixedAccent}
-          title={m.settings_accent_cover_hint()}
-          onclick={setCoverAccent}
-        >
-          <!-- Previews the playing cover's colors (runtime vars, no literals). -->
-          <span
-            class="h-5 w-5 rounded-full"
-            style="background: linear-gradient(135deg, var(--cover-a), var(--cover-b))"
-          ></span>
-          {m.settings_accent_cover()}
-        </button>
+            class="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card transition-transform hover:scale-105
+              {coverMode ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
+            aria-pressed={coverMode}
+            title={m.settings_accent_cover_hint()}
+            onclick={setCoverAccent}
+          >
+            <!-- Previews the playing cover's colors (runtime vars, no literals). -->
+            <span
+              class="h-5 w-5 shrink-0 rounded-full"
+              style="background: linear-gradient(135deg, var(--cover-a), var(--cover-b))"
+            ></span>
+            {m.settings_accent_cover()}
+          </button>
+          {#if systemAccent}
+            <button
+              class="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 pr-3 pl-1 text-xs font-semibold ring-offset-2 ring-offset-card
+                {theme.accentMode === 'system' ? 'text-ink ring-2 ring-ink' : 'text-ink-muted ring-1 ring-edge'}"
+              aria-pressed={theme.accentMode === "system"}
+              onclick={setSystemAccent}
+            >
+              <span class="swatch h-5 w-5 shrink-0 rounded-full" style="background-color: {systemAccent}"></span>
+              {m.settings_accent_system()}
+            </button>
+          {/if}
+        </div>
       </div>
-      {#if !fixedAccent}
+      {#if coverMode}
         <p class="mt-2 max-w-md text-xs text-ink-muted">{m.settings_accent_cover_hint()}</p>
       {/if}
     </div>
 
     <div class="mt-5">
-      <p class="mb-2 text-sm font-medium">{m.settings_startup_view()}</p>
+      <label class="flex items-center justify-between gap-4">
+        <span>
+          <span class="block text-sm font-medium">{m.settings_material()}</span>
+          <span class="mt-0.5 block max-w-md text-xs text-ink-muted">
+            {micaSupported === false ? m.settings_material_unsupported() : m.settings_material_hint()}
+          </span>
+        </span>
+        <select
+          class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+          value={micaSupported === false ? "black" : material}
+          disabled={micaSupported === false}
+          onchange={(e) => chooseMaterial(e.currentTarget.value as Material)}
+        >
+          <option value="mica">{m.settings_material_mica()}</option>
+          <option value="black">{m.settings_material_black()}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-5">
+      <label class="flex items-center justify-between gap-4">
+        <span>
+          <span class="block text-sm font-medium">{m.settings_appearance()}</span>
+          <span class="mt-0.5 block max-w-md text-xs text-ink-muted">{m.settings_appearance_hint()}</span>
+        </span>
+        <select
+          class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+          value={micaSupported === false || material === "black" ? "dark" : appearance}
+          disabled={micaSupported === false || material === "black"}
+          onchange={(e) => chooseAppearance(e.currentTarget.value as Appearance)}
+        >
+          <option value="system">{m.settings_appearance_system()}</option>
+          <option value="light">{m.settings_appearance_light()}</option>
+          <option value="dark">{m.settings_appearance_dark()}</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="mt-5 flex items-center justify-between gap-4">
+      <span class="text-sm font-medium">{m.settings_brand_title_bar()}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={brand.inTitleBar}
+        onchange={(e) => brand.set(e.currentTarget.checked)}
+      />
+    </label>
+
+    <div class="mt-5 flex items-center justify-between gap-4">
+      <p class="text-sm font-medium">{m.settings_startup_view()}</p>
       <select
-        class="w-full max-w-xs rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+        class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
         value={startupView}
         onchange={(e) => setStartupView((e.currentTarget as HTMLSelectElement).value)}
       >
@@ -715,21 +816,21 @@
 
   {#if desktop}
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_desktop()}
       </h2>
 
-      <label class="block">
-        <span class="mb-1 block text-sm font-medium">{m.settings_close_behavior()}</span>
+      <label class="flex flex-wrap items-center justify-between gap-x-4">
+        <span class="text-sm font-medium">{m.settings_close_behavior()}</span>
         <select
-          class="w-full max-w-xs rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
+          class="w-48 shrink-0 rounded-md border border-edge bg-base px-3 py-2 text-sm outline-none focus:border-accent"
           bind:value={desktop.closeBehavior}
           onchange={() => void saveDesktop()}
         >
           <option value="quit">{m.settings_close_quit()}</option>
           <option value="tray">{m.settings_close_tray()}</option>
         </select>
-        <p class="mt-1.5 max-w-md text-xs text-ink-muted">{m.settings_close_hint()}</p>
+        <p class="mt-1.5 w-full max-w-md text-xs text-ink-muted">{m.settings_close_hint()}</p>
       </label>
 
       <label class="mt-5 flex items-center justify-between gap-4">
@@ -741,19 +842,56 @@
         </div>
         <input
           type="checkbox"
-          class="h-4 w-4 accent-(--color-accent)"
+          role="switch"
           bind:checked={desktop.startMinimized}
           onchange={() => void saveDesktop()}
+        />
+      </label>
+
+      <label class="mt-5 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-medium">{m.settings_taskbar_cover()}</p>
+          <p class="mt-0.5 max-w-md text-xs text-ink-muted">{m.settings_taskbar_cover_hint()}</p>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={taskbarCover}
+          onchange={(e) => {
+            taskbarCover = e.currentTarget.checked;
+            setTaskbarCover(taskbarCover);
+          }}
         />
       </label>
     </section>
   {/if}
 
+  <section class="mb-8 rounded-lg bg-card p-5">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">{m.settings_deleting()}</h2>
+    <label class="flex items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-medium">{m.settings_delete_acknowledge()}</p>
+        <p class="mt-0.5 max-w-md text-xs text-ink-muted">{m.settings_delete_acknowledge_hint()}</p>
+      </div>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={deleteAcknowledge}
+        onchange={(e) => {
+          deleteAcknowledge = e.currentTarget.checked;
+          setDeleteAcknowledge(deleteAcknowledge);
+        }}
+      />
+    </label>
+  </section>
+
+  <LyricsSettings />
+
   <UpdateSettings bind:desktop onsave={() => void saveDesktop()} />
 
   {#if settings}
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_playback()}
       </h2>
 
@@ -849,7 +987,7 @@
           </div>
           <input
             type="checkbox"
-            class="mt-0.5 h-4 w-4 shrink-0 accent-(--color-accent)"
+            role="switch"
             disabled={playback.crossfadeMode === "off"}
             bind:checked={playback.beatTransitions}
             onchange={savePlayback}
@@ -889,7 +1027,7 @@
                    changes nothing: going back needs its own button. -->
               {#if !selectedOutputMissing}
                 <button
-                  class="rounded-full border border-edge px-3 py-1 text-xs text-ink transition-colors hover:border-ink-muted disabled:opacity-40"
+                  class="rounded-md border border-edge px-3 py-1 text-xs text-ink transition-colors hover:border-ink-muted disabled:opacity-40"
                   disabled={restoringOutput}
                   onclick={() => void restoreOutput()}
                 >
@@ -902,7 +1040,7 @@
       {/if}
 
       {#if audioProfiles}
-        {@const activeDevice = audioDevices.activeDevice ?? audioProfiles.activeDevice}
+        {const activeDevice = $derived(audioDevices.activeDevice ?? audioProfiles.activeDevice)}
         <label class="mt-6 flex items-start justify-between gap-4">
           <div>
             <p class="text-sm font-medium">{m.settings_audio_profiles()}</p>
@@ -915,7 +1053,7 @@
           </div>
           <input
             type="checkbox"
-            class="mt-0.5 h-4 w-4 shrink-0 accent-(--color-accent)"
+            role="switch"
             checked={audioProfiles.enabled}
             onchange={(e) => void setAudioProfilesEnabled(e.currentTarget.checked)}
           />
@@ -925,23 +1063,23 @@
             <p class="mb-1.5 text-xs text-ink-muted">{m.settings_audio_profiles_saved()}</p>
             <ul class="flex flex-wrap gap-2">
               {#each audioProfiles.devices as device (device.id)}
-                {@const current = device.id === activeDevice?.id}
+                {const current = $derived(device.id === activeDevice?.id)}
                 <li
-                  class="inline-flex max-w-full items-center rounded-full border text-xs
+                  class="inline-flex max-w-full items-center rounded-md border text-xs
                     {current ? 'border-accent bg-accent/10 text-ink' : 'border-edge text-ink-muted'}"
                 >
                   <span class="min-w-0 truncate py-1 pr-1 pl-3" title={device.name}>
                     {device.name}{current ? ` · ${m.settings_audio_profiles_current()}` : ""}
                   </span>
                   <button
-                    class="shrink-0 rounded-full py-1 pr-2 pl-1 text-ink-muted transition-colors hover:text-red-400"
+                    class="shrink-0 rounded-md py-1 pr-2 pl-1 text-ink-muted transition-colors hover:text-red-400"
                     aria-label={m.settings_audio_profiles_delete({ device: device.name })}
                     title={m.settings_audio_profiles_delete({ device: device.name })}
                     onclick={() => void deleteAudioProfile(device.id)}
                   >
                     <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
                       <path
-                        d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"
+                        d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"
                       />
                     </svg>
                   </button>
@@ -955,14 +1093,14 @@
 
     <section class="mb-8 rounded-lg bg-card p-5">
       <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-muted">
+        <h2 class="text-sm font-semibold text-ink-muted">
           {m.settings_equalizer()}
         </h2>
         <label class="flex items-center gap-2 text-sm">
           {m.settings_eq_enable()}
           <input
             type="checkbox"
-            class="h-4 w-4 accent-(--color-accent)"
+            role="switch"
             bind:checked={settings.eqEnabled}
             onchange={save}
           />
@@ -972,9 +1110,9 @@
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <span class="text-xs text-ink-muted">{m.settings_eq_preset()}</span>
         {#each PRESETS as preset (preset.id)}
-          {@const active = activePreset === `builtin:${preset.id}`}
+          {const active = $derived(activePreset === `builtin:${preset.id}`)}
           <button
-            class="rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-40
+            class="rounded-md border px-3 py-1 text-xs transition-colors disabled:opacity-40
               {active
               ? 'border-accent bg-accent/10 text-ink'
               : 'border-edge text-ink-muted hover:border-ink-muted hover:text-ink'}"
@@ -986,9 +1124,9 @@
           </button>
         {/each}
         {#each customPresets as preset (preset.name)}
-          {@const active = activePreset === `custom:${preset.name}`}
+          {const active = $derived(activePreset === `custom:${preset.name}`)}
           <span
-            class="inline-flex max-w-full items-center rounded-full border text-xs transition-colors
+            class="inline-flex max-w-full items-center rounded-md border text-xs transition-colors
               {active ? 'border-accent bg-accent/10 text-ink' : 'border-edge text-ink-muted'}"
           >
             <button
@@ -1001,14 +1139,14 @@
               {preset.name}
             </button>
             <button
-              class="shrink-0 rounded-full py-1 pr-2 pl-1 text-ink-muted transition-colors hover:text-red-400"
+              class="shrink-0 rounded-md py-1 pr-2 pl-1 text-ink-muted transition-colors hover:text-red-400"
               aria-label={m.settings_eq_delete_preset({ name: preset.name })}
               title={m.settings_eq_delete_preset({ name: preset.name })}
               onclick={() => removePreset(preset)}
             >
               <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
                 <path
-                  d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"
+                  d="m4.4 4.55.07-.08a.75.75 0 0 1 .98-.07l.08.07L12 10.94l6.47-6.47a.75.75 0 1 1 1.06 1.06L13.06 12l6.47 6.47c.27.27.3.68.07.98l-.07.08a.75.75 0 0 1-.98.07l-.08-.07L12 13.06l-6.47 6.47a.75.75 0 0 1-1.06-1.06L10.94 12 4.47 5.53a.75.75 0 0 1-.07-.98l.07-.08z"
                 />
               </svg>
             </button>
@@ -1019,7 +1157,7 @@
       <div class="mb-4 flex flex-wrap items-center gap-2">
         {#if presetName === null}
           <button
-            class="rounded-full border border-dashed border-edge px-3 py-1 text-xs text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+            class="rounded-md border border-dashed border-edge px-3 py-1 text-xs text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
             disabled={!settings.eqEnabled}
             onclick={() => (presetName = "")}
           >
@@ -1036,14 +1174,14 @@
             {@attach (node: HTMLInputElement) => node.focus()}
           />
           <button
-            class="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
+            class="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
             disabled={!presetNameClean || presetsFull}
             onclick={commitPreset}
           >
             {presetOverwrites ? m.settings_eq_preset_overwrite() : m.settings_save()}
           </button>
           <button
-            class="rounded-full border border-edge px-3 py-1 text-xs text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+            class="rounded-md border border-edge px-3 py-1 text-xs text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
             onclick={() => (presetName = null)}
           >
             {m.cancel()}
@@ -1061,7 +1199,7 @@
       >
         {#each BAND_LABELS as label, i (label)}
           <div class="flex flex-col items-center gap-1">
-            <span class="text-[10px] text-ink-muted tabular-nums">
+            <span class="text-xs text-ink-muted tabular-nums">
               {settings.eqGainsDb[i] > 0 ? "+" : ""}{settings.eqGainsDb[i].toFixed(0)}
             </span>
             <input
@@ -1074,7 +1212,7 @@
               bind:value={settings.eqGainsDb[i]}
               onchange={save}
             />
-            <span class="text-[10px] text-ink-muted">{label}</span>
+            <span class="text-xs text-ink-muted">{label}</span>
           </div>
         {/each}
       </div>
@@ -1083,7 +1221,7 @@
 
   {#if extras}
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_scrobbling()}
       </h2>
       <label class="block">
@@ -1100,7 +1238,7 @@
             }}
           />
           <button
-            class="shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
+            class="shrink-0 rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-50"
             disabled={!extras.listenbrainzToken?.trim()}
             onclick={saveToken}
           >
@@ -1108,7 +1246,7 @@
           </button>
           {#if extras.listenbrainzConfigured}
             <button
-              class="shrink-0 rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-red-400 hover:text-red-400"
+              class="shrink-0 rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-red-400 hover:text-red-400"
               onclick={removeToken}
             >
               {m.settings_listenbrainz_remove()}
@@ -1120,7 +1258,7 @@
     </section>
 
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_sonic()}
       </h2>
       <label class="flex items-center justify-between gap-4">
@@ -1130,13 +1268,13 @@
         </div>
         <input
           type="checkbox"
-          class="h-4 w-4 accent-(--color-accent)"
+          role="switch"
           checked={sonic.status?.enabled ?? false}
           onchange={(e) => player.run(sonic.setScan(e.currentTarget.checked))}
         />
       </label>
       {#if sonic.status}
-        {@const status = sonic.status}
+        {const status = $derived(sonic.status)}
         <p class="mt-3 text-xs text-ink-muted tabular-nums">
           {#if status.total !== null}
             {m.settings_sonic_progress({ analysed: status.analysed, total: status.total })}
@@ -1155,7 +1293,7 @@
     </section>
 
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_history()}
       </h2>
       <label class="flex items-center justify-between gap-4">
@@ -1165,7 +1303,7 @@
         </div>
         <input
           type="checkbox"
-          class="h-4 w-4 accent-(--color-accent)"
+          role="switch"
           bind:checked={extras.recordHistory}
           onchange={saveExtras}
         />
@@ -1177,7 +1315,7 @@
     </section>
 
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_integrations()}
       </h2>
       <label class="flex items-center justify-between gap-4">
@@ -1187,7 +1325,7 @@
         </div>
         <input
           type="checkbox"
-          class="h-4 w-4 accent-(--color-accent)"
+          role="switch"
           bind:checked={extras.autoDjEnabled}
           onchange={saveExtras}
         />
@@ -1238,7 +1376,7 @@
 
   {#if session.info}
     <section class="mb-8 rounded-lg bg-card p-5">
-      <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+      <h2 class="mb-4 text-sm font-semibold text-ink-muted">
         {m.settings_account()}
       </h2>
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1250,7 +1388,7 @@
           {/if}
         </p>
         <button
-          class="shrink-0 rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-red-400 hover:text-red-400 disabled:pointer-events-none disabled:opacity-50"
+          class="shrink-0 rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-red-400 hover:text-red-400 disabled:pointer-events-none disabled:opacity-50"
           disabled={signingOut}
           onclick={signOut}
         >
@@ -1263,7 +1401,7 @@
   <TrustedCertSettings />
 
   <section class="mb-8 rounded-lg bg-card p-5">
-    <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">
       {m.settings_cache_diagnostics()}
     </h2>
 
@@ -1280,7 +1418,7 @@
         {/if}
       </div>
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         disabled={maintenanceBusy || !cacheInfo}
         onclick={() => void clearCache()}
       >
@@ -1307,7 +1445,7 @@
       <p class="text-sm font-medium">{m.settings_diagnostics()}</p>
       <p class="mt-0.5 max-w-lg text-xs text-ink-muted">{m.settings_diagnostics_hint()}</p>
       <button
-        class="mt-3 rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="mt-3 rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         disabled={maintenanceBusy}
         onclick={() => void exportDiagnostics()}
       >
@@ -1315,10 +1453,10 @@
       </button>
       {#if diagnosticsPath}
         <div class="mt-3 rounded-md bg-base px-3 py-2">
-          <p class="text-[11px] text-ink-muted">{m.settings_diagnostics_saved_at()}</p>
-          <p class="mt-0.5 break-all font-mono text-[11px] text-ink">{diagnosticsPath}</p>
+          <p class="text-xs text-ink-muted">{m.settings_diagnostics_saved_at()}</p>
+          <p class="mt-0.5 break-all font-mono text-xs text-ink">{diagnosticsPath}</p>
           <button
-            class="mt-2 rounded-full border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+            class="mt-2 rounded-md border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
             onclick={revealDiagnostics}
           >
             {m.download_open_folder()}
@@ -1338,18 +1476,18 @@
   </section>
 
   <section class="rounded-lg bg-card p-5">
-    <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+    <h2 class="mb-4 text-sm font-semibold text-ink-muted">
       {m.settings_backup()}
     </h2>
     <div class="flex items-center gap-2">
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={exportToFile}
       >
         {m.settings_export()}
       </button>
       <button
-        class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={() => importInput?.click()}
       >
         {m.settings_import()}
@@ -1357,10 +1495,10 @@
     </div>
     {#if settingsExportPath}
       <div class="mt-3 rounded-md bg-base px-3 py-2">
-        <p class="text-[11px] text-ink-muted">{m.settings_diagnostics_saved_at()}</p>
-        <p class="mt-0.5 break-all font-mono text-[11px] text-ink">{settingsExportPath}</p>
+        <p class="text-xs text-ink-muted">{m.settings_diagnostics_saved_at()}</p>
+        <p class="mt-0.5 break-all font-mono text-xs text-ink">{settingsExportPath}</p>
         <button
-          class="mt-2 rounded-full border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+          class="mt-2 rounded-md border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
           onclick={revealSettingsExport}
         >
           {m.download_open_folder()}

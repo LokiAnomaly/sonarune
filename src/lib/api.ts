@@ -16,6 +16,8 @@ import type {
   ExtrasSettings,
   GenreDto,
   LyricsDto,
+  LyricsQuery,
+  LyricsSettings,
   Page,
   PlaybackSettings,
   PlayerState,
@@ -83,6 +85,13 @@ export const api = {
   getTrackInfo: (itemId: string) => invoke<TrackInfoDto>("get_track_info", { itemId }),
   queueDownloads: (requests: DownloadRequest[]) =>
     invoke<DownloadTask[]>("queue_downloads", { requests }),
+  /** Turn Mica on or off behind the main window; false where it does not exist. */
+  /** Album cover instead of the window picture in the taskbar preview. */
+  setTaskbarCover: (enabled: boolean) => invoke<void>("set_taskbar_cover", { enabled }),
+  setWindowMaterial: (mica: boolean, appearance: string) =>
+    invoke<boolean>("set_window_material", { mica, appearance }),
+  /** The Windows accent color as #rrggbb, or null where there is none. */
+  getSystemAccent: () => invoke<string | null>("get_system_accent"),
   getDownloads: () => invoke<DownloadSnapshot>("get_downloads"),
   cancelDownload: (id: string) => invoke<void>("cancel_download", { id }),
   retryDownload: (id: string) => invoke<void>("retry_download", { id }),
@@ -170,7 +179,11 @@ export const api = {
    *  found since start (`library:changed` carries the same count). */
   checkLibraryNow: () => invoke<number>("check_library_now"),
   checkServer: () => invoke<ServerCheck>("check_server"),
-  getLyrics: (itemId: string) => invoke<LyricsDto>("get_lyrics", { itemId }),
+  getLyrics: (itemId: string, track?: LyricsQuery) =>
+    invoke<LyricsDto>("get_lyrics", { itemId, track }),
+  getLyricsSettings: () => invoke<LyricsSettings>("get_lyrics_settings"),
+  setLyricsSettings: (settings: LyricsSettings) =>
+    invoke<void>("set_lyrics_settings", { settings }),
   playInstantMix: (itemId: string) => invoke<void>("play_instant_mix", { itemId }),
   playerSetSpeed: (speed: number, preservePitch: boolean) =>
     invoke<void>("player_set_speed", { speed, preservePitch }),

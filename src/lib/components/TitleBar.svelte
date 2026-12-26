@@ -1,16 +1,40 @@
 <script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { m } from "#lib/paraglide/messages.js";
+  import BrandMark from "#lib/components/BrandMark.svelte";
+  import { brand } from "#lib/state/brand.svelte.js";
 
   const win = getCurrentWindow();
 
   /** Windows swaps the maximize button for a restore button; mirror that. */
   let maximized = $state(false);
 
+  /** On Windows 11 a native overlay sits on the maximize button for the snap
+   *  layout flyout (shell.rs). It takes the mouse, so it reports the hover. */
+  let snapHover = $state(false);
+
   $effect(() => {
     let unlisten: (() => void) | null = null;
     let gone = false;
-    const sync = () => void win.isMaximized().then((v) => (maximized = v));
+    void listen<boolean>("snap:hover", (event) => (snapHover = event.payload)).then((fn) => {
+      if (gone) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      gone = true;
+      unlisten?.();
+    };
+  });
+
+  $effect(() => {
+    let unlisten: (() => void) | null = null;
+    let gone = false;
+    const sync = () =>
+      void win.isMaximized().then((v) => {
+        maximized = v;
+        document.documentElement.toggleAttribute("data-maximized", v);
+      });
     sync();
     void win.onResized(sync).then((fn) => {
       // The listener may only arrive after the component is already gone.
@@ -27,6 +51,15 @@
 <!-- Custom title bar for the frameless window. The whole strip is the drag
      region; the window controls sit on the right, as on Windows. -->
 <div class="tb flex h-8 shrink-0 items-center justify-end" data-tauri-drag-region>
+  {#if brand.inTitleBar}
+    <!-- No pointer events: a press on it has to drag the window. -->
+    <div class="pointer-events-none mr-auto flex min-w-0 items-center gap-2 pl-4">
+      <div class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent">
+        <BrandMark class="h-2.5 w-2.5 text-(--color-on-accent)" />
+      </div>
+      <span class="truncate text-xs">{m.app_name()}</span>
+    </div>
+  {/if}
   <button
     class="ctl"
     onclick={() => win.minimize()}
@@ -38,7 +71,7 @@
     </svg>
   </button>
   <button
-    class="ctl"
+    class={['ctl', { hover: snapHover }]}
     onclick={() => win.toggleMaximize()}
     aria-label={maximized ? m.window_restore() : m.window_maximize()}
     title={maximized ? m.window_restore() : m.window_maximize()}
@@ -81,7 +114,8 @@
       background-color 0.12s ease,
       color 0.12s ease;
   }
-  .ctl:hover {
+  .ctl:hover,
+  .ctl.hover {
     background-color: var(--color-panel-2);
     color: var(--color-ink);
   }

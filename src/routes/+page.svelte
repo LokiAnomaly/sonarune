@@ -248,7 +248,7 @@
 
 <div class="flex h-full min-h-0 flex-col p-6 pb-0">
   <div class="mb-4 flex shrink-0 flex-wrap items-center gap-3">
-    <h1 class="text-2xl font-bold tracking-tight">{m.nav_albums()}</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{m.nav_albums()}</h1>
     <div class="ml-auto flex items-center gap-2">
       <select
         class="rounded-md border border-edge bg-card px-2 py-1.5 text-xs font-semibold text-ink outline-none focus:border-accent"
@@ -261,7 +261,7 @@
         {/each}
       </select>
       <button
-        class="rounded-full px-3 py-1.5 text-xs font-semibold transition-colors {favoritesOnly
+        class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors {favoritesOnly
           ? 'bg-accent text-(--color-on-accent)'
           : 'bg-card text-ink-muted hover:bg-panel-2 hover:text-ink'}"
         onclick={toggleFavoritesOnly}
@@ -287,7 +287,7 @@
   {#if genres.length > 0}
     <div class="chip-row mb-4 flex shrink-0 gap-2 overflow-x-auto pb-1">
       <button
-        class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors {activeGenre === null
+        class="shrink-0 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors {activeGenre === null
           ? 'bg-accent text-(--color-on-accent)'
           : 'bg-card text-ink-muted hover:bg-panel-2 hover:text-ink'}"
         onclick={() => selectGenre(null)}
@@ -296,7 +296,7 @@
       </button>
       {#each genres as genre (genre.id)}
         <button
-          class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors {activeGenre === genre.id
+          class="shrink-0 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors {activeGenre === genre.id
             ? 'bg-accent text-(--color-on-accent)'
             : 'bg-card text-ink-muted hover:bg-panel-2 hover:text-ink'}"
           onclick={() => selectGenre(genre.id)}
@@ -323,17 +323,28 @@
     <EmptyState icon="albums" title={m.albums_empty()} hint={m.empty_library_hint()} />
   {/if}
 
-  <div class="flex min-h-0 flex-1 gap-1">
-    <div class="min-h-0 flex-1" bind:clientWidth={gridWidth}>
+  <div class="edge-scroll relative min-h-0 flex-1">
+    <!-- As wide as the grid inside the scroller: without bar and rail. -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0"
+      style="margin-right: {letterJumpAvailable
+        ? 'calc(var(--scrollbar-size) + 1.5rem)'
+        : 'var(--page-pad)'};"
+      bind:clientWidth={gridWidth}
+    ></div>
+    <div class="h-full">
       {#if gridWidth > 0}
         {#if loading && albums.length === 0 && !error}
-          <div class="grid gap-4" style="grid-template-columns: repeat({cols}, minmax(0, 1fr));">
+          <div
+            class="grid gap-4 {letterJumpAvailable ? 'pr-[calc(var(--scrollbar-size)+1.5rem)]' : 'pr-(--page-pad)'}"
+            style="grid-template-columns: repeat({cols}, minmax(0, 1fr));">
             {#each Array(cols * 3) as _, i (i)}
               <CardSkeleton />
             {/each}
           </div>
         {:else}
         <VList
+          class={letterJumpAvailable ? "edge-scroller-rail" : "edge-scroller"}
           bind:this={list}
           data={rows}
           getKey={(row, index) => row[0]?.id ?? index}
@@ -369,7 +380,7 @@
                       title={m.album_play()}
                     >
                       <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5v14l11-7L8 5z" />
+                        <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
                       </svg>
                     </button>
                     <button
@@ -383,7 +394,7 @@
                       title={m.album_instant_mix()}
                     >
                       <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-                        <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
+                        <path d="M19.28 4.72a.75.75 0 1 0-1.06 1.06L19.44 7h-.19c-3.92 0-6.42 2.3-8.7 4.39l-.06.06C8.15 13.6 6.04 15.5 2.75 15.5a.75.75 0 0 0 0 1.5c3.92 0 6.42-2.3 8.7-4.39l.06-.06c2.34-2.15 4.45-4.05 7.74-4.05h.19l-1.22 1.22a.75.75 0 1 0 1.06 1.06l2.5-2.5a.75.75 0 0 0 0-1.06zM2.75 7c3.25 0 5.52 1.58 7.5 3.31l-.3.28-.13.12-.68.62C7.28 9.73 5.4 8.5 2.75 8.5a.75.75 0 1 1 0-1.5m16.5 10c-3.25 0-5.52-1.58-7.5-3.31l.3-.28.13-.12.68-.62c1.86 1.6 3.74 2.83 6.39 2.83h.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06L19.44 17z" />
                       </svg>
                     </button>
                   </div>
@@ -400,7 +411,9 @@
       {/if}
     </div>
     {#if letterJumpAvailable}
-      <AlphabetRail onselect={jumpToLetter} />
+      <div class="absolute inset-y-0 right-(--scrollbar-size)">
+        <AlphabetRail onselect={jumpToLetter} />
+      </div>
     {/if}
   </div>
 </div>

@@ -90,16 +90,16 @@
     <span aria-hidden="true">←</span> {m.discover_back()}
   </a>
   <div class="mb-5 flex flex-wrap items-center gap-3">
-    <h1 class="mr-auto text-2xl font-bold tracking-tight">{title}</h1>
+    <h1 class="mr-auto text-2xl font-semibold tracking-tight">{title}</h1>
     <button
-      class="rounded-full border border-edge px-4 py-1.5 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+      class="rounded-md border border-edge px-4 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
       onclick={() => play(false)}
       disabled={albums.length === 0}
     >
       {m.discover_play()}
     </button>
     <button
-      class="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
+      class="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-(--color-on-accent) transition-colors hover:bg-accent-hover disabled:opacity-40"
       onclick={() => play(true)}
       disabled={albums.length === 0}
     >
@@ -110,7 +110,7 @@
   {#if error}
     <div class="mb-4 flex items-center gap-3 rounded-md border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-300">
       <span>{m.error_generic({ message: error })}</span>
-      <button class="ml-auto font-bold underline" onclick={() => loadMore(albums.length === 0)}>
+      <button class="ml-auto font-semibold underline" onclick={() => loadMore(albums.length === 0)}>
         {m.discover_retry()}
       </button>
     </div>
@@ -139,7 +139,7 @@
   {#if hasMore && albums.length > 0}
     <div class="mt-6 flex justify-center">
       <button
-        class="rounded-full border border-edge px-5 py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+        class="rounded-md border border-edge px-5 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
         onclick={() => loadMore(false)}
         disabled={loading}
       >

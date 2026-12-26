@@ -194,7 +194,7 @@
 
 <div class="flex h-full min-h-0 flex-col p-6 pb-0">
   <div class="mb-5 flex shrink-0 items-baseline gap-3">
-    <h1 class="text-2xl font-bold tracking-tight">{m.nav_songs()}</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{m.nav_songs()}</h1>
     {#if total !== null}
       <span class="text-sm font-medium text-ink-muted">{(total === 1 ? m.songs_total_one : m.songs_total_many)({ count: total })}</span>
     {/if}
@@ -206,8 +206,9 @@
     </p>
   {/if}
 
-  <div class="min-h-0 flex-1">
+  <div class="edge-scroll min-h-0 flex-1">
     <VList
+      class="edge-scroller"
       bind:this={list}
       data={songs}
       getKey={(song) => song.id}
@@ -270,10 +271,10 @@
   <SongInfo itemId={info.itemId} name={info.name} playCount={info.playCount} onclose={() => (info = null)} />
 {/if}
 {#if edit}
-  {@const itemId = edit.itemId}
+  {const itemId = $derived(edit.itemId)}
   <MetadataEditor itemId={edit.itemId} displayName={edit.name} onclose={() => (edit = null)} onsaved={() => rereadTracks([itemId], { mayMove: true })} />
 {/if}
 {#if bulkEdit}
-  {@const itemIds = bulkEdit}
+  {const itemIds = $derived(bulkEdit)}
   <BulkMetadataEditor itemIds={bulkEdit} onclose={() => (bulkEdit = null)} onsaved={() => rereadTracks(itemIds, { mayMove: false })} />
 {/if}

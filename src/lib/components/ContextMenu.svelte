@@ -6,6 +6,8 @@
     action: () => void;
     /** Shown dimmed; skipped by the arrow keys and cannot be activated. */
     disabled?: boolean;
+    /** Draw a line above: this entry starts a new group. */
+    group?: boolean;
     /** Render in red — for destructive actions like deleting from the server. */
     danger?: boolean;
   }
@@ -58,6 +60,9 @@
   class="max-h-[calc(100vh-8px)] min-w-44 max-w-[min(24rem,calc(100vw-8px))] overflow-y-auto"
 >
   {#each items as item, i (i)}
+    {#if item.group && i > 0}
+      <div role="separator" class="-mx-1 my-1 border-t border-edge"></div>
+    {/if}
     <button
       class="flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-inset
         {item.disabled

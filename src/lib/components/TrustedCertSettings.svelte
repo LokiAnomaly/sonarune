@@ -72,7 +72,7 @@
 </script>
 
 <section class="mb-8 rounded-lg bg-card p-5">
-  <h2 class="mb-1 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+  <h2 class="mb-1 text-sm font-semibold text-ink-muted">
     {m.settings_trusted_certs()}
   </h2>
   <p class="mb-4 max-w-lg text-xs text-ink-muted">{m.settings_trusted_certs_hint()}</p>
@@ -88,22 +88,22 @@
               <span class="break-all">{cert.serverUrl}</span>
               {#if isActive(cert)}
                 <span
-                  class="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent"
+                  class="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent"
                 >
                   {m.settings_trusted_certs_active()}
                 </span>
               {/if}
             </p>
-            <p class="mt-2 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+            <p class="mt-2 text-xs font-medium text-ink-muted">
               {m.setup_cert_fingerprint()}
             </p>
-            <p class="mt-0.5 break-all font-mono text-[11px] leading-relaxed text-ink">
+            <p class="mt-0.5 break-all font-mono text-xs leading-relaxed text-ink">
               {cert.fingerprint}
             </p>
-            <p class="mt-1 text-[11px] text-ink-muted">{pinnedLabel(cert)}</p>
+            <p class="mt-1 text-xs text-ink-muted">{pinnedLabel(cert)}</p>
           </div>
           <button
-            class="shrink-0 rounded-full border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
+            class="shrink-0 rounded-md border border-edge px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-40"
             disabled={busy}
             aria-label={m.settings_trusted_certs_forget_aria({ server: cert.serverUrl })}
             onclick={() => void forget(cert)}

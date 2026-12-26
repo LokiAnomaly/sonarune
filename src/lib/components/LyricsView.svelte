@@ -113,7 +113,7 @@
 
   const lineSize = $derived(
     variant === "fullscreen"
-      ? "text-2xl font-bold leading-snug tracking-tight"
+      ? "text-2xl font-semibold leading-snug tracking-tight"
       : "text-[15px] font-semibold leading-snug",
   );
 </script>
@@ -124,7 +124,7 @@
   <div
     bind:this={scroller}
     class="relative min-h-0 flex-1 overflow-y-auto {variant === 'fullscreen'
-      ? 'px-1 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]'
+      ? 'px-1 [container-type:size] [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]'
       : 'px-4 pt-2 pb-24'}"
     onwheel={suspend}
     ontouchmove={suspend}
@@ -135,13 +135,13 @@
     }}
   >
     <!-- Room to center the first and last line. Spacers, not padding: padding
-         cannot shrink, and 2×38vh of it outgrew the view in low windows,
+         cannot shrink, and two such spacers outgrew the view in low windows,
          pushing the sync row below the edge. -->
-    {#if variant === "fullscreen"}<div class="h-[38vh]" aria-hidden="true"></div>{/if}
+    {#if variant === "fullscreen"}<div class="h-[45cqh]" aria-hidden="true"></div>{/if}
     {#if data.synced}
       <div class="flex flex-col {variant === 'fullscreen' ? 'gap-5' : 'gap-3'}">
         {#each data.lines as line, i (i)}
-          {@const phase = i === activeIndex ? "active" : i < activeIndex ? "past" : "future"}
+          {const phase = $derived(i === activeIndex ? "active" : i < activeIndex ? "past" : "future")}
           <button
             type="button"
             data-line={i}
@@ -176,12 +176,17 @@
         {/each}
       </div>
     {/if}
-    {#if variant === "fullscreen"}<div class="h-[38vh]" aria-hidden="true"></div>{/if}
+    {#if variant === "fullscreen"}<div class="h-[45cqh]" aria-hidden="true"></div>{/if}
   </div>
+    {#if data.source}
+      <p class="shrink-0 px-3 pt-1 text-center text-xs text-ink-muted">
+        {m.lyrics_source({ provider: data.source === "lrclib" ? "LRCLIB" : "NetEase" })}
+      </p>
+    {/if}
     {#if data.synced}
       <div class="flex shrink-0 items-center justify-center gap-1.5 border-t border-edge/50 px-3 py-1.5 text-xs text-ink-muted">
         <button
-          class="rounded px-1.5 py-0.5 font-bold transition-colors hover:bg-ink/10 hover:text-ink"
+          class="rounded px-1.5 py-0.5 font-semibold transition-colors hover:bg-ink/10 hover:text-ink"
           onclick={() => lyricsStore.nudgeOffset(-250)}
           aria-label={m.lyrics_sync_later()}
           title={m.lyrics_sync_later()}
@@ -190,7 +195,7 @@
         </button>
         <span class="min-w-14 text-center tabular-nums">{offsetLabel}</span>
         <button
-          class="rounded px-1.5 py-0.5 font-bold transition-colors hover:bg-ink/10 hover:text-ink"
+          class="rounded px-1.5 py-0.5 font-semibold transition-colors hover:bg-ink/10 hover:text-ink"
           onclick={() => lyricsStore.nudgeOffset(250)}
           aria-label={m.lyrics_sync_earlier()}
           title={m.lyrics_sync_earlier()}

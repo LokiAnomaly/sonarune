@@ -501,6 +501,27 @@ export interface LyricsDto {
   synced: boolean;
   offsetMs: number;
   lines: LyricLineDto[];
+  /** The provider they came from; absent for the server's own. */
+  source?: LyricsProvider;
+}
+
+export type LyricsProvider = "lrclib" | "netease";
+
+/** What a provider is asked about. */
+export interface LyricsQuery {
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number;
+}
+
+export interface LyricsSettings {
+  /** Ask online providers at all. */
+  online: boolean;
+  /** Lyrics the server has win over a provider's. */
+  preferLocal: boolean;
+  /** Enabled providers, in the order they are asked. */
+  providers: LyricsProvider[];
 }
 
 export interface GenreDto {

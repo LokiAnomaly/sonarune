@@ -966,6 +966,9 @@ pub struct LyricsDto {
     pub synced: bool,
     pub offset_ms: i64,
     pub lines: Vec<LyricLineDto>,
+    /// The provider they came from; `None` for the server's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -990,6 +993,7 @@ impl LyricsDto {
             synced: false,
             offset_ms: 0,
             lines: Vec::new(),
+            source: None,
         }
     }
 
@@ -1019,7 +1023,13 @@ impl LyricsDto {
                         .collect(),
                 })
                 .collect(),
+            source: None,
         }
+    }
+
+    pub fn with_source(mut self, source: &'static str) -> Self {
+        self.source = Some(source);
+        self
     }
 }
 

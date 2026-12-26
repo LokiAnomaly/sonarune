@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "#lib/selectKeys.js";
   import "../app.css";
   import { onMount } from "svelte";
   import { page } from "$app/state";
@@ -28,10 +29,13 @@
   import { installShortcuts } from "#lib/shortcuts.js";
   import { isTextField } from "#lib/controls.js";
   import { guardDrops } from "#lib/dropGuard.js";
+  import { watchScrollbars } from "#lib/scrollbars.js";
   import { syncTrayLabels } from "#lib/tray.js";
   import { coverUrl } from "#lib/api.js";
   import { ambientColors } from "#lib/ambient.js";
-  import { setCoverHue } from "#lib/theme.js";
+  import { refreshSystemAccent, setCoverHue } from "#lib/theme.js";
+  import { applyMaterial } from "#lib/material.js";
+  import { applyTaskbarCover } from "#lib/taskbarCover.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
 
@@ -68,6 +72,8 @@
   const isStandalone = $derived(page.url.pathname === "/mini" || isProjector);
   const viewLayout = $derived(layoutPreferences.active);
 
+  onMount(() => watchScrollbars());
+
   onMount(() => {
     // Suppress the WebView's default right-click menu (Back / Refresh / Print
     // / Save as …) everywhere except text fields (keep copy/paste there) — a
@@ -90,6 +96,14 @@
       }
       return;
     }
+    // Mica or black, and the Windows accent for those who picked it. Both can
+    // change outside the app, so the accent is read again on focus.
+    applyTaskbarCover();
+    void applyMaterial().then((mica) =>
+      document.documentElement.toggleAttribute("data-native-corners", mica),
+    );
+    void refreshSystemAccent();
+    window.addEventListener("focus", () => void refreshSystemAccent());
     void syncTrayLabels();
     // A session kept without reaching the server (offline grace, or on a
     // certificate that is not trusted) shows its banner right away, not only
@@ -219,7 +233,7 @@
           onclick={() => net.retry()}
         >
           {m.offline_banner()}
-          <span class="rounded-full bg-black/20 px-2 py-0.5">{m.retry()}</span>
+          <span class="rounded-md bg-black/20 px-2 py-0.5">{m.retry()}</span>
         </button>
       {/if}
       <div class="flex min-h-0 flex-1 gap-2 p-2 pb-0">

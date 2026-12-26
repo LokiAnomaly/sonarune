@@ -15,16 +15,20 @@ mod desktop;
 mod diagnostics;
 mod download;
 mod error;
+mod gpu_preference;
 mod history;
 mod identity;
 mod legacy;
 mod library_watch;
+mod lyrics_online;
 mod player;
 mod proto;
+mod shell;
 mod sonic;
 mod sonic_scan;
 mod store;
 mod system_proxy;
+mod taskbar;
 mod tls;
 mod tray;
 mod updater;
@@ -134,6 +138,9 @@ pub fn run() {
     // The credentials follow the identifier as well, before anything reads them.
     commands::init_keyring_service(&context.config().identifier);
 
+    // Before any window: the webview picks its GPU as it starts.
+    gpu_preference::apply();
+
     tauri::Builder::default()
         // A second launch (e.g. while closed to the tray) must not start a
         // second player, tray icon and session on the same device id: it hands
@@ -212,8 +219,14 @@ pub fn run() {
                 }
             } else if matches!(
                 event,
-                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_)
+                tauri::WindowEvent::Resized(_)
+                    | tauri::WindowEvent::Focused(_)
+                    | tauri::WindowEvent::ScaleFactorChanged { .. }
             ) {
+                #[cfg(windows)]
+                if window.label() == "main" {
+                    shell::reposition(window);
+                }
                 tray::sync_main_window_visibility(window.app_handle());
             }
         })
@@ -301,6 +314,11 @@ pub fn run() {
                     tracing::warn!("restoring the session at startup failed: {e}");
                 }
             });
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                shell::setup(&window);
+                taskbar::setup(&window);
+            }
             tray::setup(app.handle())?;
 
             if desktop_settings.start_minimized {
@@ -323,6 +341,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::restore_session,
+            shell::set_window_material,
+            shell::get_system_accent,
+            taskbar::set_taskbar_cover,
             commands::connect,
             commands::quick_connect_start,
             commands::quick_connect_poll,
@@ -389,6 +410,8 @@ pub fn run() {
             commands::set_sleep_timer,
             commands::player_set_speed,
             commands::player_set_stop_after,
+            commands::get_lyrics_settings,
+            commands::set_lyrics_settings,
             commands::get_extras_settings,
             commands::set_extras_settings,
             commands::export_settings,

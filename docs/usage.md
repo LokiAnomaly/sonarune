@@ -210,9 +210,9 @@ detection):
 
 ## 11. Look & feel
 
-- **Look**: AMOLED dark — a true-black ground with a short ladder of near
-  blacks, hairlines instead of light edges, and the playing cover as the only
-  color on the chrome.
+- **Look**: dark, with Mica behind the window (Windows 11) or AMOLED black,
+  chosen under Settings → Window background. The accent comes from the playing
+  cover, from Windows, or from a swatch you pick.
 - **Accent**: follows the playing cover by default (kept readable against the
   black), or pick one of 8 presets or a custom color.
 - **Layout presets**: compact/comfortable lists, grid card size, sidebar width —

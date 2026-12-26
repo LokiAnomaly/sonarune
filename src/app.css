@@ -4,17 +4,17 @@
 @custom-variant short (@media (max-height: 56rem));
 
 /*
- * Design tokens — AMOLED dark (per explicit user request). One theme, no light
- * mode. The window ground is true black and the surfaces are a short ladder of
- * near blacks separated by hairlines, not glass. Only the cover art and the
- * accent carry color: `--cover-*` are set at runtime from the playing cover
- * (routes/+layout.svelte + lib/ambient.ts) and tint the thin seam around the
- * panels, `--color-accent*` are set inline on <html> by lib/theme.ts.
+ * Design tokens. Dark, plus light under Mica; two backgrounds (lib/material.ts):
  *
- * Surface tokens are OPAQUE — a translucent fill over black reads grey and
- * depends on whatever happens to sit behind it. The single exception is
- * `--color-overlay`, the fill of floating overlays, which stays translucent so
- * their backdrop blur has something to do.
+ *  - "mica", the default on Windows 11: the system's Mica material shows through
+ *    a transparent window, and the panels are translucent layers on top of it.
+ *  - "black", the user's choice and the fallback wherever Mica does not exist
+ *    (Windows 10, Linux): AMOLED true black with opaque panels.
+ *
+ * The values below are the black ones; `:root[data-material="mica"]` overrides
+ * them. Under Mica the tokens stay opaque greys, so dialogs, sticky headers and
+ * anything else using `bg-panel` never shows what is behind it; only the window
+ * chrome (`.surface`, `.bg-card`) is translucent.
  */
 @theme {
   --color-base: #000000; /* window ground */
@@ -47,8 +47,16 @@
 
   /* Corner radii. Nothing inside a panel may be rounder than the panel it sits
      in, so these two are the ceiling for everything else. */
-  --radius-panel: 0.75rem; /* 12px -> `rounded-panel` */
-  --radius-overlay: 0.625rem; /* 10px -> `rounded-overlay` */
+  --radius-panel: 0.5rem; /* 8px -> `rounded-panel` */
+  --radius-overlay: 0.5rem; /* 8px -> `rounded-overlay` */
+  /* Windows 11 geometry: 4px on controls, 8px on containers and overlays. */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.5rem;
+
+  /* Fluent motion: fast, decelerating. */
+  --default-transition-duration: 167ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0, 1);
 
   /* 16px body size. Tailwind's own `text-base` is unusable here: with the
      `--color-base` token above it compiles to `color: var(--color-base)` (the
@@ -71,12 +79,13 @@ body {
 }
 
 /*
- * The whole app is a single rounded, floating pane. The OS window is frameless
- * + transparent (tauri.conf.json), so .app-root's rounded corners cut straight
- * to the desktop — no native title bar to square them off. Its ::before tints
- * the ground with the playing cover's colors. The panels above it are opaque,
- * so what stays visible of that is a thin colored seam: the gaps between the
- * panels, the title bar strip and the margin around the player bar.
+ * The window is frameless + transparent (tauri.conf.json). On Windows 11 the
+ * system rounds its corners, and squares them when it is maximized or snapped
+ * (desktop/shell.rs asks DWM to), so the app draws none itself. Elsewhere
+ * `.app-root` rounds them and drops the rounding while maximized.
+ *
+ * Its ::before tints the black ground with the playing cover's colors. Under
+ * Mica the ground is the system material, so there is no tint.
  *
  * `clip`, not `hidden`: a hidden box is still a scroll container, and the
  * ::before's -20% inset gives it room to scroll. A scrollIntoView, a focus
@@ -87,10 +96,17 @@ body {
 .app-root {
   position: relative;
   height: 100vh;
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: clip;
   background-color: var(--color-base);
   box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+:root[data-native-corners] .app-root {
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-maximized] .app-root {
+  border-radius: 0;
 }
 .app-root::before {
   content: "";
@@ -104,6 +120,112 @@ body {
   filter: saturate(1.25);
   opacity: 0.12;
   transition: background 1.6s ease;
+}
+
+/* Mica: the values of WinUI's dark theme. */
+:root[data-material="mica"] {
+  --color-base: #202020; /* SolidBackgroundFillColorBase */
+  --color-panel: #2b2b2b;
+  --color-card: #323232;
+  --color-panel-2: #3a3a3a;
+  --color-overlay: rgb(44 44 44 / 0.86); /* acrylic flyout */
+  --color-edge: rgb(255 255 255 / 0.08);
+  --color-ink: #ffffff;
+  --color-ink-muted: #c5c5c5; /* TextFillColorSecondary */
+  --overlay-blur: 30px;
+  --overlay-saturate: 125%;
+}
+:root[data-material="mica"] .app-root {
+  background-color: transparent;
+  box-shadow: none;
+}
+:root[data-material="mica"] .app-root::before {
+  display: none;
+}
+:root[data-material="mica"] .surface.bg-panel {
+  background-color: rgb(58 58 58 / 0.3); /* LayerFillColorDefault */
+}
+:root[data-material="mica"] .bg-card {
+  background-color: rgb(255 255 255 / 0.05); /* CardBackgroundFillColorDefault */
+}
+
+/* Light Mica: the values of WinUI's light theme. */
+:root[data-material="mica"][data-appearance="light"] {
+  --color-base: #f3f3f3;
+  --color-panel: #f9f9f9;
+  --color-card: #ffffff;
+  --color-panel-2: #eaeaea;
+  --color-overlay: rgb(249 249 249 / 0.9);
+  --color-edge: rgb(0 0 0 / 0.09);
+  --color-ink: #1a1a1a;
+  --color-ink-muted: #5d5d5d;
+  /* Status colors picked for dark are too pale on white. */
+  --color-red-300: #a4262c;
+  --color-red-400: #c42b1c;
+  --color-amber-200: #6b4a00;
+  --color-amber-300: #7a5200;
+  --color-amber-400: #8a5a00;
+  --color-amber-950: #ffe8a3;
+  --color-emerald-300: #0b6a42;
+  --color-red-900: #eeacb2;
+  --color-red-950: #fbd5d8;
+  color-scheme: light;
+}
+:root[data-material="mica"][data-appearance="light"] .surface.bg-panel {
+  background-color: rgb(255 255 255 / 0.5);
+}
+:root[data-material="mica"][data-appearance="light"] .bg-card {
+  background-color: rgb(255 255 255 / 0.7);
+}
+:root[data-appearance="light"] :is(select, input, textarea) {
+  color-scheme: light;
+}
+:root[data-appearance="light"] .overlay {
+  box-shadow:
+    inset 0 0 0 1px var(--color-edge),
+    0 18px 48px -12px rgb(0 0 0 / 0.25);
+}
+:root[data-appearance="light"]:not([data-os="windows"]) ::-webkit-scrollbar-thumb {
+  background-color: rgb(0 0 0 / 0.28);
+}
+:root[data-appearance="light"]:not([data-os="windows"]) ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(0 0 0 / 0.45);
+}
+:root[data-appearance="light"] .skeleton {
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+}
+/* Blurred cover art stays faint, so dark text reads over dark artwork. */
+:root[data-appearance="light"] .cover-backdrop {
+  opacity: 0.4;
+}
+
+/* Views drawn on black or artwork (now playing, visualizer) stay dark. */
+:root[data-appearance="light"] .on-dark {
+  --color-base: #202020;
+  --color-panel: #2b2b2b;
+  --color-card: #323232;
+  --color-panel-2: #3a3a3a;
+  --color-overlay: rgb(44 44 44 / 0.86);
+  --color-edge: rgb(255 255 255 / 0.08);
+  --color-ink: #ffffff;
+  --color-ink-muted: #c5c5c5;
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-amber-950: oklch(27.9% 0.077 45.635);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-red-900: oklch(39.6% 0.141 25.723);
+  --color-red-950: oklch(25.8% 0.092 26.042);
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+:root[data-appearance="light"] .on-dark :is(select, input, textarea) {
+  color-scheme: dark;
+}
+:root[data-appearance="light"] .on-dark .bg-card {
+  background-color: rgb(255 255 255 / 0.05);
 }
 
 /*
@@ -150,24 +272,131 @@ textarea {
   user-select: text;
 }
 
+/*
+ * Scrollbars, the same on every system, after WinUI's ScrollBar: a 2px line
+ * while the pointer is in the window; under the pointer a 6px thumb on a
+ * rounded track with an arrow at each end. Not Windows' native overlay bars
+ * -- those cover the content and, once faded out, cannot be grabbed. These
+ * have a gutter of their own. Do not set `scrollbar-width` or
+ * `scrollbar-color` globally: Chromium then ignores every rule below.
+ * `data-scrollbar` is set by lib/scrollbars.ts.
+ */
+:root {
+  color-scheme: dark;
+  --scrollbar-size: 12px;
+}
+/* ControlStrongFill and its arrows, dark and light. */
+:root,
+:root[data-appearance="light"] .on-dark {
+  --scrollbar-thumb: rgb(255 255 255 / 0.545);
+  --scrollbar-track: rgb(255 255 255 / 0.06);
+  --scrollbar-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+  --scrollbar-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7z' fill='%23fff' fill-opacity='.545'/%3E%3C/svg%3E");
+}
+:root[data-appearance="light"] {
+  --scrollbar-thumb: rgb(0 0 0 / 0.447);
+  --scrollbar-track: rgb(0 0 0 / 0.05);
+  --scrollbar-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 2 7.5 6h-7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 6 .5 2h7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 4 6 .5v7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+  --scrollbar-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 4 2 7.5v-7z' fill='%23000' fill-opacity='.447'/%3E%3C/svg%3E");
+}
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-}
-/* On black a 20% thumb disappears; these sit a step above the hairline. */
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
   border-radius: 6px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
+  background: transparent;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.38);
-  background-clip: padding-box;
-  border: 3px solid transparent;
-}
+::-webkit-scrollbar-corner,
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+/* The transparent border is the pill's inset (12 - 2 * 5 = 2px), and still
+   part of what can be grabbed. */
+::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  background-clip: padding-box;
+  border: 5px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:vertical {
+  min-height: 32px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: 32px;
+}
+/* Shown as long as the pointer is inside the window. */
+:root:hover ::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+}
+/* The arrows keep their room at all times, so nothing jumps when they show. */
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-button:single-button {
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 8px 8px;
+}
+::-webkit-scrollbar-button:single-button:vertical {
+  height: 14px;
+}
+::-webkit-scrollbar-button:single-button:horizontal {
+  width: 14px;
+}
+/* Open: the pointer is over this bar, or dragging its thumb. */
+[data-scrollbar="y"]::-webkit-scrollbar:vertical,
+[data-scrollbar="x"]::-webkit-scrollbar:horizontal {
+  background: var(--scrollbar-track);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-thumb:vertical,
+[data-scrollbar="x"]::-webkit-scrollbar-thumb:horizontal {
+  border-width: 3px;
+  background-color: var(--scrollbar-thumb);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-button:vertical:decrement {
+  background-image: var(--scrollbar-up);
+}
+[data-scrollbar="y"]::-webkit-scrollbar-button:vertical:increment {
+  background-image: var(--scrollbar-down);
+}
+[data-scrollbar="x"]::-webkit-scrollbar-button:horizontal:decrement {
+  background-image: var(--scrollbar-left);
+}
+[data-scrollbar="x"]::-webkit-scrollbar-button:horizontal:increment {
+  background-image: var(--scrollbar-right);
+}
+@media (forced-colors: active) {
+  :root ::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+}
+
+/*
+ * A full-height page's own scroller. It reaches through the page's padding to
+ * the panel's edge, so its bar sits where the shell's does on other pages, and
+ * gives the padding back to its content, gutter included.
+ */
+main {
+  --page-pad: 1.5rem;
+}
+main[data-view-density="compact"] {
+  --page-pad: 0.875rem;
+}
+.edge-scroll {
+  margin-right: calc(-1 * var(--page-pad));
+}
+.edge-scroller {
+  padding-right: calc(var(--page-pad) - var(--scrollbar-size));
+  scrollbar-gutter: stable;
+}
+/* With the A–Z rail: room for it between the content and the bar. */
+.edge-scroller-rail {
+  padding-right: 1.5rem;
+  scrollbar-gutter: stable;
 }
 
 /* Keyboard focus: a visible accent outline on interactive elements that don't
@@ -264,8 +493,8 @@ main[data-view-density="compact"] :where([data-list-row]) {
 /* Route cross-fade via the View Transitions API (see +layout onNavigate). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: ease;
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0, 0, 0, 1);
 }
 
 /* Honor the OS "reduce motion" setting: strip transitions/animations that are
@@ -282,5 +511,252 @@ main[data-view-density="compact"] :where([data-list-row]) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+}
+
+/*
+ * Dropdowns as the Windows 11 ComboBox: a quiet filled button with a thin
+ * chevron, and a rounded acrylic list that marks the choice with an accent
+ * pill. Unlayered on purpose, so it wins over the utilities on each <select>
+ * (which still set width and text size).
+ */
+select {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238a8a8a' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  appearance: none;
+  min-height: 2rem;
+  padding: 0.25rem 2rem 0.25rem 0.75rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.25rem;
+  background: var(--chevron) no-repeat right 0.625rem center / 0.75rem,
+    color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+}
+select:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+}
+select:disabled {
+  opacity: 0.4;
+}
+:root[data-appearance="light"] select {
+  border-bottom-color: rgb(0 0 0 / 0.2);
+  background-color: rgb(255 255 255 / 0.7);
+}
+:root[data-appearance="light"] .on-dark select {
+  border-bottom-color: var(--color-edge);
+  background-color: rgb(255 255 255 / 0.06);
+}
+/* The native list takes the window's colors where it cannot be styled. */
+option {
+  background-color: var(--color-panel);
+  color: var(--color-ink);
+}
+
+/* The list itself can be styled where the WebView supports it (WebView2 does);
+   elsewhere the button above keeps the native list. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    white-space: nowrap;
+    padding-right: 0.625rem;
+    background-image: none;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-inline-start: auto;
+    background: var(--color-ink-muted);
+    mask: var(--chevron) center / contain no-repeat;
+  }
+  select::picker(select) {
+    max-height: min(24rem, 60vh);
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.5rem;
+    background-color: var(--color-overlay);
+    -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
+    backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.26);
+  }
+  option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    margin-block: 2px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.25rem;
+    background-color: transparent;
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  option::checkmark {
+    display: none;
+  }
+  option:hover,
+  option:focus-visible {
+    background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  }
+  option:checked {
+    background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  }
+  option:checked::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 3px;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--color-accent);
+  }
+}
+@media (forced-colors: active) {
+  option:checked::before {
+    background: Highlight;
+  }
+}
+
+/*
+ * Text fields as WinUI's TextBox, a companion to the ComboBox above: a quiet
+ * translucent fill, so Mica shows through, a hairline with a stronger bottom
+ * edge, and a 2px accent line under the field being typed in. Unlayered, so it
+ * wins over the utilities on each field (which still set size and padding).
+ * Borderless fields inside a box of their own (`bg-transparent`: the command
+ * palette) are left alone.
+ */
+:root,
+:root[data-appearance="light"] .on-dark {
+  --field-fill: rgb(255 255 255 / 0.06);
+  --field-fill-hover: rgb(255 255 255 / 0.084);
+  --field-fill-focus: rgb(30 30 30 / 0.7);
+  --field-border: rgb(255 255 255 / 0.07);
+  --field-underline: rgb(255 255 255 / 0.54);
+}
+:root[data-appearance="light"] {
+  --field-fill: rgb(255 255 255 / 0.7);
+  --field-fill-hover: rgb(249 249 249 / 0.5);
+  --field-fill-focus: #fff;
+  --field-border: rgb(0 0 0 / 0.06);
+  --field-underline: rgb(0 0 0 / 0.45);
+}
+:is(
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"]
+  ),
+  textarea
+):not(.bg-transparent) {
+  min-height: 2rem;
+  border: 1px solid var(--field-border);
+  border-bottom-color: var(--field-underline);
+  border-radius: 0.25rem;
+  background-color: var(--field-fill);
+  color: var(--color-ink);
+  outline: none;
+  &:hover:not(:disabled, :focus) {
+    background-color: var(--field-fill-hover);
+  }
+  &:focus {
+    border-bottom-color: var(--color-accent);
+    background-color: var(--field-fill-focus);
+    box-shadow: inset 0 -1px 0 var(--color-accent);
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+/* On/off settings are toggle switches; checkboxes stay for picking items. */
+input[type="checkbox"][role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.5rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-ink-muted);
+  transition: background-color var(--default-transition-duration);
+}
+input[type="checkbox"][role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-ink-muted);
+  transition: transform var(--default-transition-duration) var(--default-transition-timing-function);
+}
+input[type="checkbox"][role="switch"]:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+input[type="checkbox"][role="switch"]:checked::before {
+  background: var(--color-on-accent);
+  transform: translateX(1.25rem);
+}
+input[type="checkbox"][role="switch"]:disabled {
+  opacity: 0.4;
+}
+
+/*
+ * Windows contrast themes. The browser swaps the colors itself but drops every
+ * box-shadow, which is what draws the panel hairlines and the ring-style focus
+ * marks here. A transparent outline is repainted in the theme's colors.
+ */
+@media (forced-colors: active) {
+  .surface,
+  .overlay,
+  .bg-card {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+  /* The row's own focus must not be clipped by the scrolling menu around it. */
+  [role^="menuitem"]:focus-visible {
+    outline-offset: -2px !important;
+  }
+  .nav-pill,
+  input[type="checkbox"][role="switch"]:checked {
+    background: Highlight;
+  }
+  input[type="checkbox"][role="switch"]::before {
+    background: CanvasText;
+  }
+  input[type="checkbox"][role="switch"]:checked::before {
+    background: HighlightText;
+  }
+  [aria-pressed="true"],
+  [aria-current="page"],
+  [role="menuitem"]:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* Filled accent is how a chosen button and a progress bar are told apart. */
+  .bg-accent {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+  /* Color swatches are the content: keep them. */
+  .swatch {
+    forced-color-adjust: none;
   }
 }

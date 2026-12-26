@@ -150,7 +150,7 @@
       <div class="flex h-8 w-8 items-center justify-center rounded-full bg-accent">
         <BrandMark class="h-4.5 w-4.5 text-(--color-on-accent)" />
       </div>
-      <h1 class="text-xl font-extrabold tracking-tight">{m.app_name()}</h1>
+      <h1 class="text-xl font-semibold tracking-tight">{m.app_name()}</h1>
     </div>
     <h2 class="mt-4 text-lg font-medium">{m.setup_title()}</h2>
     <p class="mb-6 text-sm text-ink-muted">{m.setup_subtitle()}</p>
@@ -205,7 +205,7 @@
       </div>
       <button
         type="button"
-        class="w-full rounded-full border border-edge py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
+        class="w-full rounded-md border border-edge py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink"
         onclick={stopQuickConnect}
       >
         {m.setup_back()}
@@ -244,19 +244,19 @@
 
     {#if pendingFingerprint}
       <div class="my-4 rounded-lg border border-amber-700/50 bg-amber-950/30 p-4">
-        <p class="text-sm font-bold text-amber-200">{m.setup_cert_untrusted_title()}</p>
+        <p class="text-sm font-semibold text-amber-200">{m.setup_cert_untrusted_title()}</p>
         <p class="mt-1 text-xs text-ink-muted">{m.setup_cert_untrusted_body()}</p>
-        <p class="mt-3 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+        <p class="mt-3 text-xs font-medium text-ink-muted">
           {m.setup_cert_fingerprint()}
         </p>
-        <p class="mt-1 break-all rounded bg-base px-2 py-1.5 font-mono text-[11px] leading-relaxed text-ink">
+        <p class="mt-1 break-all rounded bg-base px-2 py-1.5 font-mono text-xs leading-relaxed text-ink">
           {pendingFingerprint}
         </p>
         <div class="mt-4 flex gap-2">
           <button
             type="button"
             disabled={busy}
-            class="flex-1 rounded-full bg-accent py-2 text-sm font-bold text-(--color-on-accent) transition-all hover:bg-accent-hover disabled:opacity-50"
+            class="flex-1 rounded-md bg-accent py-2 text-sm font-semibold text-(--color-on-accent) transition-all hover:bg-accent-hover disabled:opacity-50"
             onclick={() => connectWith(pendingFingerprint ?? undefined)}
           >
             {busy ? m.setup_connecting() : m.setup_cert_trust()}
@@ -264,7 +264,7 @@
           <button
             type="button"
             disabled={busy}
-            class="flex-1 rounded-full border border-edge py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
+            class="flex-1 rounded-md border border-edge py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
             onclick={() => (pendingFingerprint = null)}
           >
             {m.setup_back()}
@@ -276,14 +276,14 @@
         type="submit"
         disabled={busy}
         data-testid="setup-connect"
-        class="w-full rounded-full bg-accent py-2.5 text-sm font-bold text-(--color-on-accent) transition-all hover:scale-[1.02] hover:bg-accent-hover disabled:opacity-50"
+        class="w-full rounded-md bg-accent py-2.5 text-sm font-semibold text-(--color-on-accent) transition-all hover:scale-[1.02] hover:bg-accent-hover disabled:opacity-50"
       >
         {busy ? m.setup_connecting() : m.setup_connect()}
       </button>
       <button
         type="button"
         disabled={busy || !serverUrl.trim()}
-        class="mt-2 w-full rounded-full border border-edge py-2 text-sm font-bold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
+        class="mt-2 w-full rounded-md border border-edge py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
         onclick={startQuickConnect}
       >
         {m.setup_use_quick_connect()}

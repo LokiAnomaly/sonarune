@@ -33,7 +33,7 @@
       title={m.album_play()}
     >
       <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-        <path d="M8 5v14l11-7L8 5z" />
+        <path d="M5 5.27c0-1.7 1.83-2.79 3.33-1.97l12.36 6.72a2.25 2.25 0 0 1 0 3.96L8.33 20.7A2.25 2.25 0 0 1 5 18.73z" />
       </svg>
     </button>
   </div>

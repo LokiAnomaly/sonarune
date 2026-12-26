@@ -9,6 +9,9 @@ interface ConfirmRequest {
   confirmLabel: string;
   /** Style the confirm button as destructive (red). */
   danger?: boolean;
+  /** A statement to tick before the confirm button works, for the deletions
+   *  that take more than one file with them. */
+  acknowledge?: string;
 }
 
 class ConfirmStore {

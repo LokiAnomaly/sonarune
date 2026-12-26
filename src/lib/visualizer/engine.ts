@@ -4,6 +4,7 @@ import { unwrapButterchurn } from "./butterchurnInterop";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { m } from "#lib/paraglide/messages.js";
 import { decodeFrame, resampleInterleaved, toMono, toStereo } from "./pcm";
+import { FramePacer } from "./pacing.js";
 
 export type EnergyLevel = "calm" | "medium" | "intense";
 
@@ -41,6 +42,14 @@ const BEAT_COOLDOWN_S = 0.12;
 /** Flux baseline time constant. */
 const BEAT_FLUX_TAU_S = 0.5;
 
+export interface RenderQuality {
+  mesh: [number, number];
+  aa: boolean;
+  dprCap: number;
+  scale: number;
+  fps: number;
+}
+
 /**
  * Bridges the Rust PCM tap into a muted Web Audio graph that Butterchurn
  * analyses. The tap sends interleaved stereo (wire format in `pcm.ts` and
@@ -61,6 +70,8 @@ export class VisualizerEngine {
   #destroyed = false;
   /** Cap on the device-pixel-ratio used when sizing (quality control). */
   #dprCap = 3;
+  #scale = 1;
+  readonly #pacer = new FramePacer(60);
 
   // Energy analysis over the same PCM that feeds the visuals.
   #energyListener: ((state: EnergyState) => void) | null = null;
@@ -173,8 +184,12 @@ export class VisualizerEngine {
       // (src-tauri/src/player/tap.rs, `TapConsumer`).
       await invoke("visualizer_subscribe", { channel, consumer: "visualizer" });
 
-      const loop = () => {
+      const loop = (now: number) => {
         if (created.#destroyed) return;
+        if (!created.#pacer.due(now)) {
+          created.#raf = requestAnimationFrame(loop);
+          return;
+        }
         try {
           created.#visualizer.render();
         } catch (e) {
@@ -288,12 +303,14 @@ export class VisualizerEngine {
     this.#sensitivity.gain.value = Math.max(0.1, multiplier);
   }
 
-  /** Render quality: per-pixel mesh resolution, output AA, and a dpr cap. */
-  setQuality(meshWidth: number, meshHeight: number, antialias: boolean, dprCap: number) {
+  /** Render quality: mesh resolution, output AA, resolution and frame rate. */
+  setQuality({ mesh, aa, dprCap, scale, fps }: RenderQuality) {
     this.#dprCap = dprCap;
+    this.#scale = scale;
+    this.#pacer.fps = fps;
     try {
-      this.#visualizer.setInternalMeshSize(meshWidth, meshHeight);
-      this.#visualizer.setOutputAA(antialias);
+      this.#visualizer.setInternalMeshSize(mesh[0], mesh[1]);
+      this.#visualizer.setOutputAA(aa);
     } catch {
       // older butterchurn without these knobs — ignore
     }
@@ -310,7 +327,7 @@ export class VisualizerEngine {
   }
 
   setSize(width: number, height: number) {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.#dprCap);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.#dprCap) * this.#scale;
     const w = Math.max(1, Math.round(width * dpr));
     const h = Math.max(1, Math.round(height * dpr));
     this.#canvas.width = w;
