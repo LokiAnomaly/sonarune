@@ -1,0 +1,86 @@
+import { Theme } from "theme.slint";
+import { Actions } from "types.slint";
+import { Label, Muted, Field, Button, Toggle } from "widgets.slint";
+import { Tr } from "tr.slint";
+
+export struct ConnectState {
+    server: string,
+    username: string,
+    busy: bool,
+    error: string,
+    notice: string,
+    fingerprint: string,
+    quick-code: string,
+}
+
+export component ConnectScreen inherits Rectangle {
+    in property <ConnectState> state;
+    background: Theme.base;
+    private property <bool> trust-automatically;
+    function submit() {
+        if (!state.busy) {
+            Actions.connect(server.text, user.text, password.text, root.trust-automatically);
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: 380px;
+                spacing: 10px;
+                Label { text: Tr.setup_title; font-size: 24px; font-weight: 800; horizontal-alignment: center; }
+                Muted { text: Tr.setup_subtitle; horizontal-alignment: center; wrap: word-wrap; }
+                if state.notice != "": Label { text: state.notice; wrap: word-wrap; color: Theme.accent; }
+                Muted { text: Tr.setup_server_url; }
+                server := Field {
+                    text: state.server;
+                    placeholder: Tr.setup_server_placeholder;
+                    accepted => { user.grab(); }
+                }
+                Muted { text: Tr.setup_username; }
+                user := Field { text: state.username; accepted => { password.grab(); } }
+                Muted { text: Tr.setup_password; }
+                password := Field { password: true; accepted => { root.submit(); } }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Toggle {
+                        on: root.trust-automatically;
+                        toggled => { root.trust-automatically = !root.trust-automatically; }
+                    }
+                    Muted { text: Tr.setup_accept_invalid_certs; wrap: word-wrap; }
+                }
+                if state.error != "": Label { text: state.error; color: Theme.danger; wrap: word-wrap; }
+                if state.fingerprint != "": Rectangle {
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.warning;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Label { text: Tr.setup_cert_untrusted_title; font-weight: 700; }
+                        Muted { text: Tr.setup_cert_untrusted_body; wrap: word-wrap; }
+                        Muted { text: Tr.setup_cert_fingerprint; }
+                        Label { text: state.fingerprint; wrap: char-wrap; font-size: 12px; }
+                        Button { text: Tr.setup_cert_trust; clicked => { Actions.trust-certificate(); } }
+                    }
+                }
+                Button {
+                    text: state.busy ? Tr.setup_connecting : Tr.setup_connect;
+                    primary: true;
+                    enabled: !state.busy;
+                    clicked => { root.submit(); }
+                }
+                if state.quick-code == "": Button {
+                    text: Tr.setup_use_quick_connect;
+                    clicked => { Actions.quick-connect(server.text, root.trust-automatically); }
+                }
+                if state.quick-code != "": VerticalLayout {
+                    spacing: 6px;
+                    Label { text: state.quick-code; font-size: 32px; font-weight: 800; horizontal-alignment: center; }
+                    Button { text: Tr.cancel; clicked => { Actions.cancel-quick-connect(); } }
+                }
+            }
+        }
+    }
+}

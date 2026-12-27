@@ -1,0 +1,186 @@
+//! What the UI thread owns, and the way onto it from anywhere else.
+
+use std::cell::{Cell, RefCell};
+use std::future::Future;
+use std::rc::Rc;
+use std::time::Duration;
+
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
+use sonarune_core::api::types::TrackDto;
+use sonarune_core::error::{AppError, AppResult};
+use sonarune_core::player::{PlayerState, QueueSnapshot};
+
+use crate::pages::Route;
+use crate::{Card, Covers, LyricLine, MainWindow, QueueRow, Section, Setting, Track};
+
+pub struct Ui {
+    pub window: Weak<MainWindow>,
+    pub cards: Rc<VecModel<Card>>,
+    pub tracks: Rc<VecModel<Track>>,
+    pub sections: Rc<VecModel<Section>>,
+    pub settings: Rc<VecModel<Setting>>,
+    pub queue_rows: Rc<VecModel<QueueRow>>,
+    pub lyrics: Rc<VecModel<LyricLine>>,
+    pub playlists: Rc<VecModel<Card>>,
+
+    pub history: RefCell<Vec<Route>>,
+    /// Counts page loads; a result for an older one is dropped.
+    pub generation: Cell<u64>,
+    /// The tracks behind `tracks` (section 0) or each of `sections`.
+    pub page_tracks: RefCell<Vec<Vec<TrackDto>>>,
+    /// Rows the current grid or list has and the server has in total.
+    pub paged: Cell<(u32, u32)>,
+    pub paging: Cell<bool>,
+
+    pub player: RefCell<PlayerState>,
+    pub queue: RefCell<Option<QueueSnapshot>>,
+    pub muted_volume: Cell<f32>,
+    pub lyrics_for: RefCell<String>,
+
+    pub search_timer: Timer,
+    pub toast_timer: Timer,
+    pub quick_connect: Timer,
+}
+
+thread_local! {
+    static UI: RefCell<Option<Rc<Ui>>> = const { RefCell::new(None) };
+}
+
+fn model<T: Clone + 'static>() -> Rc<VecModel<T>> {
+    Rc::new(VecModel::default())
+}
+
+pub fn install(window: &MainWindow) {
+    let ui = Rc::new(Ui {
+        window: window.as_weak(),
+        cards: model(),
+        tracks: model(),
+        sections: model(),
+        settings: model(),
+        queue_rows: model(),
+        lyrics: model(),
+        playlists: model(),
+        history: RefCell::new(vec![Route::Home]),
+        generation: Cell::new(0),
+        page_tracks: RefCell::default(),
+        paged: Cell::new((0, 0)),
+        paging: Cell::new(false),
+        player: RefCell::default(),
+        queue: RefCell::default(),
+        muted_volume: Cell::new(1.0),
+        lyrics_for: RefCell::default(),
+        search_timer: Timer::default(),
+        toast_timer: Timer::default(),
+        quick_connect: Timer::default(),
+    });
+    window.set_cards(ModelRc::from(ui.cards.clone()));
+    window.set_tracks(ModelRc::from(ui.tracks.clone()));
+    window.set_sections(ModelRc::from(ui.sections.clone()));
+    window.set_settings(ModelRc::from(ui.settings.clone()));
+    window.set_queue(ModelRc::from(ui.queue_rows.clone()));
+    window.set_lyrics(ModelRc::from(ui.lyrics.clone()));
+    window.set_playlists(ModelRc::from(ui.playlists.clone()));
+    window
+        .global::<Covers>()
+        .on_get(|key, _revision| crate::covers::get(&key));
+    UI.set(Some(ui));
+}
+
+/// The UI thread's state; only there.
+pub fn ui() -> Rc<Ui> {
+    UI.with_borrow(|ui| ui.clone().expect("installed before the event loop"))
+}
+
+pub fn on_ui(f: impl FnOnce(&Ui) + Send + 'static) {
+    let _ = slint::invoke_from_event_loop(move || f(&ui()));
+}
+
+/// Run a command off the UI thread and come back with its result.
+pub fn spawn<T: Send + 'static>(
+    work: impl Future<Output = T> + Send + 'static,
+    then: impl FnOnce(&Ui, T) + Send + 'static,
+) {
+    sonarune_core::rt::spawn(async move {
+        let result = work.await;
+        on_ui(move |ui| then(ui, result));
+    });
+}
+
+/// A command with nothing to show but its failure.
+pub fn run(work: impl Future<Output = AppResult<()>> + Send + 'static) {
+    spawn(work, |ui, result| {
+        if let Err(e) = result {
+            ui.fail(&e);
+        }
+    });
+}
+
+impl Ui {
+    pub fn window(&self) -> MainWindow {
+        self.window.unwrap()
+    }
+
+    pub fn toast(&self, text: &str) {
+        self.window().set_toast(text.into());
+        let window = self.window.clone();
+        self.toast_timer
+            .start(TimerMode::SingleShot, Duration::from_secs(4), move || {
+                if let Some(window) = window.upgrade() {
+                    window.set_toast("".into());
+                }
+            });
+    }
+
+    pub fn fail(&self, error: &AppError) {
+        tracing::warn!("{error}");
+        self.toast(&crate::i18n::tf(
+            "error_generic",
+            &[("message", &error.to_string())],
+        ));
+    }
+
+    pub fn check(&self, result: AppResult<()>) {
+        if let Err(e) = result {
+            self.fail(&e);
+        }
+    }
+
+    pub fn covers_changed(&self) {
+        let window = self.window();
+        let covers = window.global::<Covers>();
+        covers.set_revision(covers.get_revision().wrapping_add(1));
+    }
+
+    /// Set the heart on every row showing this item.
+    pub fn mark_favorite(&self, id: &str, favorite: bool) {
+        let mark = |model: &dyn Model<Data = Track>| {
+            for row in 0..model.row_count() {
+                if let Some(mut track) = model.row_data(row) {
+                    if track.id == id {
+                        track.favorite = favorite;
+                        model.set_row_data(row, track);
+                    }
+                }
+            }
+        };
+        mark(&*self.tracks);
+        for section in self.sections.iter() {
+            mark(&section.tracks);
+        }
+        for list in self.page_tracks.borrow_mut().iter_mut() {
+            for track in list.iter_mut().filter(|t| t.id == id) {
+                track.is_favorite = favorite;
+            }
+        }
+        if let Some(queue) = self.queue.borrow_mut().as_mut() {
+            for track in queue.tracks.iter_mut().filter(|t| t.item_id == id) {
+                track.is_favorite = favorite;
+            }
+        }
+        let mut now = self.window().get_now();
+        if now.track.id == id {
+            now.track.favorite = favorite;
+            self.window().set_now(now);
+        }
+    }
+}

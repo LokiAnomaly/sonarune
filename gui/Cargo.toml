@@ -1,0 +1,25 @@
+[package]
+name = "sonarune-slint"
+version = "0.8.0"
+description = "Sonarune's native Slint interface on sonarune-core"
+authors = ["Ariazonaa"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Ariazonaa/sonarune"
+edition = "2021"
+workspace = "../src-tauri"
+
+[dependencies]
+sonarune-core = { path = "../core" }
+slint = "1.19.1"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "sync", "time", "macros"] }
+serde_json = "1.0.157"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# The same per-user directories Tauri resolves for the WebView app.
+dirs = "6"
+# Cover art: the formats Jellyfin serves.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+serde_json = "1.0.157"

@@ -901,5 +901,6 @@
   "settings_material_black": "AMOLED black",
   "settings_accent_system": "Windows accent",
   "settings_taskbar_cover": "Album cover in the taskbar preview",
-  "settings_taskbar_cover_hint": "Shown instead of the window when you point at the taskbar icon, and in Alt+Tab. Windows only."
+  "settings_taskbar_cover_hint": "Shown instead of the window when you point at the taskbar icon, and in Alt+Tab. Windows only.",
+  "nav_back": "Back"
 }

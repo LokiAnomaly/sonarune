@@ -1,0 +1,405 @@
+//! The settings page: a list of rows built from the core's settings, and what a
+//! change to one of them does.
+
+use slint::{ModelRc, SharedString, VecModel};
+use sonarune_core::cache::CacheInfo;
+use sonarune_core::commands;
+use sonarune_core::error::AppResult;
+use sonarune_core::lyrics_online::LyricsSettings;
+use sonarune_core::player::{CrossfadeMode, DspParams, ExtrasSettings, PlaybackSettings};
+
+use crate::backend::core;
+use crate::i18n::{self, t, tf};
+use crate::ui::{spawn, Ui};
+use crate::Setting;
+
+pub const LANGUAGE_KEY: &str = "slint.language";
+const EQ_BANDS: [&str; 10] = [
+    "31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz",
+];
+
+#[derive(Clone)]
+struct Values {
+    account: String,
+    playback: PlaybackSettings,
+    /// (id, name)
+    devices: Vec<(String, String)>,
+    dsp: DspParams,
+    extras: ExtrasSettings,
+    lyrics: LyricsSettings,
+    cache: CacheInfo,
+}
+
+thread_local! {
+    static VALUES: std::cell::RefCell<Option<Values>> = const { std::cell::RefCell::new(None) };
+}
+
+async fn read() -> AppResult<Values> {
+    let state = &core().state;
+    let account = match commands::restore_stored_session(state).await? {
+        Some(session) => format!("{} @ {}", session.username, session.server_url),
+        None => String::new(),
+    };
+    Ok(Values {
+        account,
+        playback: commands::get_playback_settings(state).await?,
+        devices: commands::list_audio_devices()
+            .await
+            .devices
+            .into_iter()
+            .map(|d| (d.id, d.name))
+            .collect(),
+        dsp: commands::get_audio_settings(state).await?,
+        extras: commands::get_extras_settings(state).await?,
+        lyrics: commands::get_lyrics_settings(state).await?,
+        cache: commands::get_cache_info(&core().covers).await?,
+    })
+}
+
+fn row(kind: &str, key: &str, label: String) -> Setting {
+    Setting {
+        key: key.into(),
+        kind: kind.into(),
+        label: label.into(),
+        ..Setting::default()
+    }
+}
+
+fn header(label: &str) -> Setting {
+    row("header", "", t(label))
+}
+
+fn toggle(key: &str, label: &str, hint: &str, on: bool) -> Setting {
+    Setting {
+        detail: if hint.is_empty() {
+            SharedString::default()
+        } else {
+            t(hint).into()
+        },
+        value: f32::from(u8::from(on)),
+        ..row("toggle", key, t(label))
+    }
+}
+
+fn slider(key: &str, label: String, value: f32, min: f32, max: f32, display: String) -> Setting {
+    Setting {
+        value,
+        min,
+        max,
+        display: display.into(),
+        ..row("slider", key, label)
+    }
+}
+
+fn choice(key: &str, label: &str, options: Vec<String>, selected: usize) -> Setting {
+    let options: Vec<SharedString> = options.into_iter().map(Into::into).collect();
+    Setting {
+        value: selected as f32,
+        options: ModelRc::new(VecModel::from(options)),
+        ..row("choice", key, t(label))
+    }
+}
+
+fn button(key: &str, label: String, detail: String, caption: &str) -> Setting {
+    Setting {
+        detail: detail.into(),
+        display: t(caption).into(),
+        ..row("button", key, label)
+    }
+}
+
+fn db(value: f32) -> String {
+    format!("{value:+.1} dB")
+}
+
+fn build(v: &Values) -> Vec<Setting> {
+    let mut rows = vec![
+        header("settings_account"),
+        button(
+            "sign-out",
+            v.account.clone(),
+            String::new(),
+            "settings_sign_out",
+        ),
+        header("settings_playback"),
+    ];
+    rows.push(choice(
+        "crossfade-mode",
+        "settings_crossfade",
+        vec![
+            t("settings_crossfade_off"),
+            t("settings_crossfade_smart"),
+            t("settings_crossfade_always"),
+        ],
+        match v.playback.crossfade_mode {
+            CrossfadeMode::Off => 0,
+            CrossfadeMode::Smart => 1,
+            CrossfadeMode::Always => 2,
+        },
+    ));
+    if v.playback.crossfade_mode != CrossfadeMode::Off {
+        rows.push(slider(
+            "crossfade-seconds",
+            t("settings_crossfade"),
+            v.playback.crossfade_seconds,
+            1.0,
+            12.0,
+            tf(
+                "settings_crossfade_seconds",
+                &[("seconds", &format!("{:.0}", v.playback.crossfade_seconds))],
+            ),
+        ));
+        rows.push(toggle(
+            "beat",
+            "settings_beat_transitions",
+            "",
+            v.playback.beat_transitions,
+        ));
+    }
+    let mut names = vec![t("settings_output_default")];
+    names.extend(v.devices.iter().map(|d| d.1.clone()));
+    let selected = v
+        .playback
+        .output_device
+        .as_ref()
+        .and_then(|id| v.devices.iter().position(|d| &d.0 == id))
+        .map_or(0, |i| i + 1);
+    rows.push(choice("device", "settings_output_device", names, selected));
+
+    rows.push(header("settings_equalizer"));
+    rows.push(toggle(
+        "normalization",
+        "settings_normalization",
+        "settings_normalization_hint",
+        v.dsp.normalization_enabled,
+    ));
+    if v.dsp.normalization_enabled {
+        rows.push(toggle(
+            "album-gain",
+            "settings_normalization_album",
+            "settings_normalization_album_hint",
+            v.dsp.album_normalization,
+        ));
+        rows.push(slider(
+            "preamp",
+            t("settings_preamp"),
+            v.dsp.preamp_db,
+            -15.0,
+            15.0,
+            db(v.dsp.preamp_db),
+        ));
+    }
+    rows.push(toggle("eq", "settings_eq_enable", "", v.dsp.eq_enabled));
+    if v.dsp.eq_enabled {
+        for (band, name) in EQ_BANDS.iter().enumerate() {
+            let gain = v.dsp.eq_gains_db[band];
+            rows.push(slider(
+                &format!("eq-{band}"),
+                (*name).to_string(),
+                gain,
+                -12.0,
+                12.0,
+                db(gain),
+            ));
+        }
+    }
+
+    rows.push(header("settings_autodj"));
+    rows.push(toggle(
+        "autodj",
+        "settings_autodj",
+        "settings_autodj_hint",
+        v.extras.auto_dj_enabled,
+    ));
+    rows.push(header("settings_history"));
+    rows.push(toggle(
+        "history",
+        "settings_history_record",
+        "settings_history_record_hint",
+        v.extras.record_history,
+    ));
+
+    rows.push(header("lyrics_title"));
+    rows.push(toggle(
+        "lyrics-online",
+        "settings_lyrics_online",
+        "settings_lyrics_online_hint",
+        v.lyrics.online,
+    ));
+    if v.lyrics.online {
+        rows.push(toggle(
+            "lyrics-local",
+            "settings_lyrics_prefer_local",
+            "settings_lyrics_prefer_local_hint",
+            v.lyrics.prefer_local,
+        ));
+    }
+
+    rows.push(header("settings_language"));
+    rows.push(choice(
+        "language",
+        "settings_language",
+        vec!["English".into(), "Deutsch".into()],
+        usize::from(i18n::german()),
+    ));
+
+    rows.push(header("settings_cover_cache"));
+    let size = format!("{:.1} MB", v.cache.size_bytes as f64 / (1024.0 * 1024.0));
+    let count = v.cache.file_count.to_string();
+    let form = if v.cache.file_count == 1 {
+        "settings_cache_usage_one"
+    } else {
+        "settings_cache_usage_many"
+    };
+    rows.push(button(
+        "clear-cache",
+        tf(form, &[("size", &size), ("count", &count)]),
+        String::new(),
+        "settings_cache_clear",
+    ));
+    rows
+}
+
+impl Ui {
+    pub fn load_settings(&self) {
+        let generation = self.generation.get();
+        spawn(read(), move |ui, result| {
+            if ui.generation.get() != generation {
+                return;
+            }
+            match result {
+                Ok(values) => {
+                    ui.settings.set_vec(build(&values));
+                    VALUES.set(Some(values));
+                }
+                Err(e) => ui.fail(&e),
+            }
+        });
+    }
+
+    pub fn change_setting(&self, key: &str, value: f32) {
+        let state = &core().state;
+        match key {
+            "sign-out" => return self.sign_out(),
+            "clear-cache" => {
+                let generation = self.generation.get();
+                return spawn(
+                    commands::clear_cover_cache(&core().covers),
+                    move |ui, result| match result {
+                        Ok(_) => {
+                            crate::covers::clear();
+                            ui.toast(&t("settings_cache_cleared"));
+                            if ui.generation.get() == generation {
+                                ui.load_settings();
+                            }
+                        }
+                        Err(e) => ui.fail(&e),
+                    },
+                );
+            }
+            "language" => {
+                let german = value > 0.5;
+                let saved = state
+                    .store
+                    .set(LANGUAGE_KEY, if german { "de" } else { "en" });
+                self.check(saved);
+                i18n::set_german(&self.window(), german);
+                return self.load();
+            }
+            _ => {}
+        }
+        let Some(mut v) = VALUES.with_borrow(Clone::clone) else {
+            return;
+        };
+        let on = value > 0.5;
+        enum Area {
+            Playback,
+            Dsp,
+            Extras,
+            Lyrics,
+        }
+        let area = match key {
+            "crossfade-mode" => {
+                v.playback.crossfade_mode = match value as u32 {
+                    1 => CrossfadeMode::Smart,
+                    2 => CrossfadeMode::Always,
+                    _ => CrossfadeMode::Off,
+                };
+                Area::Playback
+            }
+            "crossfade-seconds" => {
+                v.playback.crossfade_seconds = value.round();
+                Area::Playback
+            }
+            "beat" => {
+                v.playback.beat_transitions = on;
+                Area::Playback
+            }
+            "device" => {
+                let device = (value as usize)
+                    .checked_sub(1)
+                    .and_then(|i| v.devices.get(i));
+                v.playback.output_device = device.map(|d| d.0.clone());
+                v.playback.output_device_name = device.map(|d| d.1.clone());
+                Area::Playback
+            }
+            "normalization" => {
+                v.dsp.normalization_enabled = on;
+                Area::Dsp
+            }
+            "album-gain" => {
+                v.dsp.album_normalization = on;
+                Area::Dsp
+            }
+            "preamp" => {
+                v.dsp.preamp_db = value;
+                Area::Dsp
+            }
+            "eq" => {
+                v.dsp.eq_enabled = on;
+                Area::Dsp
+            }
+            "autodj" => {
+                v.extras.auto_dj_enabled = on;
+                Area::Extras
+            }
+            "history" => {
+                v.extras.record_history = on;
+                Area::Extras
+            }
+            "lyrics-online" => {
+                v.lyrics.online = on;
+                Area::Lyrics
+            }
+            "lyrics-local" => {
+                v.lyrics.prefer_local = on;
+                Area::Lyrics
+            }
+            _ => {
+                let Some(band) = key
+                    .strip_prefix("eq-")
+                    .and_then(|b| b.parse::<usize>().ok())
+                else {
+                    return;
+                };
+                let Some(gain) = v.dsp.eq_gains_db.get_mut(band) else {
+                    return;
+                };
+                *gain = value;
+                Area::Dsp
+            }
+        };
+        VALUES.set(Some(v.clone()));
+        self.settings.set_vec(build(&v));
+        crate::ui::run(async move {
+            match area {
+                Area::Playback => commands::set_playback_settings(state, v.playback)
+                    .await
+                    .map(|_| ()),
+                Area::Dsp => commands::set_audio_settings(state, v.dsp).await,
+                Area::Extras => commands::set_extras_settings(state, v.extras).await,
+                Area::Lyrics => commands::set_lyrics_settings(state, v.lyrics).await,
+            }
+        });
+    }
+}

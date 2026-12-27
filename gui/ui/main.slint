@@ -1,0 +1,283 @@
+import { Theme, Icons } from "theme.slint";
+import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, Actions, Covers } from "types.slint";
+import { Label, Muted, Field, IconButton, Button, Icon } from "widgets.slint";
+import { PageHeader, CardGrid, TrackList, SectionList } from "library.slint";
+import { ConnectScreen, ConnectState } from "connect.slint";
+import { PlayerBar, QueuePanel, LyricsPanel, NowPlaying } from "player.slint";
+import { SettingsList } from "settings.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Tr } from "tr.slint";
+
+export { Theme, Tr, Actions, Covers }
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <string> kind;
+    in property <string> current;
+    property <bool> active: current == kind;
+    height: 36px;
+    border-radius: 8px;
+    background: active || area.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { Actions.navigate(root.kind, ""); }
+    HorizontalLayout {
+        padding-left: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; colorize: root.active ? Theme.accent : Theme.ink-muted; }
+        }
+        Label { text: root.text; color: root.active ? Theme.ink : Theme.ink-muted; font-weight: 600; }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.navigate(root.kind, ""); }
+    }
+}
+
+component MenuItem inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 32px;
+    border-radius: 6px;
+    background: area.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    Label { x: 10px; width: parent.width - 20px; height: parent.height; text: root.text; font-size: 13px; }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Sonarune";
+    icon: @image-url("../../src-tauri/icons/icon.png");
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 900px;
+    min-height: 600px;
+    background: Theme.base;
+    default-font-size: 14px;
+
+    in property <string> screen: "loading"; // loading | connect | app
+    in property <ConnectState> connect-state;
+    in property <Page> page;
+    in property <string> nav;
+    in property <bool> can-back;
+    in property <[Card]> cards;
+    in property <[Track]> tracks;
+    in property <[Section]> sections;
+    in property <[Setting]> settings;
+    in property <NowPlaying> now;
+    in property <[QueueRow]> queue;
+    in property <string> queue-summary;
+    in property <[LyricLine]> lyrics;
+    in property <int> lyric-active: -1;
+    in property <string> lyrics-status;
+    in property <[Card]> playlists;
+    in property <string> toast;
+    in-out property <bool> queue-open;
+    in-out property <bool> lyrics-open;
+    callback lyrics-shown();
+
+    // Context menu of a track.
+    property <bool> menu-open;
+    property <bool> picking-playlist;
+    property <Track> menu-track;
+    property <length> menu-x;
+    property <length> menu-y;
+    function open-menu(track: Track, x: length, y: length) {
+        menu-track = track;
+        menu-x = x;
+        menu-y = y;
+        picking-playlist = false;
+        menu-open = true;
+    }
+    function act(action: string) {
+        Actions.track-action(action, menu-track);
+        menu-open = false;
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                if (root.menu-open) { root.menu-open = false; } else { Actions.back(); }
+                return accept;
+            }
+            if (e.text == " " && root.screen == "app") {
+                Actions.player("toggle");
+                return accept;
+            }
+            if (e.modifiers.control && e.text == Key.RightArrow) { Actions.player("next"); return accept; }
+            if (e.modifiers.control && e.text == Key.LeftArrow) { Actions.player("prev"); return accept; }
+            if (e.modifiers.alt && e.text == Key.LeftArrow) { Actions.back(); return accept; }
+            if (e.modifiers.control && (e.text == "k" || e.text == "f") && root.screen == "app") {
+                Actions.navigate("search", "");
+                return accept;
+            }
+            reject
+        }
+    }
+
+    if screen == "loading": Muted { text: Tr.session_restoring; horizontal-alignment: center; }
+    if screen == "connect": ConnectScreen { state: root.connect-state; }
+    if screen == "app": VerticalLayout {
+        HorizontalLayout {
+            vertical-stretch: 1;
+            Rectangle {
+                width: 208px;
+                background: Theme.panel;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 2px;
+                    alignment: start;
+                    Label { text: "Sonarune"; font-size: 18px; font-weight: 800; height: 40px; }
+                    NavItem { text: Tr.nav_home; icon: Icons.home; kind: "home"; current: root.nav; }
+                    NavItem { text: Tr.nav_search; icon: Icons.search; kind: "search"; current: root.nav; }
+                    NavItem { text: Tr.nav_albums; icon: Icons.albums; kind: "albums"; current: root.nav; }
+                    NavItem { text: Tr.nav_artists; icon: Icons.artists; kind: "artists"; current: root.nav; }
+                    NavItem { text: Tr.nav_songs; icon: Icons.songs; kind: "songs"; current: root.nav; }
+                    NavItem { text: Tr.nav_playlists; icon: Icons.playlists; kind: "playlists"; current: root.nav; }
+                    NavItem { text: Tr.nav_collections; icon: Icons.collections; kind: "collections"; current: root.nav; }
+                    NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
+                    NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
+                    NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
+                }
+            }
+            Rectangle { width: 1px; background: Theme.edge; }
+
+            content := VerticalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                padding-left: 18px;
+                padding-top: 12px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-right: 18px;
+                    IconButton { icon: Icons.back; label: Tr.nav_back; enabled: root.can-back; clicked => { Actions.back(); } }
+                    if root.nav == "search": Field {
+                        horizontal-stretch: 1;
+                        placeholder: Tr.search_placeholder;
+                        init => { self.grab(); }
+                        edited => { Actions.search(self.text); }
+                    }
+                    // Keeps the column as wide as the window when there is no field.
+                    if root.nav != "search": Rectangle { horizontal-stretch: 1; }
+                }
+                if page.layout != "settings" && page.title != "": PageHeader { page: root.page; }
+                if page.layout == "settings": Label { text: page.title; font-size: 28px; font-weight: 800; }
+                if page.error != "": VerticalLayout {
+                    spacing: 8px;
+                    Label { text: page.error; color: Theme.danger; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: start;
+                        Button { text: Tr.retry; clicked => { Actions.header-action("retry"); } }
+                    }
+                }
+                if page.loading: Muted { text: "…"; font-size: 22px; }
+                if page.empty != "": Muted { text: page.empty; wrap: word-wrap; }
+                if page.layout == "grid": CardGrid { cards: root.cards; vertical-stretch: 1; }
+                if page.layout == "tracks": TrackList {
+                    vertical-stretch: 1;
+                    tracks: root.tracks;
+                    numbered: root.page.numbered;
+                    playing-id: root.now.track.id;
+                    menu(t, x, y) => { root.open-menu(t, x, y); }
+                }
+                if page.layout == "sections": sections-scroll := ScrollView {
+                    vertical-stretch: 1;
+                    SectionList {
+                        sections: root.sections;
+                        playing-id: root.now.track.id;
+                        available: sections-scroll.visible-width;
+                        menu(t, x, y) => { root.open-menu(t, x, y); }
+                    }
+                }
+                if page.layout == "settings": SettingsList { settings: root.settings; vertical-stretch: 1; }
+                if page.layout == "": Rectangle { vertical-stretch: 1; }
+            }
+
+            if root.lyrics-open: LyricsPanel {
+                width: 320px;
+                lines: root.lyrics;
+                active: root.lyric-active;
+                status: root.lyrics-status;
+                close => { root.lyrics-open = false; }
+            }
+            if root.queue-open: QueuePanel {
+                width: 320px;
+                rows: root.queue;
+                summary: root.queue-summary;
+                close => { root.queue-open = false; }
+            }
+        }
+        PlayerBar {
+            now: root.now;
+            queue-open: root.queue-open;
+            lyrics-open: root.lyrics-open;
+            toggle-queue => {
+                root.queue-open = !root.queue-open;
+                if (root.queue-open) { root.lyrics-open = false; }
+            }
+            toggle-lyrics => {
+                root.lyrics-open = !root.lyrics-open;
+                if (root.lyrics-open) {
+                    root.queue-open = false;
+                    root.lyrics-shown();
+                }
+            }
+        }
+    }
+
+    if menu-open: TouchArea {
+        clicked => { root.menu-open = false; }
+        Rectangle {
+            width: 220px;
+            height: menu-layout.preferred-height;
+            x: clamp(root.menu-x, 4px, root.width - self.width - 4px);
+            y: clamp(root.menu-y, 4px, root.height - self.height - 4px);
+            background: Theme.overlay;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            TouchArea { }
+            menu-layout := VerticalLayout {
+                padding: 4px;
+                if !root.picking-playlist: MenuItem { text: Tr.album_play_next; clicked => { root.act("play-next"); } }
+                if !root.picking-playlist: MenuItem { text: Tr.album_add_to_queue; clicked => { root.act("play-last"); } }
+                if !root.picking-playlist: MenuItem { text: Tr.ctx_instant_mix; clicked => { root.act("mix"); } }
+                if !root.picking-playlist: MenuItem {
+                    text: root.menu-track.favorite ? Tr.favorite_remove : Tr.favorite_add;
+                    clicked => { root.act("favorite"); }
+                }
+                if !root.picking-playlist: MenuItem { text: Tr.add_to_playlist + " ›"; clicked => { root.picking-playlist = true; } }
+                if !root.picking-playlist && root.menu-track.album-id != "": MenuItem { text: Tr.ctx_go_to_album; clicked => { root.act("album"); } }
+                if !root.picking-playlist && root.menu-track.artist-id != "": MenuItem { text: Tr.ctx_go_to_artist; clicked => { root.act("artist"); } }
+                for playlist in root.picking-playlist ? root.playlists : []: MenuItem {
+                    text: playlist.title;
+                    clicked => {
+                        root.menu-open = false;
+                        Actions.track-action("add:" + playlist.id, root.menu-track);
+                    }
+                }
+            }
+        }
+    }
+
+    if toast != "": Rectangle {
+        y: root.height - 150px;
+        x: (root.width - self.width) / 2;
+        width: min(toast-text.preferred-width + 32px, root.width - 40px);
+        height: 36px;
+        border-radius: 18px;
+        background: Theme.overlay;
+        border-width: 1px;
+        border-color: Theme.edge;
+        toast-text := Label { x: 16px; width: parent.width - 32px; height: parent.height; text: root.toast; }
+    }
+}

@@ -1,0 +1,248 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Track, QueueRow, LyricLine, Actions } from "types.slint";
+import { Label, Muted, Art, IconButton, Slider, Button } from "widgets.slint";
+import { Tr } from "tr.slint";
+
+export struct NowPlaying {
+    present: bool,
+    track: Track,
+    playing: bool,
+    loading: bool,
+    position: float, // ms
+    duration: float, // ms
+    position-text: string,
+    duration-text: string,
+    volume: float,
+    shuffle: int, // 0 off, 1 tracks, 2 albums
+    repeat: int, // 0 off, 1 all, 2 one
+}
+
+export component PlayerBar inherits Rectangle {
+    in property <NowPlaying> now;
+    in property <bool> queue-open;
+    in property <bool> lyrics-open;
+    callback toggle-queue();
+    callback toggle-lyrics();
+    height: 92px;
+    background: Theme.panel;
+    Rectangle { y: 0; height: 1px; background: Theme.edge; }
+    property <length> side: max(220px, self.width * 0.27);
+
+    // Track
+    HorizontalLayout {
+        x: 14px;
+        width: root.side - 14px;
+        spacing: 12px;
+        if now.present: VerticalLayout {
+            alignment: center;
+            Art { width: 60px; height: 60px; cover: now.track.cover; fallback: Icons.songs; }
+        }
+        VerticalLayout {
+            alignment: center;
+            preferred-width: 0px;
+            horizontal-stretch: 1;
+            Label { text: now.present ? now.track.title : Tr.player_nothing_playing; font-weight: 600; }
+            Muted {
+                text: now.track.artist;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (now.track.artist-id != "") { Actions.navigate("artist", now.track.artist-id); }
+                    }
+                }
+            }
+        }
+        if now.present: VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: now.track.favorite ? Icons.heart-filled : Icons.heart;
+                active: now.track.favorite;
+                label: now.track.favorite ? Tr.favorite_remove : Tr.favorite_add;
+                clicked => { Actions.track-action("favorite", now.track); }
+            }
+        }
+    }
+
+    // Transport and seek bar
+    VerticalLayout {
+        x: root.side + 16px;
+        width: root.width - 2 * root.side - 32px;
+        alignment: center;
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            IconButton {
+                icon: Icons.shuffle;
+                active: now.shuffle != 0;
+                label: now.shuffle == 0 ? Tr.player_shuffle_off : now.shuffle == 1 ? Tr.player_shuffle_tracks : Tr.player_shuffle_albums;
+                clicked => { Actions.player("shuffle"); }
+            }
+            IconButton { icon: Icons.prev; label: Tr.player_previous; enabled: now.present; clicked => { Actions.player("prev"); } }
+            IconButton {
+                icon: now.playing ? Icons.pause : Icons.play;
+                label: now.playing ? Tr.player_pause : Tr.player_play;
+                filled: true;
+                enabled: now.present;
+                opacity: now.loading ? 0.6 : 1;
+                clicked => { Actions.player("toggle"); }
+            }
+            IconButton { icon: Icons.next; label: Tr.player_next; enabled: now.present; clicked => { Actions.player("next"); } }
+            IconButton {
+                icon: now.repeat == 2 ? Icons.repeat-one : Icons.repeat;
+                active: now.repeat != 0;
+                label: now.repeat == 0 ? Tr.player_repeat_off : now.repeat == 1 ? Tr.player_repeat_all : Tr.player_repeat_one;
+                clicked => { Actions.player("repeat"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Muted { width: 40px; horizontal-alignment: right; text: now.position-text; }
+            Slider {
+                horizontal-stretch: 1;
+                maximum: max(1, now.duration);
+                value: now.position;
+                committed(v) => { Actions.seek(v); }
+            }
+            Muted { width: 40px; text: now.duration-text; }
+        }
+    }
+
+    // Volume and panels
+    HorizontalLayout {
+        x: root.width - root.side;
+        width: root.side - 14px;
+        alignment: end;
+        spacing: 4px;
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.lyrics; label: Tr.lyrics_show; active: root.lyrics-open; clicked => { root.toggle-lyrics(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.queue; label: Tr.queue_show; active: root.queue-open; clicked => { root.toggle-queue(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: now.volume <= 0 ? Icons.muted : Icons.volume;
+                label: now.volume <= 0 ? Tr.player_unmute : Tr.player_mute;
+                clicked => { Actions.player("mute"); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Slider {
+                width: 100px;
+                value: now.volume;
+                live: true;
+                committed(v) => { Actions.volume(v); }
+            }
+        }
+    }
+}
+
+export component QueuePanel inherits Rectangle {
+    in property <[QueueRow]> rows;
+    in property <string> summary;
+    callback close();
+    background: Theme.panel;
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Label { text: Tr.queue_title; font-size: 16px; font-weight: 700; }
+                Muted { text: root.summary; }
+            }
+            Button { text: Tr.queue_clear; enabled: rows.length > 0; clicked => { Actions.queue-clear(); } }
+            IconButton { icon: Icons.close; label: Tr.queue_title; clicked => { root.close(); } }
+        }
+        if rows.length == 0: Muted { text: Tr.queue_empty; horizontal-alignment: center; vertical-stretch: 1; }
+        if rows.length > 0: ListView {
+            for row in root.rows: Rectangle {
+                height: 48px;
+                border-radius: 6px;
+                background: row.current || area.has-hover ? Theme.panel-2 : transparent;
+                area := TouchArea {
+                    clicked => { Actions.queue-jump(row.index); }
+                }
+                HorizontalLayout {
+                    padding-left: 6px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Art { width: 36px; height: 36px; cover: row.track.cover; fallback: Icons.songs; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        preferred-width: 0px;
+                        horizontal-stretch: 1;
+                        Label { text: row.track.title; color: row.current ? Theme.accent : Theme.ink; font-size: 13px; }
+                        Muted { text: row.track.artist; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: Icons.close;
+                            icon-size: 13px;
+                            label: Tr.queue_remove;
+                            clicked => { Actions.queue-remove(row.index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component LyricsPanel inherits Rectangle {
+    in property <[LyricLine]> lines;
+    in property <int> active;
+    in property <string> status;
+    callback close();
+    background: Theme.panel;
+    function follow(y: length) {
+        scroll.content-y = -clamp(y - scroll.height / 3, 0px, max(0px, scroll.content-height - scroll.height));
+    }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            Label { text: Tr.lyrics_title; font-size: 16px; font-weight: 700; horizontal-stretch: 1; }
+            IconButton { icon: Icons.close; label: Tr.lyrics_title; clicked => { root.close(); } }
+        }
+        if root.status != "": Muted { text: root.status; wrap: word-wrap; }
+        scroll := Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: max(self.height, column.preferred-height);
+            column := VerticalLayout {
+                alignment: start;
+                width: scroll.width;
+                for line[i] in root.lines: Rectangle {
+                    property <bool> current: i == root.active;
+                    changed current => { if (current) { root.follow(self.y); } }
+                    height: text.preferred-height + 14px;
+                    text := Text {
+                        x: 6px;
+                        width: parent.width - 12px;
+                        text: line.text == "" ? "♪" : line.text;
+                        wrap: word-wrap;
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: current || line.start-ms < 0 ? Theme.ink : Theme.ink-muted;
+                    }
+                    TouchArea {
+                        enabled: line.start-ms >= 0;
+                        mouse-cursor: pointer;
+                        clicked => { Actions.lyric-seek(line.start-ms); }
+                    }
+                }
+            }
+        }
+    }
+}

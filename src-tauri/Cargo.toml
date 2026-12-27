@@ -54,4 +54,4 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dw
 [dev-dependencies]
 
 [workspace]
-members = ["../core"]
+members = ["../core", "../gui"]

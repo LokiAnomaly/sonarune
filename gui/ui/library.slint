@@ -1,0 +1,242 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Card, Track, Section, Page, Actions } from "types.slint";
+import { Label, Muted, Art, IconButton, Button, Icon } from "widgets.slint";
+import { Tr } from "tr.slint";
+
+export component CardTile inherits Rectangle {
+    in property <Card> card;
+    width: 168px;
+    height: 222px;
+    border-radius: 8px;
+    background: area.has-hover || play.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: card.title;
+    accessible-action-default => { Actions.navigate(card.kind, card.id); }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.navigate(card.kind, card.id); }
+    }
+    Art {
+        x: 9px;
+        y: 9px;
+        width: 150px;
+        height: 150px;
+        cover: card.cover;
+        round: card.kind == "artist";
+        fallback: card.kind == "artist" ? Icons.artists : card.kind == "genre" ? Icons.genres
+            : card.kind == "playlist" ? Icons.playlists : Icons.albums;
+    }
+    Label {
+        x: 9px;
+        y: 166px;
+        width: 150px;
+        height: 20px;
+        text: card.title;
+        font-weight: 600;
+    }
+    Muted {
+        x: 9px;
+        y: 188px;
+        width: 150px;
+        height: 18px;
+        text: card.subtitle;
+    }
+    property <bool> playable: card.kind == "album" || card.kind == "playlist" || card.kind == "collection";
+    Rectangle {
+        x: 115px;
+        y: 115px;
+        width: 38px;
+        height: 38px;
+        border-radius: 19px;
+        background: Theme.accent;
+        visible: root.playable && (area.has-hover || play.has-hover);
+        Image { width: 16px; source: Icons.play; colorize: Theme.on-accent; }
+        play := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { Actions.card-play(card.kind, card.id); }
+        }
+    }
+}
+
+export component TrackRow inherits Rectangle {
+    in property <Track> track;
+    in property <bool> numbered;
+    in property <bool> playing;
+    in property <bool> show-album: self.width > 720px;
+    callback activated();
+    callback menu(length, length);
+    height: 46px;
+    border-radius: 6px;
+    background: area.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: list-item;
+    accessible-label: track.title + ", " + track.artist;
+    accessible-action-default => { root.activated(); }
+    area := TouchArea {
+        // Double click as in a desktop list would hide the action from touch.
+        clicked => { root.activated(); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 12px;
+        if root.numbered: Muted {
+            width: 28px;
+            horizontal-alignment: right;
+            text: track.number;
+            color: root.playing ? Theme.accent : Theme.ink-muted;
+        }
+        if !root.numbered: VerticalLayout {
+            alignment: center;
+            Art { width: 36px; height: 36px; cover: track.cover; fallback: Icons.songs; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 3;
+            preferred-width: 0px;
+            Label { text: track.title; color: root.playing ? Theme.accent : Theme.ink; }
+            Muted { text: track.artist; }
+        }
+        if root.show-album: Muted {
+            text: track.album;
+            horizontal-stretch: 2;
+            preferred-width: 0px;
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: track.favorite ? Icons.heart-filled : Icons.heart;
+                active: track.favorite;
+                label: Tr.favorite_add;
+                icon-size: 15px;
+                opacity: track.favorite || area.has-hover || self.hovering ? 1 : 0;
+                property <bool> hovering;
+                clicked => { Actions.track-action("favorite", track); }
+            }
+        }
+        Muted { width: 44px; horizontal-alignment: right; text: track.duration; }
+        VerticalLayout {
+            alignment: center;
+            more := IconButton {
+                icon: Icons.more;
+                label: Tr.queue_more_actions;
+                clicked => { root.menu(self.absolute-position.x, self.absolute-position.y + self.height); }
+            }
+        }
+    }
+}
+
+export component PageHeader inherits VerticalLayout {
+    vertical-stretch: 0;
+    in property <Page> page;
+    padding-bottom: 12px;
+    HorizontalLayout {
+        spacing: 20px;
+        if page.cover != "": VerticalLayout {
+            alignment: end;
+            Art {
+                width: 148px;
+                height: 148px;
+                cover: page.cover;
+                round: page.round-cover;
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+            spacing: 6px;
+            if page.eyebrow != "": Muted { text: page.eyebrow; font-weight: 700; }
+            Label { text: page.title; font-size: 28px; font-weight: 800; }
+            if page.subtitle != "": Muted { text: page.subtitle; font-size: 13px; wrap: word-wrap; }
+            // Scrolls sideways when a side panel leaves too little room.
+            if page.actions.length > 0: Flickable {
+                height: 40px;
+                content-width: max(self.width, buttons.preferred-width);
+                buttons := HorizontalLayout {
+                    width: parent.content-width;
+                    alignment: start;
+                    spacing: 8px;
+                    padding-top: 6px;
+                    for action in page.actions: Button {
+                        text: action.label;
+                        primary: action.primary;
+                        clicked => { Actions.header-action(action.id); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component CardGrid inherits ListView {
+    in property <[Card]> cards;
+    private property <int> columns: max(1, floor(self.visible-width / 168px));
+    changed content-y => {
+        if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
+    }
+    for row in ceil(cards.length / columns): HorizontalLayout {
+        alignment: start;
+        for column in columns: Rectangle {
+            width: 168px;
+            height: 226px;
+            if row * root.columns + column < root.cards.length: CardTile {
+                card: root.cards[row * root.columns + column];
+            }
+        }
+    }
+}
+
+export component TrackList inherits ListView {
+    in property <[Track]> tracks;
+    in property <bool> numbered;
+    in property <string> playing-id;
+    callback menu(Track, length, length);
+    changed content-y => {
+        if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
+    }
+    for track[i] in tracks: VerticalLayout {
+        if track.heading != "": Muted { height: 30px; text: track.heading; font-weight: 700; }
+        TrackRow {
+            track: track;
+            numbered: root.numbered;
+            playing: track.id == root.playing-id;
+            activated => { Actions.track-activate(0, i); }
+            menu(x, y) => { root.menu(track, x, y); }
+        }
+    }
+}
+
+// Home, artist, search and favorites: a few rows of cards and short lists.
+export component SectionList inherits VerticalLayout {
+    in property <[Section]> sections;
+    in property <string> playing-id;
+    in property <length> available;
+    callback menu(Track, length, length);
+    spacing: 20px;
+    alignment: start;
+    private property <int> columns: max(1, floor(self.available / 168px));
+    for section[s] in sections: VerticalLayout {
+        spacing: 6px;
+        Label { text: section.title; font-size: 18px; font-weight: 700; }
+        for row in ceil(section.cards.length / root.columns): HorizontalLayout {
+            alignment: start;
+            for column in root.columns: Rectangle {
+                width: 168px;
+                height: 222px;
+                if row * root.columns + column < section.cards.length: CardTile {
+                    card: section.cards[row * root.columns + column];
+                }
+            }
+        }
+        for track[i] in section.tracks: TrackRow {
+            track: track;
+            playing: track.id == root.playing-id;
+            activated => { Actions.track-activate(s, i); }
+            menu(x, y) => { root.menu(track, x, y); }
+        }
+    }
+}

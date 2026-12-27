@@ -1,0 +1,102 @@
+export struct Card {
+    kind: string, // album | artist | playlist | collection | genre
+    id: string,
+    title: string,
+    subtitle: string,
+    cover: string, // "item/tag", empty without art
+}
+
+export struct Track {
+    id: string,
+    title: string,
+    artist: string,
+    artist-id: string,
+    album: string,
+    album-id: string,
+    duration: string,
+    cover: string,
+    number: string,
+    favorite: bool,
+    entry-id: string,
+    heading: string, // "Disc 2" above the first track of a disc
+}
+
+export struct Section {
+    title: string,
+    cards: [Card],
+    tracks: [Track],
+}
+
+export struct Action {
+    id: string,
+    label: string,
+    primary: bool,
+}
+
+export struct Page {
+    layout: string, // grid | tracks | sections | settings
+    eyebrow: string,
+    title: string,
+    subtitle: string,
+    cover: string,
+    round-cover: bool,
+    actions: [Action],
+    loading: bool,
+    error: string,
+    empty: string,
+    numbered: bool,
+}
+
+export struct LyricLine {
+    text: string,
+    start-ms: int, // -1 when unsynced
+}
+
+export struct QueueRow {
+    index: int, // stored queue position
+    position: int, // play order position
+    track: Track,
+    current: bool,
+}
+
+export struct Setting {
+    key: string,
+    kind: string, // header | info | toggle | choice | slider | button
+    label: string,
+    detail: string,
+    value: float,
+    min: float,
+    max: float,
+    display: string,
+    options: [string],
+}
+
+export global Actions {
+    callback navigate(string /*kind*/, string /*id*/);
+    callback back();
+    callback search(string);
+    callback load-more();
+    callback card-play(string, string);
+    callback header-action(string);
+    callback track-activate(int /*section*/, int /*row*/);
+    callback track-action(string /*action*/, Track);
+    callback add-to-playlist(string);
+    callback player(string);
+    callback seek(float);
+    callback volume(float);
+    callback queue-jump(int);
+    callback queue-remove(int);
+    callback queue-move(int, int);
+    callback queue-clear();
+    callback setting(string, float);
+    callback lyric-seek(int);
+    callback connect(string, string, string, bool);
+    callback trust-certificate();
+    callback quick-connect(string, bool);
+    callback cancel-quick-connect();
+}
+
+export global Covers {
+    in property <int> revision;
+    pure callback get(string, int) -> image;
+}

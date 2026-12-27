@@ -1,0 +1,220 @@
+import { Theme, Icons } from "theme.slint";
+import { Covers } from "types.slint";
+
+export component Label inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component Muted inherits Label {
+    color: Theme.ink-muted;
+    font-size: 12px;
+}
+
+export component Icon inherits Image {
+    width: 18px;
+    height: 18px;
+    colorize: Theme.ink;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    in property <bool> filled; // accent disc, for play
+    in property <length> icon-size: 18px;
+    in property <string> label;
+    callback clicked();
+    width: 34px;
+    height: 34px;
+    border-radius: self.height / 2;
+    background: filled ? (area.has-hover ? Theme.accent-hover : Theme.accent)
+        : (area.has-hover && enabled ? Theme.panel-2 : transparent);
+    opacity: enabled ? 1 : 0.35;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: icon-size;
+        height: icon-size;
+        source: icon;
+        colorize: root.filled ? Theme.on-accent : root.active ? Theme.accent : Theme.ink;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 34px;
+    min-width: label.preferred-width + 32px;
+    horizontal-stretch: 0;
+    border-radius: 17px;
+    background: primary ? (area.has-hover ? Theme.accent-hover : Theme.accent)
+        : (area.has-hover ? Theme.panel-2 : Theme.card);
+    border-width: primary ? 0 : 1px;
+    border-color: Theme.edge;
+    opacity: enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    label := Text {
+        text: root.text;
+        color: root.primary ? Theme.on-accent : Theme.ink;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <bool> password;
+    callback accepted();
+    callback edited();
+    public function grab() { input.focus(); }
+    height: 38px;
+    border-radius: 8px;
+    background: Theme.card;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: input.text == "" ? root.placeholder : "";
+        color: Theme.ink-muted;
+        font-size: 14px;
+        overflow: elide;
+    }
+    input := TextInput {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        color: Theme.ink;
+        font-size: 14px;
+        single-line: true;
+        input-type: root.password ? InputType.password : InputType.text;
+        accepted => { root.accepted(); }
+        edited => { root.edited(); }
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> on;
+    callback toggled();
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: on ? Theme.accent : Theme.track;
+    accessible-role: switch;
+    accessible-checked: on;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        y: 3px;
+        x: root.on ? 21px : 3px;
+        border-radius: 8px;
+        background: Theme.knob;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// Reports the value on release, so a drag is one seek and one database write.
+export component Slider inherits Rectangle {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <bool> live; // also report while dragging
+    callback committed(float);
+    private property <float> dragged;
+    private property <float> shown: area.pressed ? dragged : value;
+    private property <float> ratio: maximum > minimum ? clamp((shown - minimum) / (maximum - minimum), 0, 1) : 0;
+    height: 18px;
+    min-width: 60px;
+    preferred-width: 160px;
+    accessible-role: slider;
+    accessible-value: value;
+    accessible-value-minimum: minimum;
+    accessible-value-maximum: maximum;
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.track;
+        Rectangle {
+            x: 0;
+            width: parent.width * root.ratio;
+            border-radius: 2px;
+            background: area.has-hover ? Theme.accent : Theme.ink;
+        }
+    }
+    Rectangle {
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        x: root.width * root.ratio - 6px;
+        background: Theme.ink;
+        visible: area.has-hover || area.pressed;
+    }
+    area := TouchArea {
+        function read() {
+            root.dragged = root.minimum + clamp(self.mouse-x / self.width, 0, 1) * (root.maximum - root.minimum);
+        }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                read();
+            }
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) {
+                root.committed(root.dragged);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                read();
+                if (root.live) { root.committed(root.dragged); }
+            }
+        }
+    }
+}
+
+export component Art inherits Rectangle {
+    in property <string> cover;
+    in property <image> fallback: Icons.albums;
+    in property <bool> round;
+    border-radius: round ? self.width / 2 : 6px;
+    background: Theme.panel-2;
+    clip: true;
+    Image {
+        width: parent.width * 0.4;
+        height: parent.height * 0.4;
+        source: root.fallback;
+        colorize: Theme.ink-muted;
+        visible: img.source.width == 0;
+    }
+    img := Image {
+        width: parent.width;
+        height: parent.height;
+        image-fit: ImageFit.cover;
+        source: root.cover == "" ? @image-url("") : Covers.get(root.cover, Covers.revision);
+    }
+}

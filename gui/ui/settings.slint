@@ -1,0 +1,72 @@
+import { ScrollView, ComboBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Setting, Actions } from "types.slint";
+import { Label, Muted, Toggle, Slider, Button } from "widgets.slint";
+
+export component SettingsList inherits ScrollView {
+    in property <[Setting]> settings;
+    VerticalLayout {
+        alignment: start;
+        padding-right: 16px;
+        padding-bottom: 24px;
+        spacing: 4px;
+        for setting[i] in root.settings: HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: min(640px, root.visible-width - 16px);
+                height: row.preferred-height;
+                row := HorizontalLayout {
+                    spacing: 16px;
+                    padding-top: setting.kind == "header" ? 20px : 6px;
+                    padding-bottom: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        Label {
+                            text: setting.label;
+                            font-size: setting.kind == "header" ? 18px : 14px;
+                            font-weight: setting.kind == "header" ? 700 : 400;
+                        }
+                        if setting.detail != "": Muted { text: setting.detail; wrap: word-wrap; }
+                    }
+                    if setting.kind == "info": Muted { text: setting.display; }
+                    if setting.kind == "toggle": VerticalLayout {
+                        alignment: center;
+                        Toggle {
+                            on: setting.value > 0.5;
+                            toggled => { Actions.setting(setting.key, setting.value > 0.5 ? 0 : 1); }
+                        }
+                    }
+                    if setting.kind == "slider": HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Slider {
+                                width: 220px;
+                                minimum: setting.min;
+                                maximum: setting.max;
+                                value: setting.value;
+                                committed(v) => { Actions.setting(setting.key, v); }
+                            }
+                        }
+                        Muted { width: 60px; horizontal-alignment: right; text: setting.display; }
+                    }
+                    if setting.kind == "choice": VerticalLayout {
+                        alignment: center;
+                        ComboBox {
+                            width: 260px;
+                            model: setting.options;
+                            current-index: round(setting.value);
+                            selected => { Actions.setting(setting.key, self.current-index); }
+                        }
+                    }
+                    if setting.kind == "button": VerticalLayout {
+                        alignment: center;
+                        Button { text: setting.display; clicked => { Actions.setting(setting.key, 0); } }
+                    }
+                }
+            }
+        }
+    }
+}
