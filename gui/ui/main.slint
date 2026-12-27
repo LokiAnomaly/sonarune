@@ -99,6 +99,12 @@ export component MainWindow inherits Window {
     in property <NowPlaying> now;
     in property <[QueueRow]> queue;
     in property <string> queue-summary;
+    in property <int> queue-position: -1;
+    in property <bool> queue-can-undo;
+    in property <bool> queue-can-remove-played;
+    in property <bool> queue-can-remove-duplicates;
+    in property <string> queue-remove-played-label;
+    in property <string> queue-remove-duplicates-label;
     in property <[LyricLine]> lyrics;
     in property <int> lyric-active: -1;
     in property <string> lyrics-status;
@@ -238,6 +244,12 @@ export component MainWindow inherits Window {
                 width: 320px;
                 rows: root.queue;
                 summary: root.queue-summary;
+                current-position: root.queue-position;
+                can-undo: root.queue-can-undo;
+                can-remove-played: root.queue-can-remove-played;
+                can-remove-duplicates: root.queue-can-remove-duplicates;
+                remove-played-label: root.queue-remove-played-label;
+                remove-duplicates-label: root.queue-remove-duplicates-label;
                 close => { root.queue-open = false; }
             }
         }

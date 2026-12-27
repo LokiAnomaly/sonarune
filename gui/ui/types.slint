@@ -57,6 +57,8 @@ export struct QueueRow {
     position: int, // play order position
     track: Track,
     current: bool,
+    stop: int, // playback stops after this row: 0 no, 1 track, 2 album
+    has-album: bool,
 }
 
 export struct Setting {
@@ -88,6 +90,8 @@ export global Actions {
     callback queue-remove(int);
     callback queue-move(int, int);
     callback queue-clear();
+    callback queue-action(string /*what*/, int /*play position*/);
+    callback queue-save(string /*name*/);
     callback setting(string, float);
     callback lyric-seek(int);
     callback connect(string, string, string, bool);

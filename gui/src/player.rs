@@ -1,16 +1,67 @@
 //! Player bar, queue and lyrics.
 
-use slint::{Model, SharedString};
+use slint::{Model, SharedString, VecModel};
 use sonarune_core::api::types::LyricsDto;
 use sonarune_core::commands;
 use sonarune_core::lyrics_online::LyricsQuery;
-use sonarune_core::player::{PlaybackStatus, PlayerState, QueueSnapshot, RepeatMode, ShuffleMode};
+use sonarune_core::player::{
+    PlaybackStatus, PlayerState, QueueSnapshot, QueueTrack, RepeatMode, ShuffleMode, StopAfter,
+};
 
 use crate::backend::core;
 use crate::convert::{duration, queued};
 use crate::i18n::{t, tf};
 use crate::ui::{spawn, Ui};
 use crate::{LyricLine, NowPlaying, QueueRow};
+
+/// The queue in the order it plays, as stored indices. As lib/queueOrder.ts:
+/// an order that does not cover the queue falls back to the stored one.
+pub fn play_order(queue: &QueueSnapshot) -> Vec<usize> {
+    let length = queue.tracks.len();
+    if queue.order.len() == length && queue.order.iter().all(|&index| index < length) {
+        queue.order.clone()
+    } else {
+        (0..length).collect()
+    }
+}
+
+/// Where to move `from` so it plays right after `current` (all play positions).
+/// `queue_move` removes first, so a row above the current one shifts it down.
+pub fn play_next_slot(from: usize, current: usize) -> usize {
+    if from > current {
+        current + 1
+    } else {
+        current
+    }
+}
+
+/// What the armed stop means for this entry: 0 nothing, 1 track, 2 album. By
+/// entry id, so of two copies of a track only the armed one is marked.
+pub fn stop_mark(player: &PlayerState, track: &QueueTrack) -> i32 {
+    let armed = match &player.stop_after_entry {
+        Some(entry) if !track.entry_id.is_empty() => *entry == track.entry_id,
+        _ => player.stop_after_item.as_deref() == Some(track.item_id.as_str()),
+    };
+    match player.stop_after {
+        StopAfter::Track if armed => 1,
+        StopAfter::Album if armed => 2,
+        _ => 0,
+    }
+}
+
+/// Changes the list in place; replacing it would scroll it back to the top.
+fn update_rows(model: &VecModel<QueueRow>, rows: Vec<QueueRow>) {
+    while model.row_count() > rows.len() {
+        model.remove(model.row_count() - 1);
+    }
+    for (i, row) in rows.into_iter().enumerate() {
+        match model.row_data(i) {
+            None => model.push(row),
+            Some(shown) if shown != row => model.set_row_data(i, row),
+            Some(_) => {}
+        }
+    }
+}
 
 impl Ui {
     pub fn player_state(&self, state: PlayerState) {
@@ -57,7 +108,18 @@ impl Ui {
                 RepeatMode::One => 2,
             },
         });
+        let stop = |s: &PlayerState| {
+            (
+                s.stop_after,
+                s.stop_after_entry.clone(),
+                s.stop_after_item.clone(),
+            )
+        };
+        let stop_moved = stop(&self.player.borrow()) != stop(&state);
         *self.player.borrow_mut() = state;
+        if stop_moved {
+            self.show_queue();
+        }
         self.follow_lyrics();
     }
 
@@ -83,25 +145,23 @@ impl Ui {
         let queue = self.queue.borrow();
         let Some(queue) = queue.as_ref() else { return };
         let length = queue.tracks.len();
-        // As lib/queueOrder.ts: an order that does not cover the queue falls
-        // back to the stored one.
-        let shuffled =
-            queue.order.len() == length && queue.order.iter().all(|&index| index < length);
-        let order: Vec<usize> = if shuffled {
-            queue.order.clone()
-        } else {
-            (0..length).collect()
-        };
-        let rows: Vec<QueueRow> = order
-            .iter()
+        let player = self.player.borrow();
+        let rows: Vec<QueueRow> = play_order(queue)
+            .into_iter()
             .enumerate()
-            .map(|(position, &index)| QueueRow {
-                index: index as i32,
-                position: position as i32,
-                track: queued(&queue.tracks[index]),
-                current: index == queue.index,
+            .map(|(position, index)| {
+                let track = &queue.tracks[index];
+                QueueRow {
+                    index: index as i32,
+                    position: position as i32,
+                    track: queued(track),
+                    current: index == queue.index,
+                    stop: stop_mark(&player, track),
+                    has_album: track.album_id.is_some(),
+                }
             })
             .collect();
+        let current = rows.iter().position(|row| row.current);
         let total: u64 = queue.tracks.iter().map(|t| t.duration_ms).sum();
         let summary = match length {
             0 => String::new(),
@@ -114,8 +174,19 @@ impl Ui {
                 ],
             ),
         };
-        self.queue_rows.set_vec(rows);
-        self.window().set_queue_summary(summary.into());
+        update_rows(&self.queue_rows, rows);
+        let window = self.window();
+        window.set_queue_summary(summary.into());
+        window.set_queue_position(current.map_or(-1, |p| p as i32));
+        window.set_queue_can_undo(queue.can_undo);
+        window.set_queue_can_remove_played(queue.played_count > 0);
+        window.set_queue_can_remove_duplicates(queue.duplicate_count > 0);
+        let count = |key, n: usize| tf(key, &[("count", &n.to_string())]).into();
+        window.set_queue_remove_played_label(count("queue_remove_played", queue.played_count));
+        window.set_queue_remove_duplicates_label(count(
+            "queue_remove_duplicates",
+            queue.duplicate_count,
+        ));
     }
 
     /// Load the lyrics of a new track while the panel is open, and mark the
@@ -194,6 +265,22 @@ impl Ui {
                 );
             }
             _ => window.set_lyrics_status(t("lyrics_none").into()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::play_next_slot;
+
+    #[test]
+    fn play_next_lands_right_after_the_current_track() {
+        for (from, current) in [(0, 2), (4, 2), (3, 2)] {
+            let mut queue: Vec<usize> = (0..5).collect();
+            let entry = queue.remove(from);
+            queue.insert(play_next_slot(from, current), entry);
+            let at = queue.iter().position(|&e| e == current).unwrap();
+            assert_eq!(queue[at + 1], from, "moving {from} after {current}");
         }
     }
 }

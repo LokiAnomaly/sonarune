@@ -6,12 +6,13 @@ use slint::{ComponentHandle, Model, TimerMode};
 use sonarune_core::commands::{self, ConnectResult, SessionEndReason, SessionEnded, SessionInfo};
 use sonarune_core::commands_library as library;
 use sonarune_core::error::{AppError, AppResult};
-use sonarune_core::player::{PlayerState, RepeatMode, ShuffleMode};
+use sonarune_core::player::{PlayerState, RepeatMode, ShuffleMode, StopAfter};
 
 use crate::backend::core;
 use crate::convert;
 use crate::i18n::{self, t, tf};
 use crate::pages::Route;
+use crate::player::{play_next_slot, play_order, stop_mark};
 use crate::ui::{run, spawn, ui, Ui};
 use crate::{Actions, ConnectState, MainWindow, Track};
 
@@ -84,6 +85,8 @@ pub fn wire(window: &MainWindow) {
         ));
     });
     actions.on_queue_clear(|| ui().check(commands::queue_clear(&core().state)));
+    actions.on_queue_action(|what, position| ui().queue_action(&what, position.max(0) as usize));
+    actions.on_queue_save(|name| ui().save_queue(name.trim()));
     actions.on_setting(|key, value| {
         // A row replaces itself; not from inside its own callback.
         let key = key.to_string();
@@ -131,6 +134,72 @@ fn card_play(kind: &str, id: String) {
 }
 
 impl Ui {
+    pub fn queue_action(&self, what: &str, position: usize) {
+        let state = &core().state;
+        let result = match what {
+            "undo" => commands::queue_undo(state),
+            "remove-played" => commands::queue_remove_played(state),
+            "remove-duplicates" => commands::queue_remove_duplicates(state),
+            _ => {
+                let queue = self.queue.borrow();
+                let Some(queue) = queue.as_ref() else { return };
+                let order = play_order(queue);
+                let Some(&index) = order.get(position) else {
+                    return;
+                };
+                let track = &queue.tracks[index];
+                if what == "play-next" {
+                    let Some(current) = order.iter().position(|&i| i == queue.index) else {
+                        return;
+                    };
+                    commands::queue_move(state, position, play_next_slot(position, current))
+                } else {
+                    let (mode, mark) = match what {
+                        "stop-track" => (StopAfter::Track, 1),
+                        "stop-album" => (StopAfter::Album, 2),
+                        _ => return,
+                    };
+                    // Choosing the armed one again takes it back off.
+                    let armed = stop_mark(&self.player.borrow(), track) == mark;
+                    commands::player_set_stop_after(
+                        state,
+                        if armed { StopAfter::Off } else { mode },
+                        Some(track.item_id.clone()),
+                        Some(track.entry_id.clone()),
+                    )
+                }
+            }
+        };
+        self.check(result);
+    }
+
+    /// Save the queue, in the order it plays, as a new playlist.
+    pub fn save_queue(&self, name: &str) {
+        let ids: Vec<String> = match self.queue.borrow().as_ref() {
+            Some(queue) => play_order(queue)
+                .into_iter()
+                .map(|i| queue.tracks[i].item_id.clone())
+                .collect(),
+            None => return,
+        };
+        if name.is_empty() || ids.is_empty() {
+            return;
+        }
+        spawn(
+            library::create_playlist(&core().state, name.to_string(), ids),
+            |ui, result| match result {
+                Ok(_) => {
+                    ui.toast(&t("playlist_created"));
+                    ui.load_playlists();
+                    if ui.window().get_nav() == "playlists" {
+                        ui.load();
+                    }
+                }
+                Err(e) => ui.fail(&e),
+            },
+        );
+    }
+
     pub fn label_tray(&self) {
         if let Some(tray) = self.tray.upgrade() {
             crate::desktop::label_tray(&tray);

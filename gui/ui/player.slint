@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Track, QueueRow, LyricLine, Actions } from "types.slint";
-import { Label, Muted, Art, IconButton, Slider, Button } from "widgets.slint";
+import { Label, Muted, Art, Icon, IconButton, Slider, Button, Field } from "widgets.slint";
 import { Tr } from "tr.slint";
 
 export struct NowPlaying {
@@ -146,53 +146,215 @@ export component PlayerBar inherits Rectangle {
 export component QueuePanel inherits Rectangle {
     in property <[QueueRow]> rows;
     in property <string> summary;
+    in property <int> current-position: -1;
+    in property <bool> can-undo;
+    in property <bool> can-remove-played;
+    in property <bool> can-remove-duplicates;
+    in property <string> remove-played-label;
+    in property <string> remove-duplicates-label;
     callback close();
     background: Theme.panel;
+    property <length> row-height: 48px;
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <bool> naming;
+
+    function save(name: string) {
+        if (name != "") {
+            Actions.queue-save(name);
+            root.naming = false;
+        }
+    }
+
     VerticalLayout {
         padding: 10px;
         spacing: 8px;
         HorizontalLayout {
-            spacing: 6px;
+            spacing: 2px;
             VerticalLayout {
                 horizontal-stretch: 1;
                 Label { text: Tr.queue_title; font-size: 16px; font-weight: 700; }
                 Muted { text: root.summary; }
             }
-            Button { text: Tr.queue_clear; enabled: rows.length > 0; clicked => { Actions.queue-clear(); } }
-            IconButton { icon: Icons.close; label: Tr.queue_title; clicked => { root.close(); } }
-        }
-        if rows.length == 0: Muted { text: Tr.queue_empty; horizontal-alignment: center; vertical-stretch: 1; }
-        if rows.length > 0: ListView {
-            for row in root.rows: Rectangle {
-                height: 48px;
-                border-radius: 6px;
-                background: row.current || area.has-hover ? Theme.panel-2 : transparent;
-                area := TouchArea {
-                    clicked => { Actions.queue-jump(row.index); }
+            IconButton {
+                icon: Icons.undo;
+                label: Tr.queue_undo;
+                enabled: root.can-undo;
+                clicked => { Actions.queue-action("undo", 0); }
+            }
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                more := IconButton {
+                    icon: Icons.more;
+                    label: Tr.queue_more_actions;
+                    enabled: root.rows.length > 0;
+                    clicked => { actions.show({ x: 0px, y: self.height }); }
                 }
-                HorizontalLayout {
-                    padding-left: 6px;
-                    spacing: 8px;
-                    VerticalLayout {
-                        alignment: center;
-                        Art { width: 36px; height: 36px; cover: row.track.cover; fallback: Icons.songs; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        preferred-width: 0px;
-                        horizontal-stretch: 1;
-                        Label { text: row.track.title; color: row.current ? Theme.accent : Theme.ink; font-size: 13px; }
-                        Muted { text: row.track.artist; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: Icons.close;
-                            icon-size: 13px;
-                            label: Tr.queue_remove;
-                            clicked => { Actions.queue-remove(row.index); }
+                actions := ContextMenuArea {
+                    width: 0;
+                    height: 0;
+                    Menu {
+                        MenuItem {
+                            title: Tr.queue_save_playlist;
+                            activated => { root.naming = true; }
+                        }
+                        MenuItem {
+                            title: root.remove-played-label;
+                            enabled: root.can-remove-played;
+                            activated => { Actions.queue-action("remove-played", 0); }
+                        }
+                        MenuItem {
+                            title: root.remove-duplicates-label;
+                            enabled: root.can-remove-duplicates;
+                            activated => { Actions.queue-action("remove-duplicates", 0); }
+                        }
+                        MenuSeparator { }
+                        MenuItem {
+                            title: Tr.queue_clear;
+                            activated => { Actions.queue-clear(); }
                         }
                     }
+                }
+            }
+            IconButton { icon: Icons.close; label: Tr.queue_title; clicked => { root.close(); } }
+        }
+        if root.naming: HorizontalLayout {
+            spacing: 6px;
+            name := Field {
+                horizontal-stretch: 1;
+                placeholder: Tr.palette_playlist_name;
+                init => { self.grab(); }
+                accepted => { root.save(self.text); }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button { text: Tr.settings_save; primary: true; clicked => { root.save(name.text); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton { icon: Icons.close; label: Tr.cancel; clicked => { root.naming = false; } }
+            }
+        }
+        if rows.length == 0: Muted { text: Tr.queue_empty; horizontal-alignment: center; vertical-stretch: 1; }
+        if rows.length > 0: area-box := Rectangle {
+            vertical-stretch: 1;
+            property <length> current-top: root.current-position * root.row-height + list.content-y;
+            list := ListView {
+                width: 100%;
+                height: 100%;
+                function show-current() {
+                    self.content-y = -clamp(
+                        root.current-position * root.row-height - (self.visible-height - root.row-height) / 2,
+                        0px,
+                        max(0px, root.rows.length * root.row-height - self.visible-height));
+                }
+                for row in root.rows: Rectangle {
+                    height: root.row-height;
+                    border-radius: 6px;
+                    background: row.current || area.has-hover ? Theme.panel-2 : transparent;
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem {
+                                title: Tr.queue_play_now;
+                                enabled: !row.current;
+                                activated => { Actions.queue-jump(row.index); }
+                            }
+                            MenuItem {
+                                title: Tr.album_play_next;
+                                enabled: !row.current;
+                                activated => { Actions.queue-action("play-next", row.position); }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: row.stop == 1 ? Tr.queue_stop_after_track_off : Tr.queue_stop_after_track;
+                                activated => { Actions.queue-action("stop-track", row.position); }
+                            }
+                            MenuItem {
+                                title: row.stop == 2 ? Tr.queue_stop_after_album_off : Tr.queue_stop_after_album;
+                                enabled: row.has-album;
+                                activated => { Actions.queue-action("stop-album", row.position); }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: Tr.queue_remove;
+                                activated => { Actions.queue-remove(row.index); }
+                            }
+                        }
+                        area := TouchArea {
+                            property <bool> dragged;
+                            mouse-cursor: root.drag-from >= 0 ? grabbing : pointer;
+                            moved => {
+                                if (self.pressed && (self.dragged || abs(self.mouse-y - self.pressed-y) > 8px)) {
+                                    self.dragged = true;
+                                    root.drag-from = row.position;
+                                    root.drag-to = clamp(
+                                        row.position + round((self.mouse-y - self.pressed-y) / root.row-height),
+                                        0, root.rows.length - 1);
+                                }
+                            }
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down) {
+                                    self.dragged = false;
+                                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                                    if (event.kind == PointerEventKind.up && root.drag-from >= 0 && root.drag-to != root.drag-from) {
+                                        Actions.queue-move(root.drag-from, root.drag-to);
+                                    }
+                                    root.drag-from = -1;
+                                    root.drag-to = -1;
+                                }
+                            }
+                            clicked => {
+                                if (!self.dragged) { Actions.queue-jump(row.index); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Art { width: 36px; height: 36px; cover: row.track.cover; fallback: Icons.songs; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            preferred-width: 0px;
+                            horizontal-stretch: 1;
+                            Label { text: row.track.title; color: row.current ? Theme.accent : Theme.ink; font-size: 13px; }
+                            Muted { text: row.track.artist; }
+                        }
+                        if row.stop != 0: VerticalLayout {
+                            alignment: center;
+                            Icon { source: Icons.stop; colorize: Theme.accent; width: 16px; height: 16px; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: Icons.close;
+                                icon-size: 13px;
+                                label: Tr.queue_remove;
+                                clicked => { Actions.queue-remove(row.index); }
+                            }
+                        }
+                    }
+                    // Where a dragged row would land.
+                    if root.drag-from >= 0 && root.drag-to == row.position && root.drag-to != root.drag-from: Rectangle {
+                        y: root.drag-to < root.drag-from ? 0px : parent.height - self.height;
+                        height: 2px;
+                        background: Theme.accent;
+                    }
+                }
+            }
+            if root.current-position >= 0 && list.visible-height > 0
+                && (area-box.current-top + root.row-height <= 0 || area-box.current-top >= list.visible-height): Rectangle {
+                y: parent.height - self.height - 8px;
+                x: (parent.width - self.width) / 2;
+                width: jump.min-width;
+                height: jump.height;
+                jump := Button {
+                    text: Tr.queue_jump_to_current;
+                    primary: true;
+                    clicked => { list.show-current(); }
                 }
             }
         }
