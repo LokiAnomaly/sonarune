@@ -1,0 +1,102 @@
+name: Slint GUI
+
+# Builds the native Slint interface (gui/) for Windows and Linux and keeps the
+# binaries as run artifacts. It tags and publishes nothing; releases stay with
+# release.yml.
+
+on:
+  push:
+    branches: [main, master, rebase]
+    paths: &paths
+      - "gui/**"
+      - "core/**"
+      - "messages/**"
+      # The window icon.
+      - "src-tauri/icons/icon.png"
+      - "src-tauri/Cargo.toml"
+      - "src-tauri/Cargo.lock"
+      - ".cargo/**"
+      - ".github/workflows/gui.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gui-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x86_64
+            binary: sonarune-slint.exe
+          # The older release: the binary needs at least its glibc (2.35).
+          - os: ubuntu-22.04
+            name: linux-x86_64
+            binary: sonarune-slint
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # ALSA (cpal), D-Bus (MPRIS, the Secret Service), libclang (bindgen in
+      # signalsmith-stretch), cmake (libopus) and fontconfig (Slint's text).
+      - name: Install the system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libdbus-1-dev libssl-dev libclang-dev cmake \
+            libfontconfig1-dev libxkbcommon-dev pkg-config
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version --verbose
+
+      - name: Cache cargo registry and build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: gui-release
+
+      # `cargo test --workspace --lib` in ci.yml leaves out this crate: it is a
+      # binary only.
+      - name: Test
+        working-directory: src-tauri
+        run: cargo test --locked --release -p sonarune-slint
+
+      - name: Build
+        working-directory: src-tauri
+        run: cargo build --locked --release -p sonarune-slint
+
+      # A tar keeps the executable bit, which an artifact's zip drops.
+      - name: Collect the files
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "src-tauri/target/release/${{ matrix.binary }}" LICENSE gui/README.md dist/
+          if [ "$RUNNER_OS" = Linux ]; then
+            tar -C dist -czf sonarune-slint-linux-x86_64.tar.gz .
+            rm dist/*
+            mv sonarune-slint-linux-x86_64.tar.gz dist/
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sonarune-slint-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
