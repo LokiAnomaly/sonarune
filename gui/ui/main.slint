@@ -52,6 +52,31 @@ component MenuItem inherits Rectangle {
     }
 }
 
+export component Tray inherits SystemTrayIcon {
+    in property <string> now-playing: "Sonarune";
+    in property <string> show-label;
+    in property <string> play-label;
+    in property <string> previous-label;
+    in property <string> next-label;
+    in property <string> quit-label;
+    callback show-window();
+    callback player(string);
+    callback quit();
+    icon: @image-url("../../src-tauri/icons/icon.png");
+    title: "Sonarune";
+    tooltip: now-playing;
+    clicked => { root.show-window(); }
+    Menu {
+        MenuItem { title: root.show-label; activated => { root.show-window(); } }
+        MenuSeparator { }
+        MenuItem { title: root.play-label; activated => { root.player("toggle"); } }
+        MenuItem { title: root.previous-label; activated => { root.player("prev"); } }
+        MenuItem { title: root.next-label; activated => { root.player("next"); } }
+        MenuSeparator { }
+        MenuItem { title: root.quit-label; activated => { root.quit(); } }
+    }
+}
+
 export component MainWindow inherits Window {
     title: "Sonarune";
     icon: @image-url("../../src-tauri/icons/icon.png");

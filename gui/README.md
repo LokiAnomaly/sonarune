@@ -17,14 +17,14 @@ data elsewhere. Texts come from `messages/{en,de}.json`: write `Tr.<key>` in a
 
 Sign-in (password, Quick Connect, certificate confirmation), Home, Albums,
 Artists, Songs, Playlists, Collections, Genres, Favorites, Search, their detail
-pages, player bar, queue, lyrics, track menu, and the main settings.
+pages, player bar, queue, lyrics, track menu, and the main settings. On the
+desktop: tray icon, close and start to the tray, one instance, media keys.
 
 ## Not there yet
 
 - Visualizer and projector window (planned: a WebView window just for these)
-- Mini player, tray, close-to-tray, single instance
-- Windows: media keys / SMTC (the player needs the window handle), taskbar
-  preview, installer, updater
+- Mini player
+- Windows: taskbar preview, installer, updater
 - Downloads, metadata editor, deleting items
 - Discover, smart views, recently added, history, year in review, stats
 - Sonic similarity, track info, command palette, configurable shortcuts

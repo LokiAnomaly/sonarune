@@ -131,12 +131,19 @@ fn card_play(kind: &str, id: String) {
 }
 
 impl Ui {
+    pub fn label_tray(&self) {
+        if let Some(tray) = self.tray.upgrade() {
+            crate::desktop::label_tray(&tray);
+        }
+    }
+
     // ----- start and session -----
 
     pub fn started(&self, database_reset: Option<String>) {
         let stored = core().state.store.get(crate::settings::LANGUAGE_KEY);
         let german = stored.map_or_else(i18n::system_is_german, |v| v == "de");
         i18n::set_german(&self.window(), german);
+        self.label_tray();
         if let Some(path) = database_reset {
             self.connect_state(|state| {
                 state.notice = tf("setup_database_reset", &[("path", &path)]).into();
@@ -434,7 +441,7 @@ impl Ui {
         );
     }
 
-    fn transport(&self, what: &str) {
+    pub fn transport(&self, what: &str) {
         let state = &core().state;
         let (volume, shuffle, repeat) = {
             let player: std::cell::Ref<'_, PlayerState> = self.player.borrow();

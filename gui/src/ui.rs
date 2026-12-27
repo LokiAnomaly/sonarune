@@ -11,10 +11,11 @@ use sonarune_core::error::{AppError, AppResult};
 use sonarune_core::player::{PlayerState, QueueSnapshot};
 
 use crate::pages::Route;
-use crate::{Card, Covers, LyricLine, MainWindow, QueueRow, Section, Setting, Track};
+use crate::{Card, Covers, LyricLine, MainWindow, QueueRow, Section, Setting, Track, Tray};
 
 pub struct Ui {
     pub window: Weak<MainWindow>,
+    pub tray: Weak<Tray>,
     pub cards: Rc<VecModel<Card>>,
     pub tracks: Rc<VecModel<Track>>,
     pub sections: Rc<VecModel<Section>>,
@@ -50,9 +51,10 @@ fn model<T: Clone + 'static>() -> Rc<VecModel<T>> {
     Rc::new(VecModel::default())
 }
 
-pub fn install(window: &MainWindow) {
+pub fn install(window: &MainWindow, tray: &Tray) {
     let ui = Rc::new(Ui {
         window: window.as_weak(),
+        tray: tray.as_weak(),
         cards: model(),
         tracks: model(),
         sections: model(),

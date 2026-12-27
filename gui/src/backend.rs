@@ -26,6 +26,11 @@ pub struct Core {
 
 static CORE: OnceLock<Core> = OnceLock::new();
 
+/// For what can run before [`start`]: the window can be closed by then.
+pub fn try_core() -> Option<&'static Core> {
+    CORE.get()
+}
+
 pub fn core() -> &'static Core {
     CORE.get()
         .expect("the backend starts before any callback can run")
@@ -74,12 +79,17 @@ fn directory(base: Option<PathBuf>) -> Result<PathBuf, String> {
     Ok(base.ok_or("no per-user data directory")?.join(IDENTIFIER))
 }
 
-pub fn start() -> Result<(), Box<dyn std::error::Error>> {
-    // SONARUNE_SLINT_DATA moves everything, for development and tests.
-    let (data_dir, cache_dir) = match std::env::var_os("SONARUNE_SLINT_DATA") {
+/// The data and cache directories. SONARUNE_SLINT_DATA moves both, for
+/// development and tests.
+pub fn directories() -> Result<(PathBuf, PathBuf), String> {
+    Ok(match std::env::var_os("SONARUNE_SLINT_DATA") {
         Some(dir) => (PathBuf::from(&dir), PathBuf::from(dir).join("cache")),
         None => (directory(dirs::data_dir())?, directory(dirs::cache_dir())?),
-    };
+    })
+}
+
+pub fn start(media_window: Option<isize>) -> Result<(), Box<dyn std::error::Error>> {
+    let (data_dir, cache_dir) = directories()?;
     commands::init_keyring_service(IDENTIFIER);
     let (store, recovery) = sonarune_core::db_recovery::open(&data_dir);
     let store = Arc::new(store);
@@ -99,13 +109,12 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
             let cover_dir = cache_dir.join("covers");
             let covers = CoverCache::new(cover_dir.clone(), desktop_settings.cover_cache_limit_mb)?;
             covers.schedule_eviction();
-            // MPRIS on Linux needs no window handle. SMTC on Windows does;
-            // passing it is still to do.
+            // MPRIS on Linux needs no window handle, SMTC on Windows does.
             let player = player::spawn(
                 host.clone(),
                 store.clone(),
                 session.clone(),
-                None,
+                media_window,
                 cover_dir,
             );
             let library_watch = library_watch::spawn(host.clone(), session.clone());

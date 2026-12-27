@@ -25,6 +25,13 @@ impl Ui {
         if same {
             track.favorite = previous.track.favorite;
         }
+        if let Some(tray) = self.tray.upgrade() {
+            let tooltip = match &state.current {
+                Some(track) => format!("Sonarune — {} · {}", track.name, track.artist),
+                None => "Sonarune".to_string(),
+            };
+            tray.set_now_playing(tooltip.into());
+        }
         self.window().set_now(NowPlaying {
             present: state.current.is_some(),
             track,

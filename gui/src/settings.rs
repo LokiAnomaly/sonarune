@@ -1,9 +1,10 @@
 //! The settings page: a list of rows built from the core's settings, and what a
 //! change to one of them does.
 
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 use sonarune_core::cache::CacheInfo;
 use sonarune_core::commands;
+use sonarune_core::desktop::{CloseBehavior, DesktopSettings};
 use sonarune_core::error::AppResult;
 use sonarune_core::lyrics_online::LyricsSettings;
 use sonarune_core::player::{CrossfadeMode, DspParams, ExtrasSettings, PlaybackSettings};
@@ -27,6 +28,7 @@ struct Values {
     dsp: DspParams,
     extras: ExtrasSettings,
     lyrics: LyricsSettings,
+    desktop: DesktopSettings,
     cache: CacheInfo,
 }
 
@@ -52,6 +54,7 @@ async fn read() -> AppResult<Values> {
         dsp: commands::get_audio_settings(state).await?,
         extras: commands::get_extras_settings(state).await?,
         lyrics: commands::get_lyrics_settings(state).await?,
+        desktop: commands::get_desktop_settings(state).await?,
         cache: commands::get_cache_info(&core().covers).await?,
     })
 }
@@ -235,6 +238,25 @@ fn build(v: &Values) -> Vec<Setting> {
         ));
     }
 
+    rows.push(header("settings_desktop"));
+    let to_tray = v.desktop.close_behavior == CloseBehavior::Tray;
+    let mut close = choice(
+        "close",
+        "settings_close_behavior",
+        vec![t("settings_close_quit"), t("settings_close_tray")],
+        usize::from(to_tray),
+    );
+    if to_tray {
+        close.detail = t("settings_close_hint").into();
+    }
+    rows.push(close);
+    rows.push(toggle(
+        "start-minimized",
+        "settings_start_minimized",
+        "settings_start_minimized_hint",
+        v.desktop.start_minimized,
+    ));
+
     rows.push(header("settings_language"));
     rows.push(choice(
         "language",
@@ -260,6 +282,44 @@ fn build(v: &Values) -> Vec<Setting> {
     rows
 }
 
+/// Brings the shown rows up to date without rebuilding the list, so the page
+/// keeps its scroll position: only rows that appeared or went away are touched.
+fn sync(model: &VecModel<Setting>, mut rows: Vec<Setting>) {
+    let old: Vec<Setting> = model.iter().collect();
+    let same = |a: &Setting, b: &Setting| a.kind == b.kind && a.key == b.key;
+    let head = old
+        .iter()
+        .zip(&rows)
+        .take_while(|(a, b)| same(a, b))
+        .count();
+    let tail = old[head..]
+        .iter()
+        .rev()
+        .zip(rows[head..].iter().rev())
+        .take_while(|(a, b)| same(a, b))
+        .count();
+    for _ in head..old.len() - tail {
+        model.remove(head);
+    }
+    let end = rows.len() - tail;
+    for (i, row) in rows.iter_mut().enumerate() {
+        if (head..end).contains(&i) {
+            model.insert(i, row.clone());
+            continue;
+        }
+        // A new option model would reset the combo box, so keep an equal one.
+        let Some(shown) = model.row_data(i) else {
+            continue;
+        };
+        if shown.options.iter().eq(row.options.iter()) {
+            row.options = shown.options.clone();
+        }
+        if shown != *row {
+            model.set_row_data(i, row.clone());
+        }
+    }
+}
+
 impl Ui {
     pub fn load_settings(&self) {
         let generation = self.generation.get();
@@ -269,7 +329,7 @@ impl Ui {
             }
             match result {
                 Ok(values) => {
-                    ui.settings.set_vec(build(&values));
+                    sync(&ui.settings, build(&values));
                     VALUES.set(Some(values));
                 }
                 Err(e) => ui.fail(&e),
@@ -304,6 +364,7 @@ impl Ui {
                     .set(LANGUAGE_KEY, if german { "de" } else { "en" });
                 self.check(saved);
                 i18n::set_german(&self.window(), german);
+                self.label_tray();
                 return self.load();
             }
             _ => {}
@@ -317,6 +378,7 @@ impl Ui {
             Dsp,
             Extras,
             Lyrics,
+            Desktop,
         }
         let area = match key {
             "crossfade-mode" => {
@@ -371,6 +433,18 @@ impl Ui {
                 v.lyrics.online = on;
                 Area::Lyrics
             }
+            "close" => {
+                v.desktop.close_behavior = if on {
+                    CloseBehavior::Tray
+                } else {
+                    CloseBehavior::Quit
+                };
+                Area::Desktop
+            }
+            "start-minimized" => {
+                v.desktop.start_minimized = on;
+                Area::Desktop
+            }
             "lyrics-local" => {
                 v.lyrics.prefer_local = on;
                 Area::Lyrics
@@ -390,7 +464,7 @@ impl Ui {
             }
         };
         VALUES.set(Some(v.clone()));
-        self.settings.set_vec(build(&v));
+        sync(&self.settings, build(&v));
         crate::ui::run(async move {
             match area {
                 Area::Playback => commands::set_playback_settings(state, v.playback)
@@ -399,7 +473,35 @@ impl Ui {
                 Area::Dsp => commands::set_audio_settings(state, v.dsp).await,
                 Area::Extras => commands::set_extras_settings(state, v.extras).await,
                 Area::Lyrics => commands::set_lyrics_settings(state, v.lyrics).await,
+                Area::Desktop => commands::set_desktop_settings(state, &core().covers, v.desktop)
+                    .await
+                    .map(|_| ()),
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn syncing_rows_adds_and_removes_in_the_middle() {
+        let rows = |keys: &[&str]| -> Vec<Setting> {
+            keys.iter()
+                .map(|k| row("toggle", k, (*k).to_string()))
+                .collect()
+        };
+        let model = VecModel::default();
+        for keys in [
+            &["a", "d"][..],
+            &["a", "b", "c", "d"],
+            &["a", "d"],
+            &[],
+            &["x"],
+        ] {
+            sync(&model, rows(keys));
+            assert_eq!(model.iter().collect::<Vec<_>>(), rows(keys));
+        }
     }
 }
