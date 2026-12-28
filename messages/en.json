@@ -902,5 +902,7 @@
   "settings_accent_system": "Windows accent",
   "settings_taskbar_cover": "Album cover in the taskbar preview",
   "settings_taskbar_cover_hint": "Shown instead of the window when you point at the taskbar icon, and in Alt+Tab. Windows only.",
-  "nav_back": "Back"
+  "nav_back": "Back",
+  "ctx_select": "Select",
+  "drag_move_to": "Move to position {position}"
 }

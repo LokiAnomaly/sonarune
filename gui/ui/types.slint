@@ -19,6 +19,32 @@ export struct Track {
     favorite: bool,
     entry-id: string,
     heading: string, // "Disc 2" above the first track of a disc
+    selected: bool,
+}
+
+export struct MenuEntry {
+    id: string,
+    label: string,
+    enabled: bool,
+    separator: bool, // a line above
+}
+
+export struct FormRow {
+    key: string,
+    label: string,
+    kind: string, // text | password | toggle | choice | info
+    value: string,
+    on: bool,
+    options: [string],
+    index: int,
+}
+
+export struct Dialog {
+    open: bool,
+    title: string,
+    message: string,
+    confirm: string, // empty hides the button
+    danger: bool,
 }
 
 export struct Section {
@@ -90,6 +116,17 @@ export global Actions {
     callback queue-remove(int);
     callback queue-move(int, int);
     callback queue-clear();
+    callback track-menu(int /*section*/, int /*row*/, length /*x*/, length /*y*/);
+    callback track-select(int /*section*/, int /*row*/, bool /*range*/);
+    callback track-drag(int /*section*/, int /*row*/, length /*x*/, length /*y*/);
+    callback track-drop(int /*section*/, int /*row*/, length /*x*/, length /*y*/);
+    callback card-menu(string /*kind*/, string /*id*/, length /*x*/, length /*y*/);
+    callback selection(string /*what*/, length /*x*/, length /*y*/);
+    callback menu-chosen(string);
+    callback dialog-text(int, string);
+    callback dialog-toggle(int);
+    callback dialog-choice(int, int);
+    callback dialog-done(bool);
     callback queue-action(string /*what*/, int /*play position*/);
     callback queue-save(string /*name*/);
     callback setting(string, float);

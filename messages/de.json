@@ -902,5 +902,7 @@
   "settings_accent_system": "Windows-Akzentfarbe",
   "settings_taskbar_cover": "Albumcover in der Taskleistenvorschau",
   "settings_taskbar_cover_hint": "Wird statt des Fensters angezeigt, wenn du auf das Taskleistensymbol zeigst, und bei Alt+Tab. Nur unter Windows.",
-  "nav_back": "Zurück"
+  "nav_back": "Zurück",
+  "ctx_select": "Auswählen",
+  "drag_move_to": "Auf Position {position} verschieben"
 }

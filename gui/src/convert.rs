@@ -92,6 +92,7 @@ pub fn track(t: &TrackDto) -> Track {
         favorite: t.is_favorite,
         entry_id: SharedString::default(),
         heading: SharedString::default(),
+        selected: false,
     }
 }
 
@@ -114,6 +115,7 @@ pub fn queued(t: &QueueTrack) -> Track {
         favorite: t.is_favorite,
         entry_id: t.entry_id.as_str().into(),
         heading: SharedString::default(),
+        selected: false,
     }
 }
 

@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use slint::{ComponentHandle, Model, TimerMode};
+use slint::{ComponentHandle, TimerMode};
 use sonarune_core::commands::{self, ConnectResult, SessionEndReason, SessionEnded, SessionInfo};
 use sonarune_core::commands_library as library;
 use sonarune_core::error::{AppError, AppResult};
@@ -76,6 +76,35 @@ pub fn wire(window: &MainWindow) {
                 entry,
             ));
         }
+    });
+    actions.on_track_menu(|section, row, x, y| {
+        ui().track_menu(section.max(0) as usize, row.max(0) as usize, x, y);
+    });
+    actions.on_track_select(|section, row, range| {
+        ui().select(section.max(0) as usize, row.max(0) as usize, range);
+    });
+    actions.on_track_drag(|section, row, x, y| {
+        ui().drag(section.max(0) as usize, row.max(0) as usize, x, y);
+    });
+    actions.on_track_drop(|_, _, x, _| ui().drop_drag(x));
+    actions.on_card_menu(|kind, id, x, y| ui().card_menu(&kind, id.into(), x, y));
+    actions.on_selection(|what, x, y| ui().selection_command(&what, x, y));
+    actions.on_menu_chosen(|id| {
+        // The menu goes away; not from inside one of its own rows.
+        let id = id.to_string();
+        crate::ui::on_ui(move |ui| ui.menu_chosen(&id));
+    });
+    actions.on_dialog_text(|row, text| {
+        ui().dialog_change(row.max(0) as usize, |r| r.value = text);
+    });
+    actions.on_dialog_toggle(|row| {
+        ui().dialog_change(row.max(0) as usize, |r| r.on = !r.on);
+    });
+    actions.on_dialog_choice(|row, index| {
+        ui().dialog_change(row.max(0) as usize, |r| r.index = index);
+    });
+    actions.on_dialog_done(|accepted| {
+        crate::ui::on_ui(move |ui| ui.dialog_done(accepted));
     });
     actions.on_queue_move(|from, to| {
         ui().check(commands::queue_move(
@@ -433,6 +462,11 @@ impl Ui {
             .collect();
         match (self.route(), action) {
             (_, "retry") => self.load(),
+            (Route::Playlists, "new") => self.new_playlist(Vec::new()),
+            (Route::Playlist(id), "rename" | "duplicate" | "cleanup" | "delete") => {
+                let name = self.window().get_page().title.to_string();
+                self.playlist_command(action, id, name);
+            }
             (Route::Album(id), "play") => run(commands::play_album(state, id, 0)),
             (Route::Album(id), "play-next") => run(commands::enqueue_album(state, id, true)),
             (Route::Album(id), "play-last") => run(commands::enqueue_album(state, id, false)),
@@ -458,47 +492,27 @@ impl Ui {
         }
     }
 
+    /// The player bar's heart.
     fn track_action(&self, action: &str, track: Track) {
-        let state = &core().state;
-        let id = track.id.to_string();
-        match action {
-            "play-next" => run(commands::enqueue_tracks(state, vec![id], true)),
-            "play-last" => run(commands::enqueue_tracks(state, vec![id], false)),
-            "mix" => run(commands::play_instant_mix(state, id)),
-            "album" => self.navigate(Route::Album(track.album_id.into())),
-            "artist" => self.navigate(Route::Artist(track.artist_id.into())),
-            "favorite" => {
-                let favorite = !track.favorite;
-                self.mark_favorite(&id, favorite);
-                spawn(
-                    library::set_favorite(state, id.clone(), favorite),
-                    move |ui, result| {
-                        if let Err(e) = result {
-                            ui.mark_favorite(&id, !favorite);
-                            ui.fail(&e);
-                        }
-                    },
-                );
-            }
-            _ => {
-                if let Some(playlist) = action.strip_prefix("add:") {
-                    let name = self
-                        .playlists
-                        .iter()
-                        .find(|p| p.id == playlist)
-                        .map(|p| p.title.to_string())
-                        .unwrap_or_default();
-                    let work = library::playlist_add(state, playlist.to_string(), vec![id]);
-                    spawn(work, move |ui, result| match result {
-                        Ok(_) => ui.toast(&format!("✓ {name}")),
-                        Err(e) => ui.fail(&e),
-                    });
-                }
-            }
+        if action == "favorite" {
+            self.toggle_favorite(track.id.to_string(), !track.favorite);
         }
     }
 
-    fn load_playlists(&self) {
+    pub fn toggle_favorite(&self, id: String, favorite: bool) {
+        self.mark_favorite(&id, favorite);
+        spawn(
+            library::set_favorite(&core().state, id.clone(), favorite),
+            move |ui, result| {
+                if let Err(e) = result {
+                    ui.mark_favorite(&id, !favorite);
+                    ui.fail(&e);
+                }
+            },
+        );
+    }
+
+    pub fn load_playlists(&self) {
         spawn(
             library::get_playlists(&core().state),
             |ui, result: Result<_, AppError>| {

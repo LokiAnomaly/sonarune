@@ -85,7 +85,7 @@ export component Field inherits Rectangle {
     in property <bool> password;
     callback accepted();
     callback edited();
-    public function grab() { input.focus(); }
+    public function grab() { input.focus(); input.select-all(); }
     height: 38px;
     border-radius: 8px;
     background: Theme.card;

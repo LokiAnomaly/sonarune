@@ -1,10 +1,11 @@
 import { Theme, Icons } from "theme.slint";
-import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, Actions, Covers } from "types.slint";
+import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, MenuEntry, FormRow, Dialog, Actions, Covers } from "types.slint";
 import { Label, Muted, Field, IconButton, Button, Icon } from "widgets.slint";
 import { PageHeader, CardGrid, TrackList, SectionList } from "library.slint";
 import { ConnectScreen, ConnectState } from "connect.slint";
 import { PlayerBar, QueuePanel, LyricsPanel, NowPlaying } from "player.slint";
 import { SettingsList } from "settings.slint";
+import { PopupMenu, FormDialog } from "dialog.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Tr } from "tr.slint";
 
@@ -34,21 +35,6 @@ component NavItem inherits Rectangle {
     area := TouchArea {
         mouse-cursor: pointer;
         clicked => { Actions.navigate(root.kind, ""); }
-    }
-}
-
-component MenuItem inherits Rectangle {
-    in property <string> text;
-    callback clicked();
-    height: 32px;
-    border-radius: 6px;
-    background: area.has-hover ? Theme.panel-2 : transparent;
-    accessible-role: button;
-    accessible-label: text;
-    accessible-action-default => { root.clicked(); }
-    Label { x: 10px; width: parent.width - 20px; height: parent.height; text: root.text; font-size: 13px; }
-    area := TouchArea {
-        clicked => { root.clicked(); }
     }
 }
 
@@ -114,29 +100,33 @@ export component MainWindow inherits Window {
     in-out property <bool> lyrics-open;
     callback lyrics-shown();
 
-    // Context menu of a track.
-    property <bool> menu-open;
-    property <bool> picking-playlist;
-    property <Track> menu-track;
-    property <length> menu-x;
-    property <length> menu-y;
-    function open-menu(track: Track, x: length, y: length) {
-        menu-track = track;
-        menu-x = x;
-        menu-y = y;
-        picking-playlist = false;
-        menu-open = true;
-    }
-    function act(action: string) {
-        Actions.track-action(action, menu-track);
-        menu-open = false;
-    }
+    in property <[MenuEntry]> menu-entries;
+    in-out property <bool> menu-open;
+    in property <length> menu-x;
+    in property <length> menu-y;
+    in property <Dialog> dialog;
+    in property <[FormRow]> dialog-rows;
+    in property <int> selection-count;
+    in property <string> selection-label;
+    // A drag of tracks: what is carried and the sidebar entry under it.
+    in property <string> drag-label;
+    in property <length> drag-x;
+    in property <length> drag-y;
+    // Where the sidebar's playlists are, noted when a drag starts.
+    out property <length> playlists-width: 208px;
+    in-out property <length> playlists-top;
+    in-out property <length> playlists-scroll;
+    in-out property <length> playlists-height;
+    in property <int> drop-playlist: -1;
 
     forward-focus: keys;
     keys := FocusScope {
         key-pressed(e) => {
             if (e.text == Key.Escape) {
-                if (root.menu-open) { root.menu-open = false; } else { Actions.back(); }
+                if (root.dialog.open) { Actions.dialog-done(false); }
+                else if (root.menu-open) { root.menu-open = false; }
+                else if (root.selection-count > 0) { Actions.selection("clear", 0, 0); }
+                else { Actions.back(); }
                 return accept;
             }
             if (e.text == " " && root.screen == "app") {
@@ -165,7 +155,6 @@ export component MainWindow inherits Window {
                 VerticalLayout {
                     padding: 10px;
                     spacing: 2px;
-                    alignment: start;
                     Label { text: "Sonarune"; font-size: 18px; font-weight: 800; height: 40px; }
                     NavItem { text: Tr.nav_home; icon: Icons.home; kind: "home"; current: root.nav; }
                     NavItem { text: Tr.nav_search; icon: Icons.search; kind: "search"; current: root.nav; }
@@ -177,6 +166,37 @@ export component MainWindow inherits Window {
                     NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
                     NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
                     NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
+                    Rectangle { height: 11px; Rectangle { height: 1px; background: Theme.edge; } }
+                    playlist-list := Flickable {
+                        vertical-stretch: 1;
+                        content-height: max(self.height, root.playlists.length * 30px);
+                        property <bool> carrying: root.drag-label != "";
+                        changed carrying => {
+                            root.playlists-top = self.absolute-position.y;
+                            root.playlists-scroll = self.content-y;
+                            root.playlists-height = self.height;
+                        }
+                        for playlist[i] in root.playlists: Rectangle {
+                            y: i * 30px;
+                            height: 30px;
+                            width: parent.width;
+                            border-radius: 6px;
+                            border-width: root.drop-playlist == i ? 1px : 0px;
+                            border-color: Theme.accent;
+                            background: entry.has-hover || root.drop-playlist == i ? Theme.panel-2 : transparent;
+                            Muted { x: 10px; width: parent.width - 20px; height: parent.height; text: playlist.title; font-size: 13px; }
+                            entry := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Actions.navigate("playlist", playlist.id); }
+                                pointer-event(e) => {
+                                    if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                                        Actions.card-menu("playlist", playlist.id,
+                                            self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             Rectangle { width: 1px; background: Theme.edge; }
@@ -218,7 +238,6 @@ export component MainWindow inherits Window {
                     tracks: root.tracks;
                     numbered: root.page.numbered;
                     playing-id: root.now.track.id;
-                    menu(t, x, y) => { root.open-menu(t, x, y); }
                 }
                 if page.layout == "sections": sections-scroll := ScrollView {
                     vertical-stretch: 1;
@@ -226,11 +245,29 @@ export component MainWindow inherits Window {
                         sections: root.sections;
                         playing-id: root.now.track.id;
                         available: sections-scroll.visible-width;
-                        menu(t, x, y) => { root.open-menu(t, x, y); }
                     }
                 }
                 if page.layout == "settings": SettingsList { settings: root.settings; vertical-stretch: 1; }
                 if page.layout == "": Rectangle { vertical-stretch: 1; }
+                if root.selection-count > 0: Rectangle {
+                    height: 48px;
+                    background: Theme.overlay;
+                    border-radius: 8px;
+                    HorizontalLayout {
+                        padding: 7px;
+                        padding-left: 14px;
+                        spacing: 8px;
+                        Label { text: root.selection-label; horizontal-stretch: 1; }
+                        Button { text: Tr.album_play_next; clicked => { Actions.selection("play-next", 0, 0); } }
+                        Button { text: Tr.album_add_to_queue; clicked => { Actions.selection("play-last", 0, 0); } }
+                        IconButton {
+                            icon: Icons.more;
+                            label: Tr.queue_more_actions;
+                            clicked => { Actions.selection("menu", self.absolute-position.x, self.absolute-position.y - 200px); }
+                        }
+                        IconButton { icon: Icons.close; label: Tr.cancel; clicked => { Actions.selection("clear", 0, 0); } }
+                    }
+                }
             }
 
             if root.lyrics-open: LyricsPanel {
@@ -271,40 +308,26 @@ export component MainWindow inherits Window {
         }
     }
 
-    if menu-open: TouchArea {
-        clicked => { root.menu-open = false; }
-        Rectangle {
-            width: 220px;
-            height: menu-layout.preferred-height;
-            x: clamp(root.menu-x, 4px, root.width - self.width - 4px);
-            y: clamp(root.menu-y, 4px, root.height - self.height - 4px);
-            background: Theme.overlay;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.edge;
-            TouchArea { }
-            menu-layout := VerticalLayout {
-                padding: 4px;
-                if !root.picking-playlist: MenuItem { text: Tr.album_play_next; clicked => { root.act("play-next"); } }
-                if !root.picking-playlist: MenuItem { text: Tr.album_add_to_queue; clicked => { root.act("play-last"); } }
-                if !root.picking-playlist: MenuItem { text: Tr.ctx_instant_mix; clicked => { root.act("mix"); } }
-                if !root.picking-playlist: MenuItem {
-                    text: root.menu-track.favorite ? Tr.favorite_remove : Tr.favorite_add;
-                    clicked => { root.act("favorite"); }
-                }
-                if !root.picking-playlist: MenuItem { text: Tr.add_to_playlist + " ›"; clicked => { root.picking-playlist = true; } }
-                if !root.picking-playlist && root.menu-track.album-id != "": MenuItem { text: Tr.ctx_go_to_album; clicked => { root.act("album"); } }
-                if !root.picking-playlist && root.menu-track.artist-id != "": MenuItem { text: Tr.ctx_go_to_artist; clicked => { root.act("artist"); } }
-                for playlist in root.picking-playlist ? root.playlists : []: MenuItem {
-                    text: playlist.title;
-                    clicked => {
-                        root.menu-open = false;
-                        Actions.track-action("add:" + playlist.id, root.menu-track);
-                    }
-                }
-            }
-        }
+    if drag-label != "": Rectangle {
+        x: root.drag-x + 14px;
+        y: root.drag-y + 6px;
+        width: min(drag-text.preferred-width + 24px, 260px);
+        height: 30px;
+        border-radius: 6px;
+        background: Theme.overlay;
+        border-width: 1px;
+        border-color: Theme.accent;
+        drag-text := Label { x: 12px; width: parent.width - 24px; height: parent.height; text: root.drag-label; font-size: 13px; }
     }
+
+    if menu-open: PopupMenu {
+        entries: root.menu-entries;
+        at-x: root.menu-x;
+        at-y: root.menu-y;
+        dismiss => { root.menu-open = false; }
+    }
+
+    if dialog.open: FormDialog { dialog: root.dialog; rows: root.dialog-rows; }
 
     if toast != "": Rectangle {
         y: root.height - 150px;

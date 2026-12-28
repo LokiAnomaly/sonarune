@@ -16,6 +16,12 @@ export component CardTile inherits Rectangle {
     area := TouchArea {
         mouse-cursor: pointer;
         clicked => { Actions.navigate(card.kind, card.id); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                Actions.card-menu(card.kind, card.id,
+                    self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
     }
     Art {
         x: 9px;
@@ -64,20 +70,42 @@ export component TrackRow inherits Rectangle {
     in property <bool> numbered;
     in property <bool> playing;
     in property <bool> show-album: self.width > 720px;
+    in property <int> section;
+    in property <int> index;
     callback activated();
-    callback menu(length, length);
     height: 46px;
     border-radius: 6px;
-    background: area.has-hover ? Theme.panel-2 : transparent;
+    background: track.selected ? Theme.accent.with-alpha(0.18) : area.has-hover ? Theme.panel-2 : transparent;
     accessible-role: list-item;
     accessible-label: track.title + ", " + track.artist;
     accessible-action-default => { root.activated(); }
     area := TouchArea {
+        property <bool> dragged;
+        property <bool> modified;
         // Double click as in a desktop list would hide the action from touch.
-        clicked => { root.activated(); }
+        clicked => { if (!self.dragged && !self.modified) { root.activated(); } }
+        moved => {
+            if (self.pressed && (self.dragged || abs(self.mouse-y - self.pressed-y) > 8px || abs(self.mouse-x - self.pressed-x) > 8px)) {
+                self.dragged = true;
+                Actions.track-drag(root.section, root.index,
+                    self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
         pointer-event(e) => {
-            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
-                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            if (e.kind == PointerEventKind.down) {
+                self.dragged = false;
+                self.modified = false;
+                if (e.button == PointerEventButton.left && (e.modifiers.control || e.modifiers.shift)) {
+                    self.modified = true;
+                    Actions.track-select(root.section, root.index, e.modifiers.shift);
+                }
+            } else if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                Actions.track-menu(root.section, root.index,
+                    self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            } else if (self.dragged && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                Actions.track-drop(root.section, root.index,
+                    e.kind == PointerEventKind.up ? self.absolute-position.x + self.mouse-x : -1px,
+                    self.absolute-position.y + self.mouse-y);
             }
         }
     }
@@ -125,7 +153,7 @@ export component TrackRow inherits Rectangle {
             more := IconButton {
                 icon: Icons.more;
                 label: Tr.queue_more_actions;
-                clicked => { root.menu(self.absolute-position.x, self.absolute-position.y + self.height); }
+                clicked => { Actions.track-menu(root.section, root.index, self.absolute-position.x, self.absolute-position.y + self.height); }
             }
         }
     }
@@ -194,7 +222,6 @@ export component TrackList inherits ListView {
     in property <[Track]> tracks;
     in property <bool> numbered;
     in property <string> playing-id;
-    callback menu(Track, length, length);
     changed content-y => {
         if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
     }
@@ -204,8 +231,8 @@ export component TrackList inherits ListView {
             track: track;
             numbered: root.numbered;
             playing: track.id == root.playing-id;
+            index: i;
             activated => { Actions.track-activate(0, i); }
-            menu(x, y) => { root.menu(track, x, y); }
         }
     }
 }
@@ -215,7 +242,6 @@ export component SectionList inherits VerticalLayout {
     in property <[Section]> sections;
     in property <string> playing-id;
     in property <length> available;
-    callback menu(Track, length, length);
     spacing: 20px;
     alignment: start;
     private property <int> columns: max(1, floor(self.available / 168px));
@@ -235,8 +261,9 @@ export component SectionList inherits VerticalLayout {
         for track[i] in section.tracks: TrackRow {
             track: track;
             playing: track.id == root.playing-id;
+            section: s;
+            index: i;
             activated => { Actions.track-activate(s, i); }
-            menu(x, y) => { root.menu(track, x, y); }
         }
     }
 }

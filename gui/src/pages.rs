@@ -206,6 +206,8 @@ struct Content {
     cards: Vec<Card>,
     /// (title key, cards, tracks); tracks-only pages use one entry.
     sections: Vec<(&'static str, Vec<Card>, Vec<TrackDto>)>,
+    /// A playlist's entry ids, row by row.
+    entries: Vec<String>,
 }
 
 async fn content(route: Route) -> AppResult<Content> {
@@ -277,6 +279,7 @@ async fn content(route: Route) -> AppResult<Content> {
         Route::Playlists => {
             let list = library::get_playlists(state).await?;
             cards = list.iter().map(convert::playlist).collect();
+            page.actions = vec![("new", "playlist_new", true)];
             if cards.is_empty() {
                 page.empty = t("playlists_empty").into();
             }
@@ -321,6 +324,7 @@ async fn content(route: Route) -> AppResult<Content> {
         Route::Playlist(id) => {
             let detail = library::get_playlist(state, id).await?;
             let card = convert::playlist(&detail.playlist);
+            page.entries = detail.tracks.iter().map(|t| t.entry_id.clone()).collect();
             let tracks: Vec<TrackDto> = detail.tracks.into_iter().map(|t| t.track).collect();
             page.title = card.title;
             page.cover = card.cover;
@@ -329,6 +333,10 @@ async fn content(route: Route) -> AppResult<Content> {
                 ("play", "album_play", true),
                 ("play-next", "album_play_next", false),
                 ("play-last", "album_add_to_queue", false),
+                ("rename", "playlist_rename", false),
+                ("duplicate", "playlist_duplicate_button", false),
+                ("cleanup", "playlist_duplicates_title", false),
+                ("delete", "playlist_delete", false),
             ];
             sections.push(("", Vec::new(), tracks));
         }
@@ -423,6 +431,9 @@ impl Ui {
         self.cards.set_vec(Vec::<Card>::new());
         self.tracks.set_vec(Vec::<Track>::new());
         self.sections.set_vec(Vec::<Section>::new());
+        self.clear_selection();
+        self.drop_drag(-1.0);
+        self.entries.borrow_mut().clear();
         self.page_tracks.borrow_mut().clear();
         self.paged.set((0, 0));
         self.paging.set(false);
@@ -515,6 +526,7 @@ impl Ui {
             self.sections.set_vec(shown);
         }
         *self.page_tracks.borrow_mut() = page_tracks;
+        *self.entries.borrow_mut() = content.entries;
     }
 
     /// The next batch of a grid or of the song list.

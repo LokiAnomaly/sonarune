@@ -8,8 +8,11 @@ mod convert;
 mod covers;
 mod desktop;
 mod i18n;
+mod overlay;
 mod pages;
 mod player;
+mod playlists;
+mod selection;
 mod settings;
 mod ui;
 

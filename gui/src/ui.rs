@@ -1,6 +1,7 @@
 //! What the UI thread owns, and the way onto it from anywhere else.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::rc::Rc;
 use std::time::Duration;
@@ -10,8 +11,13 @@ use sonarune_core::api::types::TrackDto;
 use sonarune_core::error::{AppError, AppResult};
 use sonarune_core::player::{PlayerState, QueueSnapshot};
 
+use crate::overlay::{DialogHandler, MenuHandler};
 use crate::pages::Route;
-use crate::{Card, Covers, LyricLine, MainWindow, QueueRow, Section, Setting, Track, Tray};
+use crate::playlists::Drag;
+use crate::{
+    Card, Covers, FormRow, LyricLine, MainWindow, MenuEntry, QueueRow, Section, Setting, Track,
+    Tray,
+};
 
 pub struct Ui {
     pub window: Weak<MainWindow>,
@@ -23,6 +29,17 @@ pub struct Ui {
     pub queue_rows: Rc<VecModel<QueueRow>>,
     pub lyrics: Rc<VecModel<LyricLine>>,
     pub playlists: Rc<VecModel<Card>>,
+    pub menu_entries: Rc<VecModel<MenuEntry>>,
+    pub dialog_rows: Rc<VecModel<FormRow>>,
+
+    pub menu_handler: RefCell<Option<MenuHandler>>,
+    pub menu_at: RefCell<(f32, f32)>,
+    pub dialog_handler: RefCell<Option<DialogHandler>>,
+    pub selection: RefCell<BTreeSet<(usize, usize)>>,
+    pub anchor: Cell<Option<(usize, usize)>>,
+    pub drag: RefCell<Option<Drag>>,
+    /// The entry ids of the open playlist, row by row.
+    pub entries: RefCell<Vec<String>>,
 
     pub history: RefCell<Vec<Route>>,
     /// Counts page loads; a result for an older one is dropped.
@@ -62,6 +79,15 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         queue_rows: model(),
         lyrics: model(),
         playlists: model(),
+        menu_entries: model(),
+        dialog_rows: model(),
+        menu_handler: RefCell::default(),
+        menu_at: RefCell::default(),
+        dialog_handler: RefCell::default(),
+        selection: RefCell::default(),
+        anchor: Cell::new(None),
+        drag: RefCell::default(),
+        entries: RefCell::default(),
         history: RefCell::new(vec![Route::Home]),
         generation: Cell::new(0),
         page_tracks: RefCell::default(),
@@ -82,6 +108,8 @@ pub fn install(window: &MainWindow, tray: &Tray) {
     window.set_queue(ModelRc::from(ui.queue_rows.clone()));
     window.set_lyrics(ModelRc::from(ui.lyrics.clone()));
     window.set_playlists(ModelRc::from(ui.playlists.clone()));
+    window.set_menu_entries(ModelRc::from(ui.menu_entries.clone()));
+    window.set_dialog_rows(ModelRc::from(ui.dialog_rows.clone()));
     window
         .global::<Covers>()
         .on_get(|key, _revision| crate::covers::get(&key));

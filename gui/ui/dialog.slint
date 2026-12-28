@@ -1,0 +1,134 @@
+import { ScrollView, ComboBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { MenuEntry, FormRow, Dialog, Actions } from "types.slint";
+import { Label, Muted, Button, Field, Toggle } from "widgets.slint";
+import { Tr } from "tr.slint";
+
+// A menu at a point; the window closes it on a click elsewhere.
+export component PopupMenu inherits TouchArea {
+    in property <[MenuEntry]> entries;
+    in property <length> at-x;
+    in property <length> at-y;
+    callback dismiss();
+    clicked => { root.dismiss(); }
+    Rectangle {
+        width: 240px;
+        height: min(list.preferred-height, root.height - 8px);
+        x: clamp(root.at-x, 4px, root.width - self.width - 4px);
+        y: clamp(root.at-y, 4px, root.height - self.height - 4px);
+        background: Theme.overlay;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        TouchArea { }
+        Flickable {
+            content-height: list.preferred-height;
+            list := VerticalLayout {
+                width: parent.width;
+                padding: 4px;
+                for entry in root.entries: VerticalLayout {
+                    if entry.separator: Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.edge; } }
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 5px;
+                        opacity: entry.enabled ? 1 : 0.4;
+                        background: area.has-hover && entry.enabled ? Theme.panel-2 : transparent;
+                        accessible-role: button;
+                        accessible-label: entry.label;
+                        accessible-action-default => { Actions.menu-chosen(entry.id); }
+                        Label { x: 10px; width: parent.width - 20px; height: parent.height; text: entry.label; font-size: 13px; }
+                        area := TouchArea {
+                            enabled: entry.enabled;
+                            clicked => { Actions.menu-chosen(entry.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FormDialog inherits Rectangle {
+    in property <Dialog> dialog;
+    in property <[FormRow]> rows;
+    background: #000000a0;
+    TouchArea { }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { Actions.dialog-done(false); return accept; }
+            reject
+        }
+        Rectangle {
+            width: min(480px, parent.width - 40px);
+            height: min(layout.preferred-height, parent.height - 40px);
+            background: Theme.card;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            layout := VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+                Label { text: root.dialog.title; font-size: 18px; font-weight: 700; wrap: word-wrap; }
+                if root.dialog.message != "": Muted { text: root.dialog.message; wrap: word-wrap; font-size: 13px; }
+                if root.rows.length > 0: ScrollView {
+                    preferred-height: fields.preferred-height;
+                    min-height: min(fields.preferred-height, 120px);
+                    fields := VerticalLayout {
+                        width: parent.visible-width;
+                        spacing: 8px;
+                        for row[i] in root.rows: VerticalLayout {
+                            spacing: 4px;
+                            if row.kind == "text" || row.kind == "password": VerticalLayout {
+                                spacing: 4px;
+                                if row.label != "": Muted { text: row.label; }
+                                Field {
+                                    text: row.value;
+                                    password: row.kind == "password";
+                                    init => { if (i == 0) { self.grab(); } }
+                                    edited => { Actions.dialog-text(i, self.text); }
+                                    accepted => { Actions.dialog-done(true); }
+                                }
+                            }
+                            if row.kind == "toggle": HorizontalLayout {
+                                spacing: 10px;
+                                Label { text: row.label; horizontal-stretch: 1; wrap: word-wrap; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Toggle { on: row.on; toggled => { Actions.dialog-toggle(i); } }
+                                }
+                            }
+                            if row.kind == "choice": HorizontalLayout {
+                                spacing: 10px;
+                                Label { text: row.label; horizontal-stretch: 1; }
+                                ComboBox {
+                                    width: 220px;
+                                    model: row.options;
+                                    current-index: row.index;
+                                    selected => { Actions.dialog-choice(i, self.current-index); }
+                                }
+                            }
+                            if row.kind == "info": HorizontalLayout {
+                                spacing: 10px;
+                                Muted { text: row.label; width: 120px; }
+                                Label { text: row.value; wrap: word-wrap; horizontal-stretch: 1; font-size: 13px; }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        text: root.dialog.confirm == "" ? "OK" : Tr.cancel;
+                        clicked => { Actions.dialog-done(false); }
+                    }
+                    if root.dialog.confirm != "": Button {
+                        text: root.dialog.confirm;
+                        primary: true;
+                        clicked => { Actions.dialog-done(true); }
+                    }
+                }
+            }
+        }
+    }
+}
