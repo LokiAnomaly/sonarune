@@ -54,7 +54,13 @@ export component SettingsList inherits ScrollView {
                     }
                     if setting.kind == "choice": VerticalLayout {
                         alignment: center;
-                        ComboBox {
+                        // A choice made here breaks the binding; these keep
+                        // the box right when the value changes some other way.
+                        property <int> wanted: round(setting.value);
+                        property <int> count: setting.options.length;
+                        changed wanted => { box.current-index = self.wanted; }
+                        changed count => { box.current-index = self.wanted; }
+                        box := ComboBox {
                             width: 260px;
                             model: setting.options;
                             current-index: round(setting.value);

@@ -9,14 +9,18 @@ use sonarune_core::{commands, commands_discover, commands_library as library};
 
 use crate::backend::core;
 use crate::convert::{self, duration};
-use crate::i18n::{plural, t};
+use crate::i18n::{plural, t, tf};
 use crate::ui::{spawn, Ui};
+use crate::{history, smart};
 use crate::{Action, Card, Page, Section, Track};
 
 /// Rows per request for the grids and the song list.
 const PAGE: u32 = 200;
 /// What a search shows of each kind.
 const SEARCH_ROWS: usize = 25;
+/// What a row of Discover shows.
+const ROW: u32 = 12;
+const SEEDS: usize = 6;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Route {
@@ -30,6 +34,13 @@ pub enum Route {
     Genres,
     Favorites,
     Settings,
+    RecentlyAdded,
+    Discover,
+    SmartViews,
+    LongNotHeard,
+    /// A decade's first year.
+    Decade(i32),
+    SmartView(String),
     Album(String),
     Artist(String),
     Playlist(String),
@@ -51,6 +62,12 @@ impl Route {
             "genres" => Route::Genres,
             "favorites" => Route::Favorites,
             "settings" => Route::Settings,
+            "recent" => Route::RecentlyAdded,
+            "discover" => Route::Discover,
+            "smart-views" => Route::SmartViews,
+            "long-not-heard" => Route::LongNotHeard,
+            "decade" => Route::Decade(id.parse().ok()?),
+            "smart" => Route::SmartView(id),
             "album" => Route::Album(id),
             "artist" => Route::Artist(id),
             "playlist" => Route::Playlist(id),
@@ -69,6 +86,9 @@ impl Route {
                 | Route::Playlist(_)
                 | Route::Collection(_)
                 | Route::Genre(..)
+                | Route::LongNotHeard
+                | Route::Decade(_)
+                | Route::SmartView(_)
         )
     }
 
@@ -85,6 +105,9 @@ impl Route {
             Route::Genres | Route::Genre(..) => "genres",
             Route::Favorites => "favorites",
             Route::Settings => "settings",
+            Route::RecentlyAdded => "recent",
+            Route::Discover | Route::Decade(_) | Route::LongNotHeard => "discover",
+            Route::SmartViews | Route::SmartView(_) => "smart-views",
         }
     }
 
@@ -96,9 +119,17 @@ impl Route {
             | Route::Collections
             | Route::Genres
             | Route::Collection(_)
-            | Route::Genre(..) => "grid",
-            Route::Songs | Route::Album(_) | Route::Playlist(_) => "tracks",
-            Route::Home | Route::Search(_) | Route::Artist(_) | Route::Favorites => "sections",
+            | Route::Genre(..)
+            | Route::RecentlyAdded
+            | Route::SmartViews
+            | Route::LongNotHeard
+            | Route::Decade(_) => "grid",
+            Route::Songs | Route::Album(_) | Route::Playlist(_) | Route::SmartView(_) => "tracks",
+            Route::Home
+            | Route::Search(_)
+            | Route::Artist(_)
+            | Route::Favorites
+            | Route::Discover => "sections",
             Route::Settings => "settings",
         }
     }
@@ -115,18 +146,65 @@ impl Route {
             Route::Favorites => t("nav_favorites"),
             Route::Settings => t("nav_settings"),
             Route::Genre(_, name) => name.clone(),
+            Route::RecentlyAdded => t("nav_recently_added"),
+            Route::Discover => t("nav_discover"),
+            Route::SmartViews => t("nav_smart_views"),
+            Route::LongNotHeard => t("discover_long_not_heard"),
+            Route::Decade(year) => tf("discover_decade_title", &[("year", &year.to_string())]),
+            Route::SmartView(id) => smart::find(id).map(|v| v.name).unwrap_or_default(),
             _ => String::new(),
         }
     }
+}
+
+/// A store key of the signed-in account's own.
+pub fn account_key(prefix: &str) -> String {
+    let store = &core().state.store;
+    let get = |key| store.get(key).unwrap_or_default();
+    format!(
+        "{prefix}.{}|{}",
+        get(sonarune_core::store::keys::SERVER_URL),
+        get(sonarune_core::store::keys::USERNAME)
+    )
+}
+
+/// Header buttons of the pages that load in batches.
+fn batch_actions(route: &Route) -> Vec<(&'static str, &'static str, bool)> {
+    match route {
+        Route::Genre(..) | Route::Decade(_) => vec![
+            ("play", "album_play", true),
+            ("shuffle", "discover_shuffle", false),
+        ],
+        Route::SmartView(_) => vec![
+            ("play", "album_play", true),
+            ("shuffle", "discover_shuffle", false),
+            ("edit", "smart_filters_title", false),
+            ("materialize", "smart_materialize", false),
+            ("delete", "smart_delete", false),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+fn translated(list: Vec<(&'static str, &'static str, bool)>) -> ModelRc<Action> {
+    actions(
+        list.into_iter()
+            .map(|(id, label, primary)| Action {
+                id: id.into(),
+                label: t(label).into(),
+                primary,
+            })
+            .collect(),
+    )
 }
 
 fn actions(list: Vec<Action>) -> ModelRc<Action> {
     ModelRc::new(VecModel::from(list))
 }
 
-fn section(key: &str, cards: Vec<Card>, tracks: Vec<Track>) -> Section {
+fn section(title: String, cards: Vec<Card>, tracks: Vec<Track>) -> Section {
     Section {
-        title: t(key).into(),
+        title: title.into(),
         cards: ModelRc::new(VecModel::from(cards)),
         tracks: ModelRc::from(Rc::new(VecModel::from(tracks))),
     }
@@ -182,12 +260,55 @@ async fn batch(route: Route, start: u32) -> AppResult<Batch> {
                 total(page.total),
             )
         }
+        Route::RecentlyAdded => {
+            let sort = Some("dateAdded".to_string());
+            let page = commands::get_albums(state, start, PAGE, None, sort, None, None).await?;
+            Batch::Cards(
+                page.items.iter().map(convert::album).collect(),
+                total(page.total),
+            )
+        }
+        Route::Decade(year) => {
+            let page =
+                commands_discover::get_discover_decade_albums(state, year, start, PAGE).await?;
+            Batch::Cards(
+                page.items.iter().map(convert::album).collect(),
+                total(page.total),
+            )
+        }
+        Route::LongNotHeard => {
+            let page =
+                commands_discover::get_long_not_heard_albums(state, start, PAGE, None).await?;
+            Batch::Cards(
+                page.items.iter().map(convert::album).collect(),
+                total(page.total),
+            )
+        }
+        Route::SmartView(id) => match smart::find(&id) {
+            Some(view) => {
+                let page =
+                    commands_discover::query_smart_view(state, view.filter, start, PAGE).await?;
+                Batch::Tracks(page.items, total(page.total))
+            }
+            None => Batch::Tracks(Vec::new(), 0),
+        },
         Route::Songs => {
             let page = commands::get_songs(state, start, PAGE).await?;
             Batch::Tracks(page.items, total(page.total))
         }
         _ => Batch::Cards(Vec::new(), 0),
     })
+}
+
+/// A card without art: a genre, a decade or a smart view.
+fn tile(kind: &str, id: &str, title: &str) -> Card {
+    Card {
+        kind: kind.into(),
+        id: id.into(),
+        title: title.into(),
+        subtitle: SharedString::default(),
+        cover: SharedString::default(),
+    }
 }
 
 /// The whole of a page that is not loaded in batches. No models here: it is
@@ -204,10 +325,12 @@ struct Content {
     /// (id, label key, primary)
     actions: Vec<(&'static str, &'static str, bool)>,
     cards: Vec<Card>,
-    /// (title key, cards, tracks); tracks-only pages use one entry.
-    sections: Vec<(&'static str, Vec<Card>, Vec<TrackDto>)>,
+    /// (title, cards, tracks); tracks-only pages use one entry.
+    sections: Vec<(String, Vec<Card>, Vec<TrackDto>)>,
     /// A playlist's entry ids, row by row.
     entries: Vec<String>,
+    /// Recent searches, shown as buttons.
+    recent: Vec<String>,
 }
 
 async fn content(route: Route) -> AppResult<Content> {
@@ -217,7 +340,7 @@ async fn content(route: Route) -> AppResult<Content> {
         ..Content::default()
     };
     let mut cards = Vec::new();
-    let mut sections: Vec<(&'static str, Vec<Card>, Vec<TrackDto>)> = Vec::new();
+    let mut sections: Vec<(String, Vec<Card>, Vec<TrackDto>)> = Vec::new();
     let albums = |list: &[sonarune_core::api::types::AlbumDto]| -> Vec<Card> {
         list.iter().map(convert::album).collect()
     };
@@ -231,18 +354,24 @@ async fn content(route: Route) -> AppResult<Content> {
                 ("home_forgotten_favorites", &home.forgotten_favorites),
             ] {
                 if !list.is_empty() {
-                    sections.push((key, albums(list), Vec::new()));
+                    sections.push((t(key), albums(list), Vec::new()));
                 }
             }
         }
         Route::Search(term) => {
-            if !term.trim().is_empty() {
+            if term.trim().is_empty() {
+                page.recent = history::searches();
+                if !page.recent.is_empty() {
+                    page.title = t("search_recent").into();
+                    page.actions = vec![("clear-searches", "discover_clear", false)];
+                }
+            } else {
                 let mut found = commands::search(state, term.clone()).await?;
                 found.tracks.truncate(SEARCH_ROWS);
                 if !found.artists.is_empty() {
                     let artists = found.artists.iter().take(SEARCH_ROWS);
                     sections.push((
-                        "nav_artists",
+                        t("nav_artists"),
                         artists.map(convert::artist).collect(),
                         Vec::new(),
                     ));
@@ -250,13 +379,13 @@ async fn content(route: Route) -> AppResult<Content> {
                 if !found.albums.is_empty() {
                     let mut list = albums(&found.albums);
                     list.truncate(SEARCH_ROWS);
-                    sections.push(("search_albums", list, Vec::new()));
+                    sections.push((t("search_albums"), list, Vec::new()));
                 }
                 if !found.tracks.is_empty() {
-                    sections.push(("search_tracks", Vec::new(), found.tracks));
+                    sections.push((t("search_tracks"), Vec::new(), found.tracks));
                 }
                 if sections.is_empty() {
-                    page.empty = crate::i18n::tf("search_no_results", &[("term", &term)]).into();
+                    page.empty = tf("search_no_results", &[("term", &term)]).into();
                 }
             }
         }
@@ -264,16 +393,69 @@ async fn content(route: Route) -> AppResult<Content> {
             let favorites = library::get_favorites(state).await?;
             if !favorites.artists.items.is_empty() {
                 let artists = favorites.artists.items.iter().map(convert::artist);
-                sections.push(("nav_artists", artists.collect(), Vec::new()));
+                sections.push((t("nav_artists"), artists.collect(), Vec::new()));
             }
             if !favorites.albums.items.is_empty() {
-                sections.push(("nav_albums", albums(&favorites.albums.items), Vec::new()));
+                sections.push((t("nav_albums"), albums(&favorites.albums.items), Vec::new()));
             }
             if !favorites.tracks.items.is_empty() {
-                sections.push(("nav_songs", Vec::new(), favorites.tracks.items));
+                sections.push((t("nav_songs"), Vec::new(), favorites.tracks.items));
             }
             if sections.is_empty() {
                 page.empty = t("favorites_empty").into();
+            }
+        }
+        Route::Discover => {
+            let data = commands_discover::get_discover(state).await?;
+            if !data.random_albums.items.is_empty() {
+                let list = albums(&data.random_albums.items);
+                sections.push((t("discover_random_albums"), list, Vec::new()));
+            }
+            if !data.instant_mix_seeds.items.is_empty() {
+                let mut seeds = data.instant_mix_seeds.items;
+                seeds.truncate(SEEDS);
+                sections.push((t("discover_mix_seeds"), Vec::new(), seeds));
+            }
+            if !data.similar_artists.items.is_empty() {
+                let title = match &data.similar_artists.seed {
+                    Some(seed) => tf("discover_similar_to", &[("name", &seed.name)]),
+                    None => t("discover_similar_artists"),
+                };
+                let artists = data.similar_artists.items.iter().map(convert::artist);
+                sections.push((title, artists.collect(), Vec::new()));
+            }
+            let long =
+                commands_discover::get_long_not_heard_albums(state, 0, ROW, Some(true)).await;
+            if let Ok(long) = long {
+                if !long.items.is_empty() {
+                    let list = albums(&long.items);
+                    sections.push((t("discover_long_not_heard"), list, Vec::new()));
+                }
+            }
+            if !data.decades.items.is_empty() {
+                let decades = data.decades.items.iter().map(|d| {
+                    let year = d.start_year.to_string();
+                    let title = tf("discover_decade_label", &[("year", &year)]);
+                    tile("decade", &year, &title)
+                });
+                sections.push((t("discover_decades"), decades.collect(), Vec::new()));
+            }
+            if sections.is_empty() {
+                page.empty = t("discover_section_empty").into();
+            }
+            page.actions = vec![
+                ("retry", "discover_retry", false),
+                ("long-not-heard", "discover_long_not_heard", false),
+            ];
+        }
+        Route::SmartViews => {
+            cards = smart::load()
+                .iter()
+                .map(|view| tile("smart", &view.id, &view.name))
+                .collect();
+            page.actions = vec![("new-view", "smart_new", true)];
+            if cards.is_empty() {
+                page.empty = t("smart_saved_empty").into();
             }
         }
         Route::Playlists => {
@@ -288,13 +470,7 @@ async fn content(route: Route) -> AppResult<Content> {
             let list = commands_discover::get_genres(state).await?;
             cards = list
                 .iter()
-                .map(|genre| Card {
-                    kind: "genre".into(),
-                    id: genre.id.as_str().into(),
-                    title: genre.name.as_str().into(),
-                    subtitle: SharedString::default(),
-                    cover: SharedString::default(),
-                })
+                .map(|genre| tile("genre", &genre.id, &genre.name))
                 .collect();
             if cards.is_empty() {
                 page.empty = t("genres_empty").into();
@@ -319,7 +495,7 @@ async fn content(route: Route) -> AppResult<Content> {
                     ("favorite", "favorite_add", false)
                 },
             ];
-            sections.push(("", Vec::new(), detail.tracks));
+            sections.push((String::new(), Vec::new(), detail.tracks));
         }
         Route::Playlist(id) => {
             let detail = library::get_playlist(state, id).await?;
@@ -338,7 +514,7 @@ async fn content(route: Route) -> AppResult<Content> {
                 ("cleanup", "playlist_duplicates_title", false),
                 ("delete", "playlist_delete", false),
             ];
-            sections.push(("", Vec::new(), tracks));
+            sections.push((String::new(), Vec::new(), tracks));
         }
         Route::Artist(id) => {
             let detail = commands::get_artist(state, id).await?;
@@ -355,13 +531,17 @@ async fn content(route: Route) -> AppResult<Content> {
                 },
             ];
             if !detail.top_songs.is_empty() {
-                sections.push(("artist_top_songs", Vec::new(), detail.top_songs));
+                sections.push((t("artist_top_songs"), Vec::new(), detail.top_songs));
             }
             if !detail.albums.is_empty() {
-                sections.push(("nav_albums", albums(&detail.albums), Vec::new()));
+                sections.push((t("nav_albums"), albums(&detail.albums), Vec::new()));
             }
             if !detail.appears_on.is_empty() {
-                sections.push(("artist_appears_on", albums(&detail.appears_on), Vec::new()));
+                sections.push((
+                    t("artist_appears_on"),
+                    albums(&detail.appears_on),
+                    Vec::new(),
+                ));
             }
         }
         Route::Collection(id) => {
@@ -427,6 +607,9 @@ impl Ui {
         self.generation.set(generation);
         let window = self.window();
         window.set_nav(route.section().into());
+        if route == Route::Search(String::new()) {
+            window.set_search_text("".into());
+        }
         window.set_can_back(self.history.borrow().len() > 1);
         self.cards.set_vec(Vec::<Card>::new());
         self.tracks.set_vec(Vec::<Track>::new());
@@ -443,14 +626,21 @@ impl Ui {
             loading: route != Route::Settings,
             ..Page::default()
         };
+        let mut page = page;
+        page.actions = translated(batch_actions(&route));
         window.set_page(page);
+        self.page_backdrop("");
         match route {
             Route::Settings => self.load_settings(),
             Route::Albums
             | Route::Artists
             | Route::Songs
             | Route::Collections
-            | Route::Genre(..) => self.load_more(),
+            | Route::Genre(..)
+            | Route::RecentlyAdded
+            | Route::LongNotHeard
+            | Route::Decade(_)
+            | Route::SmartView(_) => self.load_more(),
             route => spawn(content(route), move |ui, result| {
                 if ui.generation.get() == generation {
                     ui.show(result);
@@ -482,19 +672,21 @@ impl Ui {
         page.round_cover = content.round_cover;
         page.numbered = content.numbered;
         page.empty = content.empty;
-        page.actions = actions(
-            content
-                .actions
-                .into_iter()
-                .map(|(id, label, primary)| Action {
-                    id: id.into(),
-                    label: t(label).into(),
-                    primary,
-                })
-                .collect(),
-        );
+        let mut list: Vec<Action> = content
+            .recent
+            .iter()
+            .map(|term| Action {
+                id: format!("recent:{term}").into(),
+                label: term.into(),
+                primary: false,
+            })
+            .collect();
+        list.extend(translated(content.actions).iter());
+        page.actions = actions(list);
         let layout = page.layout.clone();
+        let cover = page.cover.to_string();
         window.set_page(page);
+        self.page_backdrop(&cover);
         self.cards.set_vec(content.cards);
         let mut page_tracks = Vec::new();
         if layout == "tracks" {
@@ -506,11 +698,9 @@ impl Ui {
                     for (row, track) in shown.iter_mut().zip(&tracks) {
                         if track.disc_number != disc {
                             disc = track.disc_number;
-                            row.heading = crate::i18n::tf(
-                                "album_disc",
-                                &[("number", &disc.unwrap_or(1).to_string())],
-                            )
-                            .into();
+                            row.heading =
+                                tf("album_disc", &[("number", &disc.unwrap_or(1).to_string())])
+                                    .into();
                         }
                     }
                 }
@@ -534,7 +724,15 @@ impl Ui {
         let route = self.route();
         if !matches!(
             route,
-            Route::Albums | Route::Artists | Route::Songs | Route::Collections | Route::Genre(..)
+            Route::Albums
+                | Route::Artists
+                | Route::Songs
+                | Route::Collections
+                | Route::Genre(..)
+                | Route::RecentlyAdded
+                | Route::LongNotHeard
+                | Route::Decade(_)
+                | Route::SmartView(_)
         ) {
             return;
         }
@@ -571,6 +769,7 @@ impl Ui {
                 if loaded == 0 && count == 0 {
                     page.empty = match ui.route() {
                         Route::Collections => t("collections_empty"),
+                        Route::SmartView(_) => t("smart_empty"),
                         _ => t("albums_empty"),
                     }
                     .into();
@@ -600,7 +799,9 @@ mod tests {
 
     #[test]
     fn detail_pages_keep_the_history_and_sidebar_pages_reset_it() {
-        for kind in ["home", "albums", "songs", "settings", "search"] {
+        for kind in [
+            "home", "albums", "songs", "settings", "search", "discover", "recent",
+        ] {
             assert!(Route::from_link(kind, "").unwrap().is_top(), "{kind}");
         }
         for kind in ["album", "artist", "playlist", "collection", "genre"] {

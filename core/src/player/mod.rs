@@ -2082,8 +2082,8 @@ impl TrackAnalysisInfo {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WaveformEvent<'a> {
-    item_id: &'a str,
-    peaks: &'a [u8],
+    pub item_id: &'a str,
+    pub peaks: &'a [u8],
 }
 
 impl PlayerHandle {

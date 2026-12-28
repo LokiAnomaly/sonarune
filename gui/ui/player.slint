@@ -16,10 +16,111 @@ export struct NowPlaying {
     volume: float,
     shuffle: int, // 0 off, 1 tracks, 2 albums
     repeat: int, // 0 off, 1 all, 2 one
+    speed-label: string,
+    speed-changed: bool,
+    sleeping: bool,
+    sleep-label: string,
+    buffered-from: float, // ms
+    buffered-to: float,
+}
+
+// The seek bar: the track's waveform once it is analysed, a line before.
+export component SeekBar inherits Rectangle {
+    in property <float> position; // ms
+    in property <float> duration;
+    in property <float> buffered-from;
+    in property <float> buffered-to;
+    in property <[float]> bars; // 0..1
+    callback seek(float);
+    private property <float> dragged;
+    private property <float> shown: area.pressed ? dragged : position;
+    private property <float> ratio: duration > 0 ? clamp(shown / duration, 0, 1) : 0;
+    private property <float> hovered: clamp(area.mouse-x / max(1px, self.width), 0, 1) * duration;
+    height: 24px;
+    min-width: 60px;
+    accessible-role: slider;
+    accessible-value: position;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: duration;
+
+    function clock(ms: float) -> string {
+        floor(ms / 60000) + ":" + (mod(floor(ms / 1000), 60) < 10 ? "0" : "") + mod(floor(ms / 1000), 60)
+    }
+
+    if bars.length == 0: Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.track;
+        if duration > 0 && buffered-to > buffered-from: Rectangle {
+            x: parent.width * clamp(root.buffered-from / root.duration, 0, 1);
+            width: parent.width * clamp((root.buffered-to - root.buffered-from) / root.duration, 0, 1);
+            background: Theme.track;
+        }
+        Rectangle {
+            x: 0;
+            width: parent.width * root.ratio;
+            border-radius: 2px;
+            background: area.has-hover ? Theme.accent : Theme.ink;
+        }
+    }
+    for level[i] in root.bars: Rectangle {
+        x: root.width * i / root.bars.length;
+        width: max(1px, root.width / root.bars.length * 0.65);
+        height: max(2px, root.height * level);
+        y: (root.height - self.height) / 2;
+        background: (i + 0.5) / root.bars.length <= root.ratio
+            ? (area.has-hover ? Theme.accent : Theme.ink) : Theme.track;
+    }
+    area := TouchArea {
+        enabled: root.duration > 0;
+        mouse-cursor: pointer;
+        function read() {
+            root.dragged = clamp(self.mouse-x / self.width, 0, 1) * root.duration;
+        }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { read(); }
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) { root.seek(root.dragged); }
+        }
+        moved => {
+            if (self.pressed) { read(); }
+        }
+    }
+    if area.has-hover && root.duration > 0: Rectangle {
+        x: clamp(area.mouse-x - self.width / 2, 0px, max(0px, root.width - self.width));
+        y: -self.height - 2px;
+        width: tip.preferred-width + 12px;
+        height: 22px;
+        border-radius: 5px;
+        background: Theme.overlay;
+        tip := Label { x: 6px; height: parent.height; font-size: 12px; text: root.clock(area.pressed ? root.dragged : root.hovered); }
+    }
+}
+
+export component SpeedButton inherits Rectangle {
+    in property <NowPlaying> now;
+    width: 40px;
+    height: 34px;
+    border-radius: 17px;
+    background: area.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: Tr.speed_title;
+    accessible-action-default => { Actions.speed-menu(self.absolute-position.x, self.absolute-position.y - 380px); }
+    Text {
+        text: now.speed-label;
+        font-size: 12px;
+        font-weight: 700;
+        color: now.speed-changed ? Theme.accent : Theme.ink-muted;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.speed-menu(root.absolute-position.x, root.absolute-position.y - 380px); }
+    }
 }
 
 export component PlayerBar inherits Rectangle {
     in property <NowPlaying> now;
+    in property <[float]> waveform;
     in property <bool> queue-open;
     in property <bool> lyrics-open;
     callback toggle-queue();
@@ -36,7 +137,16 @@ export component PlayerBar inherits Rectangle {
         spacing: 12px;
         if now.present: VerticalLayout {
             alignment: center;
-            Art { width: 60px; height: 60px; cover: now.track.cover; fallback: Icons.songs; }
+            Art {
+                width: 60px;
+                height: 60px;
+                cover: now.track.cover;
+                fallback: Icons.songs;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Actions.now-view(true); }
+                }
+            }
         }
         VerticalLayout {
             alignment: center;
@@ -52,6 +162,10 @@ export component PlayerBar inherits Rectangle {
                     }
                 }
             }
+        }
+        if now.present: VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.info; label: Tr.track_info_title; clicked => { Actions.track-info(); } }
         }
         if now.present: VerticalLayout {
             alignment: center;
@@ -73,6 +187,7 @@ export component PlayerBar inherits Rectangle {
         HorizontalLayout {
             alignment: center;
             spacing: 8px;
+            SpeedButton { now: root.now; }
             IconButton {
                 icon: Icons.shuffle;
                 active: now.shuffle != 0;
@@ -95,15 +210,25 @@ export component PlayerBar inherits Rectangle {
                 label: now.repeat == 0 ? Tr.player_repeat_off : now.repeat == 1 ? Tr.player_repeat_all : Tr.player_repeat_one;
                 clicked => { Actions.player("repeat"); }
             }
+            IconButton {
+                icon: Icons.sleep;
+                active: now.sleeping;
+                label: now.sleep-label;
+                width: 40px;
+                clicked => { Actions.sleep-menu(self.absolute-position.x, self.absolute-position.y - 290px); }
+            }
         }
         HorizontalLayout {
             spacing: 10px;
             Muted { width: 40px; horizontal-alignment: right; text: now.position-text; }
-            Slider {
+            SeekBar {
                 horizontal-stretch: 1;
-                maximum: max(1, now.duration);
-                value: now.position;
-                committed(v) => { Actions.seek(v); }
+                position: now.position;
+                duration: now.duration;
+                buffered-from: now.buffered-from;
+                buffered-to: now.buffered-to;
+                bars: root.waveform;
+                seek(v) => { Actions.seek(v); }
             }
             Muted { width: 40px; text: now.duration-text; }
         }
@@ -361,50 +486,167 @@ export component QueuePanel inherits Rectangle {
     }
 }
 
+// The lines of the current track; the sung one is kept in view.
+export component LyricsList inherits Flickable {
+    in property <[LyricLine]> lines;
+    in property <int> active;
+    in property <length> text-size: 18px;
+    content-width: self.width;
+    content-height: max(self.height, column.preferred-height);
+    function follow(y: length) {
+        self.content-y = -clamp(y - self.height / 3, 0px, max(0px, self.content-height - self.height));
+    }
+    column := VerticalLayout {
+        alignment: start;
+        width: root.width;
+        for line[i] in root.lines: Rectangle {
+            property <bool> current: i == root.active;
+            changed current => { if (current) { root.follow(self.y); } }
+            height: text.preferred-height + 14px;
+            text := Text {
+                x: 6px;
+                width: parent.width - 12px;
+                text: line.text == "" ? "♪" : line.text;
+                wrap: word-wrap;
+                font-size: root.text-size;
+                font-weight: 700;
+                color: current || line.start-ms < 0 ? Theme.ink : Theme.ink-muted;
+            }
+            TouchArea {
+                enabled: line.start-ms >= 0;
+                mouse-cursor: pointer;
+                clicked => { Actions.lyric-seek(line.start-ms); }
+            }
+        }
+    }
+}
+
+// Shift synced lyrics against the music, remembered per track.
+export component LyricsOffset inherits HorizontalLayout {
+    in property <string> label;
+    in property <bool> changed-by-user;
+    alignment: center;
+    spacing: 6px;
+    VerticalLayout {
+        alignment: center;
+        Button { text: "−"; clicked => { Actions.lyrics-offset(-1); } }
+    }
+    Muted { text: root.label; width: 56px; horizontal-alignment: center; }
+    VerticalLayout {
+        alignment: center;
+        Button { text: "+"; clicked => { Actions.lyrics-offset(1); } }
+    }
+    if root.changed-by-user: VerticalLayout {
+        alignment: center;
+        Button { text: Tr.lyrics_sync_reset; clicked => { Actions.lyrics-offset(0); } }
+    }
+}
+
 export component LyricsPanel inherits Rectangle {
     in property <[LyricLine]> lines;
     in property <int> active;
     in property <string> status;
+    in property <bool> synced;
+    in property <string> offset-label;
+    in property <bool> offset-changed;
     callback close();
     background: Theme.panel;
-    function follow(y: length) {
-        scroll.content-y = -clamp(y - scroll.height / 3, 0px, max(0px, scroll.content-height - scroll.height));
-    }
     VerticalLayout {
         padding: 10px;
         spacing: 8px;
         HorizontalLayout {
             Label { text: Tr.lyrics_title; font-size: 16px; font-weight: 700; horizontal-stretch: 1; }
+            IconButton { icon: Icons.expand; label: Tr.lyrics_fullscreen; clicked => { Actions.now-view(true); } }
             IconButton { icon: Icons.close; label: Tr.lyrics_title; clicked => { root.close(); } }
         }
         if root.status != "": Muted { text: root.status; wrap: word-wrap; }
-        scroll := Flickable {
-            vertical-stretch: 1;
-            content-width: self.width;
-            content-height: max(self.height, column.preferred-height);
-            column := VerticalLayout {
-                alignment: start;
-                width: scroll.width;
-                for line[i] in root.lines: Rectangle {
-                    property <bool> current: i == root.active;
-                    changed current => { if (current) { root.follow(self.y); } }
-                    height: text.preferred-height + 14px;
-                    text := Text {
-                        x: 6px;
-                        width: parent.width - 12px;
-                        text: line.text == "" ? "♪" : line.text;
-                        wrap: word-wrap;
-                        font-size: 18px;
-                        font-weight: 700;
-                        color: current || line.start-ms < 0 ? Theme.ink : Theme.ink-muted;
-                    }
-                    TouchArea {
-                        enabled: line.start-ms >= 0;
-                        mouse-cursor: pointer;
-                        clicked => { Actions.lyric-seek(line.start-ms); }
-                    }
-                }
+        LyricsList { vertical-stretch: 1; lines: root.lines; active: root.active; }
+        if root.synced: LyricsOffset { label: root.offset-label; changed-by-user: root.offset-changed; }
+    }
+}
+
+// Cover, lyrics and transport over the whole window.
+export component NowView inherits Rectangle {
+    in property <NowPlaying> now;
+    in property <[float]> waveform;
+    in property <image> backdrop;
+    in property <[LyricLine]> lines;
+    in property <int> active;
+    in property <string> status;
+    in property <bool> synced;
+    in property <string> offset-label;
+    in property <bool> offset-changed;
+    in property <bool> screen-filled;
+    background: Theme.base;
+    TouchArea { }
+    Image { width: 100%; height: 100%; source: root.backdrop; image-fit: ImageFit.cover; opacity: 0.45; }
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: end;
+            spacing: 6px;
+            IconButton {
+                icon: Icons.expand;
+                active: root.screen-filled;
+                label: Tr.lyrics_fullscreen;
+                clicked => { Actions.fill-screen(!root.screen-filled); }
             }
+            IconButton { icon: Icons.close; label: Tr.cancel; clicked => { Actions.now-view(false); } }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 40px;
+            padding-left: 24px;
+            padding-right: 24px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 12px;
+                width: min(root.width * 0.38, root.height - 300px);
+                Art {
+                    width: parent.width;
+                    height: self.width;
+                    cover: root.now.track.cover;
+                    fallback: Icons.songs;
+                }
+                Label { text: root.now.present ? root.now.track.title : Tr.player_nothing_playing; font-size: 22px; font-weight: 800; }
+                Muted { text: root.now.track.artist; font-size: 15px; }
+                Muted { text: root.now.track.album; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                if root.status != "": Muted { text: root.status; wrap: word-wrap; }
+                LyricsList { vertical-stretch: 1; lines: root.lines; active: root.active; text-size: 26px; }
+                if root.synced: LyricsOffset { label: root.offset-label; changed-by-user: root.offset-changed; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Muted { width: 44px; horizontal-alignment: right; text: root.now.position-text; }
+            SeekBar {
+                horizontal-stretch: 1;
+                height: 40px;
+                position: root.now.position;
+                duration: root.now.duration;
+                buffered-from: root.now.buffered-from;
+                buffered-to: root.now.buffered-to;
+                bars: root.waveform;
+                seek(v) => { Actions.seek(v); }
+            }
+            Muted { width: 44px; text: root.now.duration-text; }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            IconButton { icon: Icons.prev; label: Tr.player_previous; clicked => { Actions.player("prev"); } }
+            IconButton {
+                icon: root.now.playing ? Icons.pause : Icons.play;
+                label: root.now.playing ? Tr.player_pause : Tr.player_play;
+                filled: true;
+                clicked => { Actions.player("toggle"); }
+            }
+            IconButton { icon: Icons.next; label: Tr.player_next; clicked => { Actions.player("next"); } }
         }
     }
 }

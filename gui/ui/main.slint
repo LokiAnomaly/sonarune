@@ -3,7 +3,7 @@ import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, MenuE
 import { Label, Muted, Field, IconButton, Button, Icon } from "widgets.slint";
 import { PageHeader, CardGrid, TrackList, SectionList } from "library.slint";
 import { ConnectScreen, ConnectState } from "connect.slint";
-import { PlayerBar, QueuePanel, LyricsPanel, NowPlaying } from "player.slint";
+import { PlayerBar, QueuePanel, LyricsPanel, NowView, NowPlaying } from "player.slint";
 import { SettingsList } from "settings.slint";
 import { PopupMenu, FormDialog } from "dialog.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -17,7 +17,7 @@ component NavItem inherits Rectangle {
     in property <string> kind;
     in property <string> current;
     property <bool> active: current == kind;
-    height: 36px;
+    height: 32px;
     border-radius: 8px;
     background: active || area.has-hover ? Theme.panel-2 : transparent;
     accessible-role: button;
@@ -94,6 +94,14 @@ export component MainWindow inherits Window {
     in property <[LyricLine]> lyrics;
     in property <int> lyric-active: -1;
     in property <string> lyrics-status;
+    in property <bool> lyrics-synced;
+    in property <string> lyrics-offset-label;
+    in property <bool> lyrics-offset-changed;
+    in property <[float]> waveform;
+    in property <image> backdrop; // blurred art of what is playing
+    in property <image> page-backdrop; // and of the open album or artist
+    in-out property <bool> now-open;
+    in property <bool> screen-filled;
     in property <[Card]> playlists;
     in property <string> toast;
     in-out property <bool> queue-open;
@@ -118,6 +126,7 @@ export component MainWindow inherits Window {
     in-out property <length> playlists-scroll;
     in-out property <length> playlists-height;
     in property <int> drop-playlist: -1;
+    in property <string> search-text;
 
     forward-focus: keys;
     keys := FocusScope {
@@ -125,6 +134,7 @@ export component MainWindow inherits Window {
             if (e.text == Key.Escape) {
                 if (root.dialog.open) { Actions.dialog-done(false); }
                 else if (root.menu-open) { root.menu-open = false; }
+                else if (root.now-open) { Actions.now-view(false); }
                 else if (root.selection-count > 0) { Actions.selection("clear", 0, 0); }
                 else { Actions.back(); }
                 return accept;
@@ -156,19 +166,35 @@ export component MainWindow inherits Window {
                     padding: 10px;
                     spacing: 2px;
                     Label { text: "Sonarune"; font-size: 18px; font-weight: 800; height: 40px; }
-                    NavItem { text: Tr.nav_home; icon: Icons.home; kind: "home"; current: root.nav; }
-                    NavItem { text: Tr.nav_search; icon: Icons.search; kind: "search"; current: root.nav; }
-                    NavItem { text: Tr.nav_albums; icon: Icons.albums; kind: "albums"; current: root.nav; }
-                    NavItem { text: Tr.nav_artists; icon: Icons.artists; kind: "artists"; current: root.nav; }
-                    NavItem { text: Tr.nav_songs; icon: Icons.songs; kind: "songs"; current: root.nav; }
-                    NavItem { text: Tr.nav_playlists; icon: Icons.playlists; kind: "playlists"; current: root.nav; }
-                    NavItem { text: Tr.nav_collections; icon: Icons.collections; kind: "collections"; current: root.nav; }
-                    NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
-                    NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
-                    NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
+                    // Scrolls when the window is too low for every entry.
+                    Flickable {
+                        vertical-stretch: 0;
+                        min-height: min(nav-items.preferred-height, 220px);
+                        preferred-height: nav-items.preferred-height;
+                        max-height: nav-items.preferred-height;
+                        content-height: nav-items.preferred-height;
+                        nav-items := VerticalLayout {
+                            width: parent.width;
+                            spacing: 2px;
+                            NavItem { text: Tr.nav_home; icon: Icons.home; kind: "home"; current: root.nav; }
+                            NavItem { text: Tr.nav_search; icon: Icons.search; kind: "search"; current: root.nav; }
+                            NavItem { text: Tr.nav_recently_added; icon: Icons.recent; kind: "recent"; current: root.nav; }
+                            NavItem { text: Tr.nav_discover; icon: Icons.discover; kind: "discover"; current: root.nav; }
+                            NavItem { text: Tr.nav_albums; icon: Icons.albums; kind: "albums"; current: root.nav; }
+                            NavItem { text: Tr.nav_artists; icon: Icons.artists; kind: "artists"; current: root.nav; }
+                            NavItem { text: Tr.nav_songs; icon: Icons.songs; kind: "songs"; current: root.nav; }
+                            NavItem { text: Tr.nav_playlists; icon: Icons.playlists; kind: "playlists"; current: root.nav; }
+                            NavItem { text: Tr.nav_collections; icon: Icons.collections; kind: "collections"; current: root.nav; }
+                            NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
+                            NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
+                            NavItem { text: Tr.nav_smart_views; icon: Icons.smart; kind: "smart-views"; current: root.nav; }
+                            NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
+                        }
+                    }
                     Rectangle { height: 11px; Rectangle { height: 1px; background: Theme.edge; } }
                     playlist-list := Flickable {
                         vertical-stretch: 1;
+                        min-height: 90px;
                         content-height: max(self.height, root.playlists.length * 30px);
                         property <bool> carrying: root.drag-label != "";
                         changed carrying => {
@@ -201,6 +227,23 @@ export component MainWindow inherits Window {
             }
             Rectangle { width: 1px; background: Theme.edge; }
 
+            content-box := Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            Image {
+                y: 0;
+                width: 100%;
+                height: 300px;
+                source: root.page-backdrop;
+                image-fit: ImageFit.cover;
+                opacity: 0.3;
+            }
+            // Fades the art out into the page.
+            Rectangle {
+                y: 0;
+                height: 300px;
+                background: @linear-gradient(180deg, transparent 30%, Theme.base 100%);
+            }
             content := VerticalLayout {
                 horizontal-stretch: 1;
                 preferred-width: 0px;
@@ -214,8 +257,11 @@ export component MainWindow inherits Window {
                     if root.nav == "search": Field {
                         horizontal-stretch: 1;
                         placeholder: Tr.search_placeholder;
+                        property <string> wanted: root.search-text;
+                        changed wanted => { self.text = self.wanted; }
                         init => { self.grab(); }
                         edited => { Actions.search(self.text); }
+                        accepted => { Actions.search-submit(self.text); }
                     }
                     // Keeps the column as wide as the window when there is no field.
                     if root.nav != "search": Rectangle { horizontal-stretch: 1; }
@@ -241,7 +287,8 @@ export component MainWindow inherits Window {
                 }
                 if page.layout == "sections": sections-scroll := ScrollView {
                     vertical-stretch: 1;
-                    SectionList {
+                    content-height: max(self.visible-height, section-list.preferred-height);
+                    section-list := SectionList {
                         sections: root.sections;
                         playing-id: root.now.track.id;
                         available: sections-scroll.visible-width;
@@ -270,11 +317,16 @@ export component MainWindow inherits Window {
                 }
             }
 
+            }
+
             if root.lyrics-open: LyricsPanel {
                 width: 320px;
                 lines: root.lyrics;
                 active: root.lyric-active;
                 status: root.lyrics-status;
+                synced: root.lyrics-synced;
+                offset-label: root.lyrics-offset-label;
+                offset-changed: root.lyrics-offset-changed;
                 close => { root.lyrics-open = false; }
             }
             if root.queue-open: QueuePanel {
@@ -292,6 +344,7 @@ export component MainWindow inherits Window {
         }
         PlayerBar {
             now: root.now;
+            waveform: root.waveform;
             queue-open: root.queue-open;
             lyrics-open: root.lyrics-open;
             toggle-queue => {
@@ -306,6 +359,19 @@ export component MainWindow inherits Window {
                 }
             }
         }
+    }
+
+    if now-open && screen == "app": NowView {
+        now: root.now;
+        waveform: root.waveform;
+        backdrop: root.backdrop;
+        lines: root.lyrics;
+        active: root.lyric-active;
+        status: root.lyrics-status;
+        synced: root.lyrics-synced;
+        offset-label: root.lyrics-offset-label;
+        offset-changed: root.lyrics-offset-changed;
+        screen-filled: root.screen-filled;
     }
 
     if drag-label != "": Rectangle {
@@ -329,15 +395,17 @@ export component MainWindow inherits Window {
 
     if dialog.open: FormDialog { dialog: root.dialog; rows: root.dialog-rows; }
 
+    // Measures the message on one line; long ones wrap in the box below.
+    toast-measure := Text { text: root.toast; font-size: 14px; visible: false; x: 0; y: 0; width: 0; height: 0; }
     if toast != "": Rectangle {
-        y: root.height - 150px;
+        y: root.height - self.height - 114px;
         x: (root.width - self.width) / 2;
-        width: min(toast-text.preferred-width + 32px, root.width - 40px);
-        height: 36px;
+        width: min(toast-measure.preferred-width + 34px, 640px, root.width - 40px);
+        height: toast-text.preferred-height + 18px;
         border-radius: 18px;
         background: Theme.overlay;
         border-width: 1px;
         border-color: Theme.edge;
-        toast-text := Label { x: 16px; width: parent.width - 32px; height: parent.height; text: root.toast; }
+        toast-text := Label { x: 16px; y: 9px; width: parent.width - 32px; text: root.toast; wrap: word-wrap; }
     }
 }

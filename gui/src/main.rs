@@ -7,13 +7,18 @@ mod backend;
 mod convert;
 mod covers;
 mod desktop;
+mod eq;
+mod history;
 mod i18n;
+mod listening;
 mod overlay;
 mod pages;
 mod player;
 mod playlists;
 mod selection;
 mod settings;
+mod smart;
+mod sonic;
 mod ui;
 
 use std::cell::RefCell;

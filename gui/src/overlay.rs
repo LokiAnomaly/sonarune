@@ -42,6 +42,44 @@ pub fn text_row(key: &str, label: String, value: String) -> FormRow {
     }
 }
 
+pub fn info_row(label: String, value: String) -> FormRow {
+    FormRow {
+        kind: "info".into(),
+        label: label.into(),
+        value: value.into(),
+        ..FormRow::default()
+    }
+}
+
+pub fn toggle_row(key: &str, label: String, on: bool) -> FormRow {
+    FormRow {
+        key: key.into(),
+        kind: "toggle".into(),
+        label: label.into(),
+        on,
+        ..FormRow::default()
+    }
+}
+
+pub fn choice_row(key: &str, label: String, options: Vec<String>, index: usize) -> FormRow {
+    let options: Vec<slint::SharedString> = options.into_iter().map(Into::into).collect();
+    FormRow {
+        key: key.into(),
+        kind: "choice".into(),
+        label: label.into(),
+        options: slint::ModelRc::new(slint::VecModel::from(options)),
+        index: index as i32,
+        ..FormRow::default()
+    }
+}
+
+/// A menu line that can carry a check mark.
+pub fn checked(id: impl Into<String>, label: impl Into<String>, on: bool) -> MenuEntry {
+    let label: String = label.into();
+    let mark = if on { "✓ " } else { "    " };
+    entry(id, format!("{mark}{label}"))
+}
+
 /// The row a dialog came back with under this key.
 pub fn answer<'a>(rows: &'a [FormRow], key: &str) -> Option<&'a FormRow> {
     rows.iter().find(|row| row.key == key)
@@ -136,6 +174,11 @@ impl Ui {
         done: impl FnOnce(&Ui) + 'static,
     ) {
         self.form(title, message, confirm, Vec::new(), |ui, _| done(ui));
+    }
+
+    /// Something to read.
+    pub fn inform(&self, title: String, message: String, rows: Vec<FormRow>) {
+        self.form(title, message, String::new(), rows, |_, _| {});
     }
 
     pub fn dialog_change(&self, row: usize, change: impl FnOnce(&mut FormRow)) {

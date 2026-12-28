@@ -398,6 +398,16 @@ impl Ui {
         ];
         if single {
             list.push(item("mix", "ctx_instant_mix"));
+            list.push(item("info", "ctx_info"));
+            list.push(item("sonic-radio", "ctx_sonic_radio"));
+            match self.path_from.borrow().as_ref() {
+                Some((_, name)) => {
+                    let label = tf("ctx_sonic_path_to", &[("name", name)]);
+                    list.push(entry("sonic-to", label));
+                    list.push(item("sonic-cancel", "ctx_sonic_path_cancel"));
+                }
+                None => list.push(item("sonic-from", "ctx_sonic_path_from")),
+            }
             let key = if tracks[0].is_favorite {
                 "favorite_remove"
             } else {
@@ -460,6 +470,15 @@ impl Ui {
                     self.remove_from_playlist(id, targets.iter().map(|t| t.1).collect());
                 }
             }
+            "sonic-radio" => self.sonic_radio(first.id.clone()),
+            "sonic-from" => self.sonic_path_from(first.id.clone(), first.name.clone()),
+            "sonic-to" => self.sonic_path_to(first.id.clone()),
+            "sonic-cancel" => *self.path_from.borrow_mut() = None,
+            "info" => self.show_track_info(
+                first.id.clone(),
+                first.name.clone(),
+                first.play_count.max(0) as u32,
+            ),
             "album" => {
                 if let Some(album) = first.album_id.clone() {
                     self.navigate(Route::Album(album));
@@ -533,12 +552,22 @@ impl Ui {
                 list.push(item("delete", "playlist_delete"));
             }
             "collection" => list.push(item("play", "album_play")),
+            "smart" => {
+                list.push(item("play", "album_play"));
+                list.push(item("shuffle", "discover_shuffle"));
+                list.push(separated(item("edit", "smart_filters_title")));
+                list.push(item("delete", "smart_delete"));
+            }
+            "genre" => list.push(item("mix", "ctx_instant_mix")),
             _ => {}
         }
         let kind = kind.to_string();
         self.popup(x, y, list, move |ui, choice| {
             let state = &core().state;
             let id = id.clone();
+            if kind == "smart" {
+                return ui.smart_command(choice, id);
+            }
             match (kind.as_str(), choice) {
                 ("album", "play") => run(commands::play_album(state, id, 0)),
                 ("playlist", "play") => run(library::play_playlist(state, id, 0)),

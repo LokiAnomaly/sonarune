@@ -31,7 +31,8 @@ export component CardTile inherits Rectangle {
         cover: card.cover;
         round: card.kind == "artist";
         fallback: card.kind == "artist" ? Icons.artists : card.kind == "genre" ? Icons.genres
-            : card.kind == "playlist" ? Icons.playlists : Icons.albums;
+            : card.kind == "playlist" ? Icons.playlists : card.kind == "smart" ? Icons.smart
+            : card.kind == "decade" ? Icons.recent : Icons.albums;
     }
     Label {
         x: 9px;

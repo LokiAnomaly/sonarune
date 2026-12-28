@@ -4,17 +4,31 @@
 use slint::{Model, ModelRc, SharedString, VecModel};
 use sonarune_core::cache::CacheInfo;
 use sonarune_core::commands;
+use sonarune_core::commands_sonic;
 use sonarune_core::desktop::{CloseBehavior, DesktopSettings};
 use sonarune_core::error::AppResult;
 use sonarune_core::lyrics_online::LyricsSettings;
-use sonarune_core::player::{CrossfadeMode, DspParams, ExtrasSettings, PlaybackSettings};
+use sonarune_core::player::{
+    AutoDjSeedMode, CrossfadeMode, DspParams, ExtrasSettings, PlaybackSettings,
+};
+use sonarune_core::sonic_scan::ScanStatus;
 
 use crate::backend::core;
+use crate::eq;
 use crate::i18n::{self, t, tf};
+use crate::pages::Route;
 use crate::ui::{spawn, Ui};
 use crate::Setting;
 
 pub const LANGUAGE_KEY: &str = "slint.language";
+const SEEDS: [(AutoDjSeedMode, &str); 6] = [
+    (AutoDjSeedMode::Track, "settings_autodj_seed_track"),
+    (AutoDjSeedMode::Artist, "settings_autodj_seed_artist"),
+    (AutoDjSeedMode::Genre, "settings_autodj_seed_genre"),
+    (AutoDjSeedMode::Album, "settings_autodj_seed_album"),
+    (AutoDjSeedMode::Playlist, "settings_autodj_seed_playlist"),
+    (AutoDjSeedMode::Sonic, "settings_autodj_seed_sonic"),
+];
 const EQ_BANDS: [&str; 10] = [
     "31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz",
 ];
@@ -30,6 +44,7 @@ struct Values {
     lyrics: LyricsSettings,
     desktop: DesktopSettings,
     cache: CacheInfo,
+    sonic: ScanStatus,
 }
 
 thread_local! {
@@ -56,6 +71,7 @@ async fn read() -> AppResult<Values> {
         lyrics: commands::get_lyrics_settings(state).await?,
         desktop: commands::get_desktop_settings(state).await?,
         cache: commands::get_cache_info(&core().covers).await?,
+        sonic: commands_sonic::sonic_status(state).await?,
     })
 }
 
@@ -194,6 +210,33 @@ fn build(v: &Values) -> Vec<Setting> {
     }
     rows.push(toggle("eq", "settings_eq_enable", "", v.dsp.eq_enabled));
     if v.dsp.eq_enabled {
+        let custom = eq::custom();
+        let presets = eq::all(&custom);
+        let selected = eq::matching(&presets, &v.dsp.eq_gains_db);
+        let mut names: Vec<String> = presets.iter().map(|p| p.name.clone()).collect();
+        if selected.is_none() {
+            names.push("—".into());
+        }
+        rows.push(choice(
+            "eq-preset",
+            "settings_eq_preset",
+            names,
+            selected.unwrap_or(presets.len()),
+        ));
+        rows.push(button(
+            "eq-save",
+            t("settings_eq_save_preset"),
+            String::new(),
+            "settings_save",
+        ));
+        if let Some(own) = selected.filter(|i| *i >= eq::BUILT_IN_COUNT) {
+            rows.push(button(
+                "eq-delete",
+                tf("settings_eq_delete_preset", &[("name", &presets[own].name)]),
+                String::new(),
+                "settings_eq_delete_action",
+            ));
+        }
         for (band, name) in EQ_BANDS.iter().enumerate() {
             let gain = v.dsp.eq_gains_db[band];
             rows.push(slider(
@@ -214,6 +257,57 @@ fn build(v: &Values) -> Vec<Setting> {
         "settings_autodj_hint",
         v.extras.auto_dj_enabled,
     ));
+    if v.extras.auto_dj_enabled {
+        let seeds = SEEDS.iter().map(|(_, key)| t(key)).collect();
+        let seed = SEEDS
+            .iter()
+            .position(|(mode, _)| *mode == v.extras.auto_dj_seed_mode)
+            .unwrap_or(0);
+        rows.push(choice("autodj-seed", "settings_autodj_seed", seeds, seed));
+        let count = |n: u32| (n as f32, n.to_string());
+        let (value, shown) = count(v.extras.auto_dj_max_tracks);
+        rows.push(slider(
+            "autodj-length",
+            t("settings_autodj_length"),
+            value,
+            5.0,
+            100.0,
+            shown,
+        ));
+        let (value, shown) = count(v.extras.auto_dj_recent_tracks);
+        rows.push(slider(
+            "autodj-recent",
+            t("settings_autodj_recent"),
+            value,
+            1.0,
+            500.0,
+            shown,
+        ));
+    }
+
+    rows.push(header("settings_sonic"));
+    rows.push(toggle(
+        "sonic-scan",
+        "settings_sonic_scan",
+        "settings_sonic_scan_hint",
+        v.sonic.enabled,
+    ));
+    let progress = match v.sonic.total {
+        Some(total) => tf(
+            "settings_sonic_progress",
+            &[
+                ("analysed", &v.sonic.analysed.to_string()),
+                ("total", &total.to_string()),
+            ],
+        ),
+        None => t("settings_sonic_not_listed"),
+    };
+    let mut row_progress = row("info", "sonic-progress", progress);
+    if let Some(name) = &v.sonic.current {
+        row_progress.detail = tf("settings_sonic_current", &[("name", name)]).into();
+    }
+    rows.push(row_progress);
+
     rows.push(header("settings_history"));
     rows.push(toggle(
         "history",
@@ -341,6 +435,8 @@ impl Ui {
         let state = &core().state;
         match key {
             "sign-out" => return self.sign_out(),
+            "eq-save" => return self.save_eq_preset(),
+            "eq-delete" => return self.delete_eq_preset(),
             "clear-cache" => {
                 let generation = self.generation.get();
                 return spawn(
@@ -379,6 +475,7 @@ impl Ui {
             Extras,
             Lyrics,
             Desktop,
+            Sonic,
         }
         let area = match key {
             "crossfade-mode" => {
@@ -421,9 +518,36 @@ impl Ui {
                 v.dsp.eq_enabled = on;
                 Area::Dsp
             }
+            "eq-preset" => {
+                let presets = eq::all(&eq::custom());
+                let Some(preset) = presets.get(value as usize) else {
+                    return;
+                };
+                v.dsp.eq_gains_db = preset.gains;
+                Area::Dsp
+            }
             "autodj" => {
                 v.extras.auto_dj_enabled = on;
                 Area::Extras
+            }
+            "autodj-seed" => {
+                let Some((mode, _)) = SEEDS.get(value as usize) else {
+                    return;
+                };
+                v.extras.auto_dj_seed_mode = *mode;
+                Area::Extras
+            }
+            "autodj-length" => {
+                v.extras.auto_dj_max_tracks = value.round() as u32;
+                Area::Extras
+            }
+            "autodj-recent" => {
+                v.extras.auto_dj_recent_tracks = value.round() as u32;
+                Area::Extras
+            }
+            "sonic-scan" => {
+                v.sonic.enabled = on;
+                Area::Sonic
             }
             "history" => {
                 v.extras.record_history = on;
@@ -459,14 +583,16 @@ impl Ui {
                 let Some(gain) = v.dsp.eq_gains_db.get_mut(band) else {
                     return;
                 };
-                *gain = value;
+                *gain = (value * 2.0).round() / 2.0;
                 Area::Dsp
             }
         };
         VALUES.set(Some(v.clone()));
         sync(&self.settings, build(&v));
+        let scan = v.sonic.enabled;
         crate::ui::run(async move {
             match area {
+                Area::Sonic => commands_sonic::sonic_set_scan(state, scan).await,
                 Area::Playback => commands::set_playback_settings(state, v.playback)
                     .await
                     .map(|_| ()),
@@ -478,6 +604,74 @@ impl Ui {
                     .map(|_| ()),
             }
         });
+    }
+}
+
+impl Ui {
+    /// Show the settings again after the presets changed.
+    fn refresh_settings(&self) {
+        if let Some(v) = VALUES.with_borrow(Clone::clone) {
+            sync(&self.settings, build(&v));
+        }
+    }
+
+    pub fn sonic_progress(&self, status: ScanStatus) {
+        if self.route() != Route::Settings {
+            return;
+        }
+        VALUES.with_borrow_mut(|v| {
+            if let Some(v) = v {
+                v.sonic = status;
+            }
+        });
+        self.refresh_settings();
+    }
+
+    fn save_eq_preset(&self) {
+        let Some(gains) = VALUES.with_borrow(|v| v.as_ref().map(|v| v.dsp.eq_gains_db)) else {
+            return;
+        };
+        self.prompt(
+            t("settings_eq_preset_name"),
+            String::new(),
+            t("settings_save"),
+            move |ui, name| {
+                let mut custom = eq::custom();
+                if !eq::upsert(&mut custom, &name, gains) {
+                    let max = eq::MAX_CUSTOM.to_string();
+                    return ui.toast(&tf("settings_eq_presets_full", &[("max", &max)]));
+                }
+                ui.check(eq::store(&custom));
+                ui.toast(&tf(
+                    "settings_eq_preset_saved",
+                    &[("name", &eq::clean_name(&name))],
+                ));
+                ui.refresh_settings();
+            },
+        );
+    }
+
+    fn delete_eq_preset(&self) {
+        let Some(gains) = VALUES.with_borrow(|v| v.as_ref().map(|v| v.dsp.eq_gains_db)) else {
+            return;
+        };
+        let presets = eq::all(&eq::custom());
+        let Some(index) = eq::matching(&presets, &gains).filter(|i| *i >= eq::BUILT_IN_COUNT)
+        else {
+            return;
+        };
+        let name = presets[index].name.clone();
+        self.confirm(
+            t("settings_eq_delete_title"),
+            tf("settings_eq_delete_body", &[("name", &name)]),
+            t("settings_eq_delete_action"),
+            move |ui| {
+                let mut custom = eq::custom();
+                custom.retain(|p| p.name != name);
+                ui.check(eq::store(&custom));
+                ui.refresh_settings();
+            },
+        );
     }
 }
 

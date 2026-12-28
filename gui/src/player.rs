@@ -11,6 +11,7 @@ use sonarune_core::player::{
 use crate::backend::core;
 use crate::convert::{duration, queued};
 use crate::i18n::{t, tf};
+use crate::listening::{sleep_label, speed_label};
 use crate::ui::{spawn, Ui};
 use crate::{LyricLine, NowPlaying, QueueRow};
 
@@ -107,6 +108,12 @@ impl Ui {
                 RepeatMode::All => 1,
                 RepeatMode::One => 2,
             },
+            speed_label: speed_label(state.speed).into(),
+            speed_changed: (state.speed - 1.0).abs() >= 0.005,
+            sleeping: state.sleep_remaining_ms.is_some(),
+            sleep_label: sleep_label(&state).into(),
+            buffered_from: state.buffered_ms.map_or(0.0, |b| b.0 as f32),
+            buffered_to: state.buffered_ms.map_or(0.0, |b| b.1 as f32),
         });
         let stop = |s: &PlayerState| {
             (
@@ -120,6 +127,7 @@ impl Ui {
         if stop_moved {
             self.show_queue();
         }
+        self.follow_track();
         self.follow_lyrics();
     }
 
@@ -193,7 +201,7 @@ impl Ui {
     /// line at the position.
     pub fn follow_lyrics(&self) {
         let window = self.window();
-        if !window.get_lyrics_open() {
+        if !window.get_lyrics_open() && !window.get_now_open() {
             return;
         }
         let state = self.player.borrow();
@@ -207,6 +215,8 @@ impl Ui {
             self.lyrics.set_vec(Vec::<LyricLine>::new());
             window.set_lyric_active(-1);
             window.set_lyrics_status(SharedString::default());
+            window.set_lyrics_synced(false);
+            *self.lyrics_data.borrow_mut() = None;
             if let Some(track) = state.current.as_ref() {
                 let query = LyricsQuery {
                     title: track.name.clone(),
@@ -237,35 +247,46 @@ impl Ui {
     }
 
     fn show_lyrics(&self, lyrics: Option<LyricsDto>) {
-        let window = self.window();
         match lyrics {
             Some(lyrics) if !lyrics.lines.is_empty() => {
-                let offset = lyrics.offset_ms;
-                self.lyrics.set_vec(
-                    lyrics
-                        .lines
-                        .iter()
-                        .map(|line| LyricLine {
-                            text: line.text.as_str().into(),
-                            start_ms: match line.start_ms {
-                                Some(start) if lyrics.synced => {
-                                    (start as i64 - offset).clamp(0, i32::MAX as i64) as i32
-                                }
-                                _ => -1,
-                            },
-                        })
-                        .collect::<Vec<_>>(),
-                );
-                window.set_lyrics_status(
-                    lyrics
-                        .source
-                        .map(|provider| tf("lyrics_source", &[("provider", provider)]))
-                        .unwrap_or_default()
-                        .into(),
-                );
+                *self.lyrics_data.borrow_mut() = Some(lyrics);
+                self.render_lyrics();
             }
-            _ => window.set_lyrics_status(t("lyrics_none").into()),
+            _ => self.window().set_lyrics_status(t("lyrics_none").into()),
         }
+    }
+
+    /// Lay out the fetched lyrics with the server's and the user's offset.
+    pub fn render_lyrics(&self) {
+        let data = self.lyrics_data.borrow();
+        let Some(lyrics) = data.as_ref() else { return };
+        let window = self.window();
+        let nudge = self.lyrics_nudge(&self.lyrics_for.borrow());
+        let offset = lyrics.offset_ms + nudge;
+        self.lyrics.set_vec(
+            lyrics
+                .lines
+                .iter()
+                .map(|line| LyricLine {
+                    text: line.text.as_str().into(),
+                    start_ms: match line.start_ms {
+                        Some(start) if lyrics.synced => {
+                            (start as i64 - offset).clamp(0, i32::MAX as i64) as i32
+                        }
+                        _ => -1,
+                    },
+                })
+                .collect::<Vec<_>>(),
+        );
+        window.set_lyrics_synced(lyrics.synced);
+        self.show_offset(nudge);
+        window.set_lyrics_status(
+            lyrics
+                .source
+                .map(|provider| tf("lyrics_source", &[("provider", provider)]))
+                .unwrap_or_default()
+                .into(),
+        );
     }
 }
 

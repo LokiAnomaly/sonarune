@@ -103,6 +103,7 @@ export global Actions {
     callback navigate(string /*kind*/, string /*id*/);
     callback back();
     callback search(string);
+    callback search-submit(string);
     callback load-more();
     callback card-play(string, string);
     callback header-action(string);
@@ -131,6 +132,12 @@ export global Actions {
     callback queue-save(string /*name*/);
     callback setting(string, float);
     callback lyric-seek(int);
+    callback speed-menu(length /*x*/, length /*y*/);
+    callback sleep-menu(length /*x*/, length /*y*/);
+    callback track-info();
+    callback lyrics-offset(int /*-1 later, 0 reset, 1 earlier*/);
+    callback now-view(bool);
+    callback fill-screen(bool);
     callback connect(string, string, string, bool);
     callback trust-certificate();
     callback quick-connect(string, bool);

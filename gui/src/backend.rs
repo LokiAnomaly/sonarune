@@ -66,6 +66,15 @@ impl Host for SlintHost {
                 on_ui(move |ui| ui.session_ended(ended));
             }
             Event::LibraryChanged(_) => on_ui(|ui| ui.library_changed()),
+            Event::SonicScan(status) => {
+                let status = status.clone();
+                on_ui(move |ui| ui.sonic_progress(status));
+            }
+            Event::PlayerWaveform(waveform) => {
+                let item = waveform.item_id.to_string();
+                let peaks = waveform.peaks.to_vec();
+                on_ui(move |ui| ui.waveform_ready(&item, &peaks));
+            }
             _ => {}
         }
     }

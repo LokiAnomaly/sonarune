@@ -4,12 +4,14 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, TimerMode};
 use sonarune_core::commands::{self, ConnectResult, SessionEndReason, SessionEnded, SessionInfo};
+use sonarune_core::commands_discover as discover;
 use sonarune_core::commands_library as library;
 use sonarune_core::error::{AppError, AppResult};
 use sonarune_core::player::{PlayerState, RepeatMode, ShuffleMode, StopAfter};
 
 use crate::backend::core;
 use crate::convert;
+use crate::history;
 use crate::i18n::{self, t, tf};
 use crate::pages::Route;
 use crate::player::{play_next_slot, play_order, stop_mark};
@@ -20,9 +22,14 @@ pub fn wire(window: &MainWindow) {
     let actions = window.global::<Actions>();
     actions.on_navigate(|kind, id| {
         if let Some(route) = Route::from_link(&kind, &id) {
-            ui().navigate(route);
+            let ui = ui();
+            if !route.is_top() {
+                ui.remember_search();
+            }
+            ui.navigate(route);
         }
     });
+    actions.on_search_submit(|term| history::remember(&term));
     actions.on_back(|| ui().back());
     actions.on_search(|term| {
         let ui = ui();
@@ -89,6 +96,12 @@ pub fn wire(window: &MainWindow) {
     actions.on_track_drop(|_, _, x, _| ui().drop_drag(x));
     actions.on_card_menu(|kind, id, x, y| ui().card_menu(&kind, id.into(), x, y));
     actions.on_selection(|what, x, y| ui().selection_command(&what, x, y));
+    actions.on_speed_menu(|x, y| ui().speed_menu(x, y));
+    actions.on_sleep_menu(|x, y| ui().sleep_menu(x, y));
+    actions.on_track_info(|| ui().current_track_info());
+    actions.on_lyrics_offset(|step| ui().change_lyrics_offset(step));
+    actions.on_now_view(|open| ui().now_view(open));
+    actions.on_fill_screen(|on| ui().fill_screen(on));
     actions.on_menu_chosen(|id| {
         // The menu goes away; not from inside one of its own rows.
         let id = id.to_string();
@@ -163,6 +176,12 @@ fn card_play(kind: &str, id: String) {
 }
 
 impl Ui {
+    fn remember_search(&self) {
+        if let Route::Search(term) = self.route() {
+            history::remember(&term);
+        }
+    }
+
     pub fn queue_action(&self, what: &str, position: usize) {
         let state = &core().state;
         let result = match what {
@@ -432,6 +451,7 @@ impl Ui {
     // ----- playing -----
 
     fn activate(&self, section: usize, row: usize) {
+        self.remember_search();
         let state = &core().state;
         let route = self.route();
         let track = self
@@ -441,6 +461,12 @@ impl Ui {
             .and_then(|list| list.get(row))
             .map(|t| (t.id.clone(), t.album_id.clone()));
         match route {
+            // Discover's only track list is the mix seeds.
+            Route::Discover => {
+                if let Some((id, _)) = track {
+                    run(commands::play_instant_mix(state, id));
+                }
+            }
             Route::Album(id) => run(commands::play_album(state, id, row)),
             Route::Playlist(id) => run(library::play_playlist(state, id, row)),
             _ => {
@@ -462,6 +488,28 @@ impl Ui {
             .collect();
         match (self.route(), action) {
             (_, "retry") => self.load(),
+            (Route::Search(_), "clear-searches") => {
+                history::forget();
+                self.load();
+            }
+            (Route::Search(_), recent) => {
+                if let Some(term) = recent.strip_prefix("recent:") {
+                    history::remember(term);
+                    self.window().set_search_text(term.into());
+                    self.search(term.to_string());
+                }
+            }
+            (Route::Discover, "long-not-heard") => self.navigate(Route::LongNotHeard),
+            (Route::SmartViews, "new-view") => self.edit_smart_view(None),
+            (Route::SmartView(id), _) => self.smart_command(action, id),
+            (Route::Genre(id, _), "play" | "shuffle") => {
+                let shuffle = action == "shuffle";
+                run(discover::play_discover_genre(state, id, shuffle));
+            }
+            (Route::Decade(year), "play" | "shuffle") => {
+                let shuffle = action == "shuffle";
+                run(discover::play_discover_decade(state, year, shuffle));
+            }
             (Route::Playlists, "new") => self.new_playlist(Vec::new()),
             (Route::Playlist(id), "rename" | "duplicate" | "cleanup" | "delete") => {
                 let name = self.window().get_page().title.to_string();

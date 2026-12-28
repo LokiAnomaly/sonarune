@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel, Weak};
-use sonarune_core::api::types::TrackDto;
+use sonarune_core::api::types::{LyricsDto, TrackDto};
 use sonarune_core::error::{AppError, AppResult};
 use sonarune_core::player::{PlayerState, QueueSnapshot};
 
@@ -31,6 +31,18 @@ pub struct Ui {
     pub playlists: Rc<VecModel<Card>>,
     pub menu_entries: Rc<VecModel<MenuEntry>>,
     pub dialog_rows: Rc<VecModel<FormRow>>,
+    /// The seek bar's bars for the current track.
+    pub waveform: Rc<VecModel<f32>>,
+
+    /// The track the waveform belongs to, and the covers behind the backdrops.
+    pub wave_for: RefCell<String>,
+    pub backdrop_for: RefCell<String>,
+    pub page_backdrop_for: RefCell<String>,
+    pub sleep_fade: Cell<u32>,
+    /// Where a sonic path starts, while its end is being picked.
+    pub path_from: RefCell<Option<(String, String)>>,
+    /// The lyrics as fetched, so that a changed offset can be applied.
+    pub lyrics_data: RefCell<Option<LyricsDto>>,
 
     pub menu_handler: RefCell<Option<MenuHandler>>,
     pub menu_at: RefCell<(f32, f32)>,
@@ -81,6 +93,13 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         playlists: model(),
         menu_entries: model(),
         dialog_rows: model(),
+        waveform: model(),
+        wave_for: RefCell::default(),
+        backdrop_for: RefCell::default(),
+        page_backdrop_for: RefCell::default(),
+        sleep_fade: Cell::new(30),
+        path_from: RefCell::default(),
+        lyrics_data: RefCell::default(),
         menu_handler: RefCell::default(),
         menu_at: RefCell::default(),
         dialog_handler: RefCell::default(),
@@ -110,6 +129,7 @@ pub fn install(window: &MainWindow, tray: &Tray) {
     window.set_playlists(ModelRc::from(ui.playlists.clone()));
     window.set_menu_entries(ModelRc::from(ui.menu_entries.clone()));
     window.set_dialog_rows(ModelRc::from(ui.dialog_rows.clone()));
+    window.set_waveform(ModelRc::from(ui.waveform.clone()));
     window
         .global::<Covers>()
         .on_get(|key, _revision| crate::covers::get(&key));
