@@ -11,7 +11,7 @@ use crate::backend::core;
 use crate::convert::{self, duration};
 use crate::i18n::{plural, t, tf};
 use crate::ui::{spawn, Ui};
-use crate::{history, smart};
+use crate::{care, history, plays, report, smart};
 use crate::{Action, Card, Page, Section, Track};
 
 /// Rows per request for the grids and the song list.
@@ -41,6 +41,11 @@ pub enum Route {
     /// A decade's first year.
     Decade(i32),
     SmartView(String),
+    History,
+    Stats,
+    Downloads,
+    /// The year in review; 0 is the latest year on record.
+    Year(i32),
     Album(String),
     Artist(String),
     Playlist(String),
@@ -68,6 +73,9 @@ impl Route {
             "long-not-heard" => Route::LongNotHeard,
             "decade" => Route::Decade(id.parse().ok()?),
             "smart" => Route::SmartView(id),
+            "history" => Route::History,
+            "stats" => Route::Stats,
+            "downloads" => Route::Downloads,
             "album" => Route::Album(id),
             "artist" => Route::Artist(id),
             "playlist" => Route::Playlist(id),
@@ -89,6 +97,7 @@ impl Route {
                 | Route::LongNotHeard
                 | Route::Decade(_)
                 | Route::SmartView(_)
+                | Route::Year(_)
         )
     }
 
@@ -108,6 +117,9 @@ impl Route {
             Route::RecentlyAdded => "recent",
             Route::Discover | Route::Decade(_) | Route::LongNotHeard => "discover",
             Route::SmartViews | Route::SmartView(_) => "smart-views",
+            Route::History | Route::Year(_) => "history",
+            Route::Stats => "stats",
+            Route::Downloads => "downloads",
         }
     }
 
@@ -129,7 +141,9 @@ impl Route {
             | Route::Search(_)
             | Route::Artist(_)
             | Route::Favorites
-            | Route::Discover => "sections",
+            | Route::Discover
+            | Route::History => "sections",
+            Route::Stats | Route::Downloads | Route::Year(_) => "report",
             Route::Settings => "settings",
         }
     }
@@ -152,6 +166,9 @@ impl Route {
             Route::LongNotHeard => t("discover_long_not_heard"),
             Route::Decade(year) => tf("discover_decade_title", &[("year", &year.to_string())]),
             Route::SmartView(id) => smart::find(id).map(|v| v.name).unwrap_or_default(),
+            Route::History => t("history_title"),
+            Route::Stats => t("stats_title"),
+            Route::Downloads => t("downloads_title"),
             _ => String::new(),
         }
     }
@@ -311,6 +328,10 @@ fn tile(kind: &str, id: &str, title: &str) -> Card {
     }
 }
 
+fn download_tasks() -> Vec<sonarune_core::download::DownloadTask> {
+    core().downloads.snapshot().tasks
+}
+
 /// The whole of a page that is not loaded in batches. No models here: it is
 /// built off the UI thread.
 #[derive(Default)]
@@ -329,8 +350,12 @@ struct Content {
     sections: Vec<(String, Vec<Card>, Vec<TrackDto>)>,
     /// A playlist's entry ids, row by row.
     entries: Vec<String>,
-    /// Recent searches, shown as buttons.
-    recent: Vec<String>,
+    /// Buttons with ready-made (id, label), before the others.
+    buttons: Vec<(String, String)>,
+    /// The rows of a report page.
+    report: Vec<report::Row>,
+    /// The history, a section per day.
+    days: Vec<plays::Day>,
 }
 
 async fn content(route: Route) -> AppResult<Content> {
@@ -360,8 +385,11 @@ async fn content(route: Route) -> AppResult<Content> {
         }
         Route::Search(term) => {
             if term.trim().is_empty() {
-                page.recent = history::searches();
-                if !page.recent.is_empty() {
+                page.buttons = history::searches()
+                    .into_iter()
+                    .map(|term| (format!("recent:{term}"), term))
+                    .collect();
+                if !page.buttons.is_empty() {
                     page.title = t("search_recent").into();
                     page.actions = vec![("clear-searches", "discover_clear", false)];
                 }
@@ -494,7 +522,11 @@ async fn content(route: Route) -> AppResult<Content> {
                 } else {
                     ("favorite", "favorite_add", false)
                 },
+                ("download", "ctx_download", false),
             ];
+            if care::can_delete() {
+                page.actions.push(("delete-album", "delete_album", false));
+            }
             sections.push((String::new(), Vec::new(), detail.tracks));
         }
         Route::Playlist(id) => {
@@ -513,6 +545,7 @@ async fn content(route: Route) -> AppResult<Content> {
                 ("duplicate", "playlist_duplicate_button", false),
                 ("cleanup", "playlist_duplicates_title", false),
                 ("delete", "playlist_delete", false),
+                ("download", "ctx_download", false),
             ];
             sections.push((String::new(), Vec::new(), tracks));
         }
@@ -552,6 +585,62 @@ async fn content(route: Route) -> AppResult<Content> {
                 ("shuffle", "discover_shuffle", false),
             ];
             cards = albums(&detail.albums);
+        }
+        Route::History => {
+            let entries = library::history_page(state, None, plays::PAGE).await?;
+            page.subtitle = if commands::get_extras_settings(state).await?.record_history {
+                t("history_note").into()
+            } else {
+                format!("{} {}.", t("history_recording_off"), t("nav_settings")).into()
+            };
+            page.actions = vec![("year", "history_review_link", false)];
+            if entries.is_empty() {
+                page.empty = format!("{}. {}", t("history_empty"), t("history_empty_hint")).into();
+            } else {
+                page.actions
+                    .push(("clear-history", "history_clear_action", false));
+            }
+            if entries.len() as u32 >= plays::PAGE {
+                page.actions.push(("more", "discover_load_more", false));
+            }
+            page.days = plays::days(&entries);
+        }
+        Route::Stats => {
+            page.subtitle = t("stats_note").into();
+            page.report = report::stats(&library::get_stats(state).await?);
+        }
+        Route::Year(year) => {
+            let (mut years, rows) = report::review(year).await?;
+            years.sort_unstable_by(|a, b| b.cmp(a));
+            let year = if year == 0 {
+                years.first().copied().unwrap_or(0)
+            } else {
+                year
+            };
+            page.title = if year == 0 {
+                t("history_review_link").into()
+            } else {
+                tf("history_review_title", &[("year", &year.to_string())]).into()
+            };
+            page.subtitle = t("history_review_note").into();
+            page.buttons = years
+                .iter()
+                .map(|y| (format!("year:{y}"), y.to_string()))
+                .collect();
+            page.report = rows;
+        }
+        Route::Downloads => {
+            let tasks = download_tasks();
+            if tasks.is_empty() {
+                page.empty = t("downloads_empty").into();
+            }
+            page.report = report::downloads(&tasks);
+            page.actions = vec![
+                ("open-folder", "download_open_folder", false),
+                ("retry-all", "download_retry_all", false),
+                ("cancel-all", "download_cancel_all", false),
+                ("clear-finished", "download_clear_finished", false),
+            ];
         }
         _ => {}
     }
@@ -614,12 +703,18 @@ impl Ui {
         self.cards.set_vec(Vec::<Card>::new());
         self.tracks.set_vec(Vec::<Track>::new());
         self.sections.set_vec(Vec::<Section>::new());
+        // A menu or dialog holds row numbers of the page it was opened on.
+        self.close_overlays();
         self.clear_selection();
         self.drop_drag(-1.0);
         self.entries.borrow_mut().clear();
         self.page_tracks.borrow_mut().clear();
         self.paged.set((0, 0));
         self.paging.set(false);
+        self.history_ids.borrow_mut().clear();
+        if route != Route::Settings {
+            self.settings.set_vec(Vec::new());
+        }
         let page = Page {
             layout: route.layout().into(),
             title: route.title().into(),
@@ -673,11 +768,11 @@ impl Ui {
         page.numbered = content.numbered;
         page.empty = content.empty;
         let mut list: Vec<Action> = content
-            .recent
+            .buttons
             .iter()
-            .map(|term| Action {
-                id: format!("recent:{term}").into(),
-                label: term.into(),
+            .map(|(id, label)| Action {
+                id: id.into(),
+                label: label.into(),
                 primary: false,
             })
             .collect();
@@ -689,7 +784,18 @@ impl Ui {
         self.page_backdrop(&cover);
         self.cards.set_vec(content.cards);
         let mut page_tracks = Vec::new();
-        if layout == "tracks" {
+        if layout == "report" {
+            let report = content.report.into_iter().map(report::Row::setting);
+            self.settings.set_vec(report.collect::<Vec<_>>());
+        } else if self.route() == Route::History {
+            let mut shown = Vec::new();
+            for day in content.days {
+                shown.push(section(day.title.clone(), Vec::new(), plays::rows(&day)));
+                page_tracks.push(day.tracks);
+                self.history_ids.borrow_mut().push(day.ids);
+            }
+            self.sections.set_vec(shown);
+        } else if layout == "tracks" {
             for (_, _, tracks) in content.sections {
                 let mut shown = rows(&tracks);
                 // A heading above each disc of a set.
@@ -717,6 +823,34 @@ impl Ui {
         }
         *self.page_tracks.borrow_mut() = page_tracks;
         *self.entries.borrow_mut() = content.entries;
+    }
+
+    /// Take one header button away.
+    pub fn drop_action(&self, id: &str) {
+        let window = self.window();
+        let mut page = window.get_page();
+        let left: Vec<Action> = page.actions.iter().filter(|a| a.id != id).collect();
+        page.actions = actions(left);
+        window.set_page(page);
+    }
+
+    /// The downloads page follows the queue without reloading.
+    pub fn downloads_changed(&self) {
+        if self.route() != Route::Downloads {
+            return;
+        }
+        let tasks = download_tasks();
+        let rows = report::downloads(&tasks);
+        let rows = rows.into_iter().map(report::Row::setting).collect();
+        crate::settings::sync(&self.settings, rows);
+        let window = self.window();
+        let mut page = window.get_page();
+        page.empty = if tasks.is_empty() {
+            t("downloads_empty").into()
+        } else {
+            SharedString::default()
+        };
+        window.set_page(page);
     }
 
     /// The next batch of a grid or of the song list.

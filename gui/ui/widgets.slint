@@ -52,13 +52,16 @@ export component IconButton inherits Rectangle {
 export component Button inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
+    // A primary button that destroys something.
+    in property <bool> danger;
     in property <bool> enabled: true;
     callback clicked();
     height: 34px;
     min-width: label.preferred-width + 32px;
     horizontal-stretch: 0;
     border-radius: 17px;
-    background: primary ? (area.has-hover ? Theme.accent-hover : Theme.accent)
+    background: danger ? (area.has-hover ? Theme.danger.brighter(10%) : Theme.danger)
+        : primary ? (area.has-hover ? Theme.accent-hover : Theme.accent)
         : (area.has-hover ? Theme.panel-2 : Theme.card);
     border-width: primary ? 0 : 1px;
     border-color: Theme.edge;

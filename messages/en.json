@@ -457,6 +457,7 @@
   "ctx_go_to_artist": "Go to artist",
   "ctx_info": "Info",
   "ctx_download": "Download",
+  "downloads_empty": "Nothing has been downloaded yet. Right-click tracks or an album to download them.",
   "downloads_title": "Downloads",
   "downloads_active": "{count} active",
   "downloads_finished": "All downloads finished",

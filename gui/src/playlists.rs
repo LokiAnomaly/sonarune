@@ -6,6 +6,7 @@ use sonarune_core::commands;
 use sonarune_core::commands_library as library;
 
 use crate::backend::core;
+use crate::care;
 use crate::i18n::{t, tf};
 use crate::overlay::{entry, item, separated};
 use crate::pages::Route;
@@ -301,6 +302,7 @@ impl Ui {
         let gone: Vec<usize> = (0..entries.len())
             .filter(|&i| ids.contains(&entries[i]))
             .collect();
+        let rows_gone = gone.len();
         let remove = move |ui: &Ui| {
             ui.clear_selection();
             for &row in gone.iter().rev() {
@@ -324,25 +326,22 @@ impl Ui {
                 },
             );
         };
-        let copies = self.entries.borrow();
-        let extra = rows
-            .iter()
-            .filter_map(|&r| copies.get(r))
-            .map(|id| copies.iter().filter(|c| *c == id).count())
-            .find(|&n| n > 1);
-        drop(copies);
-        match extra {
-            Some(count) => {
-                let count = count.to_string();
-                self.confirm(
-                    t("playlist_remove_track"),
-                    tf("playlist_remove_repeated", &[("count", &count)]),
-                    tf("playlist_remove_repeated_confirm", &[("count", &count)]),
-                    move |ui| remove(ui),
-                );
-            }
-            None => remove(self),
+        // More rows go than were picked: copies share their entry id.
+        if rows_gone > rows.len() {
+            self.confirm_copies(rows_gone, move |ui| remove(ui));
+        } else {
+            remove(self);
         }
+    }
+
+    fn confirm_copies(&self, count: usize, done: impl FnOnce(&Ui) + 'static) {
+        let count = count.to_string();
+        self.confirm(
+            t("playlist_remove_track"),
+            tf("playlist_remove_repeated", &[("count", &count)]),
+            tf("playlist_remove_repeated_confirm", &[("count", &count)]),
+            done,
+        );
     }
 
     fn move_in_playlist(&self, playlist: String, from: usize, to: usize) {
@@ -432,6 +431,22 @@ impl Ui {
                 list.push(item("artist", "ctx_go_to_artist"));
             }
         }
+        list.push(separated(item("download", "ctx_download")));
+        if care::can_edit() {
+            if single {
+                list.push(item("edit-tags", "ctx_edit"));
+            } else {
+                let count = tracks.len().to_string();
+                let label = tf("edit_bulk_menu", &[("count", &count)]);
+                list.push(entry("edit-tags", label));
+            }
+        }
+        if care::can_delete() {
+            list.push(item("delete-files", "delete_from_server"));
+        }
+        if self.route() == Route::History {
+            list.push(separated(item("forget", "history_forget")));
+        }
         if targets.len() == 1 && self.selection.borrow().is_empty() {
             list.push(separated(item("select", "ctx_select")));
         }
@@ -462,7 +477,18 @@ impl Ui {
             "add" => self.pick_playlist(ids),
             "move" | "copy" => {
                 if let Route::Playlist(id) = self.route() {
-                    self.transfer(id, entry_ids(), choice == "move");
+                    let ids = entry_ids();
+                    let entries = self.entries.borrow().clone();
+                    let taken = entries.iter().filter(|e| ids.contains(e)).count();
+                    if choice == "move" && taken > ids.len() {
+                        let point = self.menu_point();
+                        self.confirm_copies(taken, move |ui| {
+                            *ui.menu_at.borrow_mut() = point;
+                            ui.transfer(id, ids, true);
+                        });
+                    } else {
+                        self.transfer(id, ids, choice == "move");
+                    }
                 }
             }
             "remove" => {
@@ -470,6 +496,11 @@ impl Ui {
                     self.remove_from_playlist(id, targets.iter().map(|t| t.1).collect());
                 }
             }
+            "download" => self.download_tracks(tracks),
+            "edit-tags" if tracks.len() == 1 => self.edit_metadata(first.id.clone()),
+            "edit-tags" => self.edit_many(ids),
+            "delete-files" => self.delete_tracks(tracks),
+            "forget" => self.forget_plays(targets),
             "sonic-radio" => self.sonic_radio(first.id.clone()),
             "sonic-from" => self.sonic_path_from(first.id.clone(), first.name.clone()),
             "sonic-to" => self.sonic_path_to(first.id.clone()),
@@ -543,6 +574,10 @@ impl Ui {
                     "add",
                     format!("{} ›", t("add_to_playlist")),
                 )));
+                list.push(item("download", "ctx_download"));
+                if care::can_delete() {
+                    list.push(item("delete-files", "delete_album"));
+                }
             }
             "artist" => list.push(item("mix", "ctx_instant_mix")),
             "playlist" => {
@@ -581,6 +616,21 @@ impl Ui {
                             ui.pick_playlist(album.tracks.into_iter().map(|t| t.id).collect())
                         }
                         Err(e) => ui.fail(&e),
+                    })
+                }
+                ("album", "download") => ui.download_album(id),
+                ("album", "delete-files") => {
+                    let name = name.clone();
+                    let album = id.clone();
+                    let generation = ui.generation.get();
+                    spawn(commands::get_album(state, id), move |ui, result| {
+                        if ui.generation.get() != generation || ui.window().get_dialog().open {
+                            return;
+                        }
+                        match result {
+                            Ok(detail) => ui.delete_album(album, name, detail.tracks.len()),
+                            Err(e) => ui.fail(&e),
+                        }
                     })
                 }
                 ("playlist", other) => ui.playlist_command(other, id, name.clone()),

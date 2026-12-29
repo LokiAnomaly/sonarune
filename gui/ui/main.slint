@@ -188,6 +188,9 @@ export component MainWindow inherits Window {
                             NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
                             NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
                             NavItem { text: Tr.nav_smart_views; icon: Icons.smart; kind: "smart-views"; current: root.nav; }
+                            NavItem { text: Tr.nav_history; icon: Icons.history; kind: "history"; current: root.nav; }
+                            NavItem { text: Tr.nav_stats; icon: Icons.stats; kind: "stats"; current: root.nav; }
+                            NavItem { text: Tr.downloads_title; icon: Icons.download; kind: "downloads"; current: root.nav; }
                             NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
                         }
                     }
@@ -294,7 +297,7 @@ export component MainWindow inherits Window {
                         available: sections-scroll.visible-width;
                     }
                 }
-                if page.layout == "settings": SettingsList { settings: root.settings; vertical-stretch: 1; }
+                if page.layout == "settings" || page.layout == "report": SettingsList { settings: root.settings; vertical-stretch: 1; }
                 if page.layout == "": Rectangle { vertical-stretch: 1; }
                 if root.selection-count > 0: Rectangle {
                     height: 48px;

@@ -4,6 +4,7 @@
 
 mod actions;
 mod backend;
+mod care;
 mod convert;
 mod covers;
 mod desktop;
@@ -11,10 +12,13 @@ mod eq;
 mod history;
 mod i18n;
 mod listening;
+mod names;
 mod overlay;
 mod pages;
 mod player;
 mod playlists;
+mod plays;
+mod report;
 mod selection;
 mod settings;
 mod smart;

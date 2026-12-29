@@ -52,6 +52,10 @@ pub struct Ui {
     pub drag: RefCell<Option<Drag>>,
     /// The entry ids of the open playlist, row by row.
     pub entries: RefCell<Vec<String>>,
+    /// The history row behind each track of the history page.
+    pub history_ids: RefCell<Vec<Vec<i64>>>,
+    /// Metadata is being written.
+    pub writing: Cell<bool>,
 
     pub history: RefCell<Vec<Route>>,
     /// Counts page loads; a result for an older one is dropped.
@@ -107,6 +111,8 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         anchor: Cell::new(None),
         drag: RefCell::default(),
         entries: RefCell::default(),
+        history_ids: RefCell::default(),
+        writing: Cell::new(false),
         history: RefCell::new(vec![Route::Home]),
         generation: Cell::new(0),
         page_tracks: RefCell::default(),

@@ -60,7 +60,7 @@ export struct Action {
 }
 
 export struct Page {
-    layout: string, // grid | tracks | sections | settings
+    layout: string, // grid | tracks | sections | settings | report
     eyebrow: string,
     title: string,
     subtitle: string,
@@ -89,7 +89,7 @@ export struct QueueRow {
 
 export struct Setting {
     key: string,
-    kind: string, // header | info | toggle | choice | slider | button
+    kind: string, // header | info | toggle | choice | slider | button | bar
     label: string,
     detail: string,
     value: float,

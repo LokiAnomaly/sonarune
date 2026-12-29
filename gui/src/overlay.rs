@@ -110,6 +110,13 @@ impl Ui {
         *self.menu_at.borrow()
     }
 
+    /// Drop an open menu or dialog without acting on it.
+    pub fn close_overlays(&self) {
+        self.menu_handler.borrow_mut().take();
+        self.window().set_menu_open(false);
+        self.dialog_done(false);
+    }
+
     pub fn menu_chosen(&self, id: &str) {
         self.window().set_menu_open(false);
         // Taken first: the handler may open the next menu.
@@ -139,12 +146,36 @@ impl Ui {
         rows: Vec<FormRow>,
         done: impl FnOnce(&Ui, Vec<FormRow>) + 'static,
     ) {
+        self.dialog(title, message, confirm, false, rows, done);
+    }
+
+    /// A form whose confirmation destroys something.
+    pub fn danger_form(
+        &self,
+        title: String,
+        message: String,
+        confirm: String,
+        rows: Vec<FormRow>,
+        done: impl FnOnce(&Ui, Vec<FormRow>) + 'static,
+    ) {
+        self.dialog(title, message, confirm, true, rows, done);
+    }
+
+    fn dialog(
+        &self,
+        title: String,
+        message: String,
+        confirm: String,
+        danger: bool,
+        rows: Vec<FormRow>,
+        done: impl FnOnce(&Ui, Vec<FormRow>) + 'static,
+    ) {
         let dialog = Dialog {
             open: true,
             title: title.into(),
             message: message.into(),
             confirm: confirm.into(),
-            danger: false,
+            danger,
         };
         self.open_dialog(dialog, rows, done);
     }

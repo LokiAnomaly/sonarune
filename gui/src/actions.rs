@@ -488,6 +488,46 @@ impl Ui {
             .collect();
         match (self.route(), action) {
             (_, "retry") => self.load(),
+            (Route::History, "year") => self.navigate(Route::Year(0)),
+            (Route::History, "clear-history") => self.clear_history(),
+            (Route::History, "more") => self.history_more(),
+            (Route::Year(_), year) => {
+                if let Some(Ok(year)) = year.strip_prefix("year:").map(str::parse) {
+                    if let Some(route) = self.history.borrow_mut().last_mut() {
+                        *route = Route::Year(year);
+                    }
+                    self.load();
+                }
+            }
+            (Route::Downloads, "open-folder") => {
+                run(commands::open_downloads_folder(&core().downloads))
+            }
+            (Route::Downloads, "retry-all") => {
+                spawn(
+                    commands::retry_failed_downloads(&core().downloads),
+                    |ui, result| {
+                        if let Err(e) = result {
+                            ui.fail(&e);
+                        }
+                    },
+                );
+            }
+            (Route::Downloads, "cancel-all") => {
+                run(commands::cancel_all_downloads(&core().downloads))
+            }
+            (Route::Downloads, "clear-finished") => {
+                run(commands::clear_finished_downloads(&core().downloads))
+            }
+            (Route::Album(id), "download") => self.download_album(id),
+            (Route::Album(id), "delete-album") => {
+                let name = self.window().get_page().title.to_string();
+                let tracks = self.page_tracks.borrow().iter().map(Vec::len).sum();
+                self.delete_album(id, name, tracks);
+            }
+            (Route::Playlist(_), "download") => {
+                let tracks = self.page_tracks.borrow().concat();
+                self.download_tracks(&tracks);
+            }
             (Route::Search(_), "clear-searches") => {
                 history::forget();
                 self.load();

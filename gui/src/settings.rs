@@ -378,7 +378,7 @@ fn build(v: &Values) -> Vec<Setting> {
 
 /// Brings the shown rows up to date without rebuilding the list, so the page
 /// keeps its scroll position: only rows that appeared or went away are touched.
-fn sync(model: &VecModel<Setting>, mut rows: Vec<Setting>) {
+pub fn sync(model: &VecModel<Setting>, mut rows: Vec<Setting>) {
     let old: Vec<Setting> = model.iter().collect();
     let same = |a: &Setting, b: &Setting| a.kind == b.kind && a.key == b.key;
     let head = old
@@ -433,6 +433,9 @@ impl Ui {
 
     pub fn change_setting(&self, key: &str, value: f32) {
         let state = &core().state;
+        if self.report_button(key) {
+            return;
+        }
         match key {
             "sign-out" => return self.sign_out(),
             "eq-save" => return self.save_eq_preset(),

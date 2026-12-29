@@ -27,20 +27,21 @@ a full-window lyrics view with per-track timing correction, and a blurred cover
 behind album and artist pages. Discovery:
 recently added, Discover with decades and long-not-heard albums, smart views,
 recent searches, Auto DJ with its mix seeds, sonic radio and sonic path. On the desktop: tray icon, close and start to the
-tray, one instance, media keys.
+tray, one instance, media keys. History and library care: the play history by
+day, year in review, listening stats, downloads, editing metadata (one track or
+many) and deleting tracks or albums from the server.
 
 ## Not there yet
 
 - Visualizer and projector window (planned: a WebView window just for these)
 - Mini player
 - Windows: taskbar preview, installer, updater
-- Downloads, metadata editor, deleting items
-- History, year in review, stats
 - Command palette, configurable shortcuts
 - Dragging album tiles onto playlists (use their right-click menu), filtering
   inside a playlist, auto-scroll while dragging
 - Accent colors, Mica and light appearance, layout settings
 - Translated player and server errors (they show the backend's English text)
 - Audio profiles settings
+- Turning off the extra confirmation before deleting (it is always asked)
 - Word-by-word lyrics, automatic accent color from the cover
 - Taking over the WebView app's data at the cutover

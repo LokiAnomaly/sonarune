@@ -457,6 +457,7 @@
   "ctx_go_to_artist": "Zum Künstler",
   "ctx_info": "Info",
   "ctx_download": "Herunterladen",
+  "downloads_empty": "Noch nichts heruntergeladen. Mit der rechten Maustaste auf Titel oder ein Album klicken, um sie herunterzuladen.",
   "downloads_title": "Downloads",
   "downloads_active": "{count} aktiv",
   "downloads_finished": "Alle Downloads abgeschlossen",

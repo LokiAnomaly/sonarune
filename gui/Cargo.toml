@@ -9,6 +9,7 @@ edition = "2021"
 workspace = "../src-tauri"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sonarune-core = { path = "../core" }
 slint = { version = "1.19.1", features = ["raw-window-handle-06"] }
 # The window handle the media keys need on Windows.
