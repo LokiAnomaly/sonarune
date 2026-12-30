@@ -84,7 +84,8 @@ impl Ui {
             };
             tray.set_now_playing(tooltip.into());
         }
-        self.window().set_now(NowPlaying {
+        crate::taskbar::update(&state);
+        let now = NowPlaying {
             present: state.current.is_some(),
             track,
             playing: match state.status {
@@ -114,7 +115,11 @@ impl Ui {
             sleep_label: sleep_label(&state).into(),
             buffered_from: state.buffered_ms.map_or(0.0, |b| b.0 as f32),
             buffered_to: state.buffered_ms.map_or(0.0, |b| b.1 as f32),
-        });
+        };
+        if let Some(mini) = self.mini.borrow().as_ref() {
+            mini.set_now(now.clone());
+        }
+        self.window().set_now(now);
         let stop = |s: &PlayerState| {
             (
                 s.stop_after,

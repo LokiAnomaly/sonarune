@@ -12,6 +12,7 @@ use sonarune_core::player::{
     AutoDjSeedMode, CrossfadeMode, DspParams, ExtrasSettings, PlaybackSettings,
 };
 use sonarune_core::sonic_scan::ScanStatus;
+use sonarune_core::store::TrustedCert;
 
 use crate::backend::core;
 use crate::eq;
@@ -45,6 +46,8 @@ struct Values {
     desktop: DesktopSettings,
     cache: CacheInfo,
     sonic: ScanStatus,
+    certs: Vec<TrustedCert>,
+    server: String,
 }
 
 thread_local! {
@@ -72,6 +75,11 @@ async fn read() -> AppResult<Values> {
         desktop: commands::get_desktop_settings(state).await?,
         cache: commands::get_cache_info(&core().covers).await?,
         sonic: commands_sonic::sonic_status(state).await?,
+        certs: commands::list_trusted_certificates(state).await?,
+        server: state
+            .store
+            .get(sonarune_core::store::keys::SERVER_URL)
+            .unwrap_or_default(),
     })
 }
 
@@ -142,6 +150,11 @@ impl Ui {
             .unwrap_or(rows.len());
         let mut own = crate::look::rows(&self.look.borrow());
         own.extend(crate::keys::rows(&self.bindings.borrow()));
+        own.extend(crate::extras::rows(
+            v.extras.listenbrainz_configured,
+            &v.certs,
+            &v.server,
+        ));
         rows.splice(at..at, own);
         rows
     }
@@ -452,6 +465,7 @@ impl Ui {
         if self.report_button(key)
             || self.look_setting(key, value)
             || self.shortcut_setting(key, value)
+            || self.extras_setting(key, value)
         {
             return;
         }

@@ -242,6 +242,10 @@ export component PlayerBar inherits Rectangle {
         spacing: 4px;
         VerticalLayout {
             alignment: center;
+            IconButton { icon: Icons.mini; label: Tr.mini_open; clicked => { Actions.player("mini"); } }
+        }
+        VerticalLayout {
+            alignment: center;
             IconButton { icon: Icons.lyrics; label: Tr.lyrics_show; active: root.lyrics-open; clicked => { root.toggle-lyrics(); } }
         }
         VerticalLayout {

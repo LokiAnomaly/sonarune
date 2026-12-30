@@ -262,6 +262,7 @@ impl Ui {
         if let Some(tray) = self.tray.upgrade() {
             crate::desktop::label_tray(&tray);
         }
+        crate::taskbar::relabel();
     }
 
     // ----- start and session -----
@@ -286,7 +287,7 @@ impl Ui {
             Ok(None) => self.signed_out(),
             Err(e) => {
                 self.signed_out();
-                self.connect_state(|state| state.error = e.to_string().into());
+                self.connect_state(|state| state.error = crate::errors::text(&e).into());
             }
         }
     }
@@ -373,7 +374,7 @@ impl Ui {
             }),
             Err(e) => ui.connect_state(|state| {
                 state.busy = false;
-                state.error = e.to_string().into();
+                state.error = crate::errors::text(&e).into();
             }),
         });
     }
@@ -383,7 +384,9 @@ impl Ui {
         spawn(work, move |ui, result| {
             let session = match result {
                 Ok(session) => session,
-                Err(e) => return ui.connect_state(|state| state.error = e.to_string().into()),
+                Err(e) => {
+                    return ui.connect_state(|state| state.error = crate::errors::text(&e).into())
+                }
             };
             ui.connect_state(|state| {
                 state.quick_code = session.code.as_str().into();
@@ -413,7 +416,7 @@ impl Ui {
                                 ui.quick_connect.stop();
                                 ui.connect_state(|state| {
                                     state.quick_code = "".into();
-                                    state.error = e.to_string().into();
+                                    state.error = crate::errors::text(&e).into();
                                 });
                             }
                         }
@@ -428,6 +431,9 @@ impl Ui {
             ui.check(result);
             crate::covers::clear();
             ui.window().set_now(Default::default());
+            if let Some(mini) = ui.mini.borrow().as_ref() {
+                mini.set_now(Default::default());
+            }
             ui.queue_rows.set_vec(Vec::new());
             ui.queue.replace(None);
             ui.signed_out();
@@ -455,9 +461,9 @@ impl Ui {
         }
     }
 
-    pub fn player_error(&self, report: &str) {
-        tracing::warn!("player: {report}");
-        self.toast(&tf("error_generic", &[("message", report)]));
+    pub fn player_error(&self, event: &serde_json::Value) {
+        tracing::warn!("player: {event}");
+        self.toast(&crate::errors::player(event));
     }
 
     // ----- playing -----
@@ -625,6 +631,9 @@ impl Ui {
     }
 
     pub fn transport(&self, what: &str) {
+        if what == "mini" {
+            return self.open_mini();
+        }
         let state = &core().state;
         let (volume, shuffle, repeat) = {
             let player: std::cell::Ref<'_, PlayerState> = self.player.borrow();

@@ -907,5 +907,9 @@
   "settings_taskbar_cover_hint": "Wird statt des Fensters angezeigt, wenn du auf das Taskleistensymbol zeigst, und bei Alt+Tab. Nur unter Windows.",
   "nav_back": "Zurück",
   "ctx_select": "Auswählen",
-  "drag_move_to": "Auf Position {position} verschieben"
+  "drag_move_to": "Auf Position {position} verschieben",
+  "settings_listenbrainz_enter": "Token eingeben",
+  "settings_import_path": "Pfad der zu importierenden Einstellungsdatei",
+  "settings_import_too_large": "Diese Datei ist zu groß für einen Einstellungsexport.",
+  "settings_show_in_folder": "Im Ordner anzeigen"
 }

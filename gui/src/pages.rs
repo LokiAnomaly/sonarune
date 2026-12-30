@@ -766,7 +766,7 @@ impl Ui {
     fn show(&self, result: AppResult<Content>) {
         let content = match result {
             Ok(content) => content,
-            Err(e) => return self.failed(e.to_string()),
+            Err(e) => return self.failed(crate::errors::text(&e)),
         };
         let window = self.window();
         let mut page = window.get_page();
@@ -902,7 +902,7 @@ impl Ui {
                 ui.paging.set(false);
                 let (cards, tracks, total) = match result {
                     Ok(batch) => batch,
-                    Err(e) => return ui.failed(e.to_string()),
+                    Err(e) => return ui.failed(crate::errors::text(&e)),
                 };
                 let count = (cards.len() + tracks.len()) as u32;
                 // An empty batch ends it, whatever the total said.

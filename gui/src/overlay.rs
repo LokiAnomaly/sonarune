@@ -225,6 +225,9 @@ impl Ui {
         let rows: Vec<FormRow> = self.dialog_rows.iter().collect();
         self.window().set_dialog(Dialog::default());
         self.dialog_rows.set_vec(Vec::new());
+        // A field that had the focus is gone with the dialog; without this no
+        // key would arrive until the next click into a field.
+        self.window().invoke_grab_keys();
         if let Some(handler) = handler.filter(|_| accepted) {
             handler(self, rows);
         }

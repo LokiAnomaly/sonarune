@@ -30,18 +30,19 @@ recent searches, Auto DJ with its mix seeds, sonic radio and sonic path. On the 
 tray, one instance, media keys. Keyboard and look: configurable shortcuts, a command
 palette (Ctrl+K), accent colors including one taken from the cover, dark and light
 appearance, row density, card and sidebar size, the order of the home rows, and on
-Windows the Mica backdrop (not yet tried on a Windows machine). History and library care: the play history by
+Windows the Mica backdrop (not yet tried on a Windows machine). Extras: a mini
+player, ListenBrainz, the trusted certificates, settings export and import,
+the diagnostic bundle, translated errors, and on Windows the taskbar progress
+and buttons (not yet tried on a Windows machine). History and library care: the play history by
 day, year in review, listening stats, downloads, editing metadata (one track or
 many) and deleting tracks or albums from the server.
 
 ## Not there yet
 
 - Visualizer and projector window (planned: a WebView window just for these)
-- Mini player
-- Windows: taskbar preview, installer, updater
+- Windows: the cover as the taskbar preview, installer, updater
 - Dragging album tiles onto playlists (use their right-click menu), filtering
   inside a playlist, auto-scroll while dragging
-- Translated player and server errors (they show the backend's English text)
 - Audio profiles settings
 - Turning off the extra confirmation before deleting (it is always asked)
 - Word-by-word lyrics

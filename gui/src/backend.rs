@@ -56,10 +56,8 @@ impl Host for SlintHost {
                 on_ui(move |ui| ui.queue_index(revision, index));
             }
             Event::PlayerError(error) => {
-                // The WebView maps these to translated sentences
-                // (lib/playerErrors.ts); here the report goes through as is.
-                let text = serde_json::to_string(error).unwrap_or_default();
-                on_ui(move |ui| ui.player_error(&text));
+                let value = serde_json::to_value(error).unwrap_or_default();
+                on_ui(move |ui| ui.player_error(&value));
             }
             Event::SessionEnded(ended) => {
                 let ended = ended.clone();

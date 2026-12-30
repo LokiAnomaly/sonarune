@@ -375,7 +375,7 @@ impl Ui {
                     ui.writing.set(false);
                     match result {
                         Ok(done) => {
-                            let message = done.error.map(|e| e.detail);
+                            let message = done.error.map(|e| crate::errors::cause(&e));
                             let message = message.unwrap_or_default();
                             let text = if done.skipped > 0 {
                                 let count = done.skipped.to_string();

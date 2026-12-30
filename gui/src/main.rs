@@ -9,11 +9,14 @@ mod convert;
 mod covers;
 mod desktop;
 mod eq;
+mod errors;
+mod extras;
 mod history;
 mod i18n;
 mod keys;
 mod listening;
 mod look;
+mod mini;
 mod names;
 mod overlay;
 mod pages;
@@ -26,6 +29,7 @@ mod selection;
 mod settings;
 mod smart;
 mod sonic;
+mod taskbar;
 mod ui;
 
 use std::cell::RefCell;
@@ -91,6 +95,7 @@ fn start_backend(window: Weak<MainWindow>, failure: Rc<RefCell<Option<String>>>,
             failure.replace(Some(error.to_string()));
             return desktop::quit();
         }
+        taskbar::setup(desktop::media_window(&shown));
         let store = &backend::core().state.store;
         if sonarune_core::desktop::load(store).start_minimized {
             let _ = shown.hide();

@@ -1,0 +1,94 @@
+import { Theme, Icons } from "theme.slint";
+import { Label, Muted, Art, IconButton, Slider } from "widgets.slint";
+import { NowPlaying } from "player.slint";
+import { Covers } from "types.slint";
+import { Tr } from "tr.slint";
+
+// The mini player: a small window of its own that stays on top. It has its own
+// instances of the globals, which the Rust side fills like the main window's.
+export component MiniWindow inherits Window {
+    in property <NowPlaying> now;
+    callback player(string);
+    callback seek(float);
+    callback dismiss();
+    // The window is dragged by its background; it has no title bar.
+    callback drag(length, length);
+    callback dropped();
+
+    title: "Sonarune Mini";
+    no-frame: true;
+    always-on-top: true;
+    width: 380px;
+    height: 120px;
+    background: Theme.base;
+
+    public function grab-keys() { keys.focus(); }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.dismiss(); return accept; }
+            if (e.text == " ") { root.player("toggle"); return accept; }
+            reject
+        }
+
+        TouchArea {
+            moved => {
+                if (self.pressed) {
+                    root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y);
+                }
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.up) { root.dropped(); }
+            }
+        }
+
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Art { width: 88px; height: 88px; cover: root.now.track.cover; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                VerticalLayout {
+                    padding-right: 24px;
+                    Label {
+                        text: root.now.present ? root.now.track.title : Tr.player_nothing_playing;
+                        font-weight: 700;
+                    }
+                    Muted { text: root.now.track.artist; }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    IconButton { icon: Icons.prev; label: Tr.player_previous; enabled: root.now.present; clicked => { root.player("prev"); } }
+                    IconButton {
+                        icon: root.now.playing ? Icons.pause : Icons.play;
+                        label: root.now.playing ? Tr.player_pause : Tr.player_play;
+                        filled: true;
+                        clicked => { root.player("toggle"); }
+                    }
+                    IconButton { icon: Icons.next; label: Tr.player_next; enabled: root.now.present; clicked => { root.player("next"); } }
+                }
+                Slider {
+                    value: root.now.position;
+                    maximum: max(1, root.now.duration);
+                    committed(v) => { root.seek(v); }
+                }
+            }
+        }
+
+        IconButton {
+            x: parent.width - self.width - 2px;
+            y: 2px;
+            width: 26px;
+            height: 26px;
+            icon: Icons.close;
+            icon-size: 14px;
+            label: Tr.mini_close;
+            clicked => { root.dismiss(); }
+        }
+    }
+}

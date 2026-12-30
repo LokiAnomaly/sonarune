@@ -40,6 +40,7 @@ fn commands_list() -> Vec<(Command, String)> {
         (Queue, t("cmd_toggle_queue")),
         (Lyrics, t("cmd_toggle_lyrics")),
         (FullScreen, t("cmd_open_fullscreen")),
+        (Transport("mini"), t("mini_open")),
         (Go("home"), t("cmd_go_home")),
         (Go("albums"), t("cmd_go_albums")),
         (Go("artists"), t("cmd_go_artists")),

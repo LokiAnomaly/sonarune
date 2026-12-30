@@ -325,7 +325,11 @@ fn download_state(task: &DownloadTask) -> String {
         DownloadStatus::Completed => t("download_status_completed"),
         DownloadStatus::Cancelled => t("download_status_cancelled"),
         DownloadStatus::Failed => match &task.error {
-            Some(error) => format!("{}: {}", t("download_status_failed"), error.detail),
+            Some(error) => format!(
+                "{}: {}",
+                t("download_status_failed"),
+                crate::errors::cause(error)
+            ),
             None => t("download_status_failed"),
         },
     }

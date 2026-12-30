@@ -25,6 +25,8 @@ use crate::{
 
 pub struct Ui {
     pub window: Weak<MainWindow>,
+    /// The mini player, once it has been opened.
+    pub mini: RefCell<Option<crate::MiniWindow>>,
     pub tray: Weak<Tray>,
     pub cards: Rc<VecModel<Card>>,
     pub tracks: Rc<VecModel<Track>>,
@@ -147,6 +149,7 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         search_timer: Timer::default(),
         toast_timer: Timer::default(),
         quick_connect: Timer::default(),
+        mini: RefCell::default(),
     });
     window.set_cards(ModelRc::from(ui.cards.clone()));
     window.set_tracks(ModelRc::from(ui.tracks.clone()));
@@ -213,7 +216,7 @@ impl Ui {
         tracing::warn!("{error}");
         self.toast(&crate::i18n::tf(
             "error_generic",
-            &[("message", &error.to_string())],
+            &[("message", &crate::errors::text(error))],
         ));
     }
 
@@ -227,6 +230,10 @@ impl Ui {
         let window = self.window();
         let covers = window.global::<Covers>();
         covers.set_revision(covers.get_revision().wrapping_add(1));
+        if let Some(mini) = self.mini.borrow().as_ref() {
+            let covers = mini.global::<Covers>();
+            covers.set_revision(covers.get_revision().wrapping_add(1));
+        }
     }
 
     /// Set the heart on every row showing this item.

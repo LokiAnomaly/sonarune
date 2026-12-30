@@ -907,5 +907,9 @@
   "settings_taskbar_cover_hint": "Shown instead of the window when you point at the taskbar icon, and in Alt+Tab. Windows only.",
   "nav_back": "Back",
   "ctx_select": "Select",
-  "drag_move_to": "Move to position {position}"
+  "drag_move_to": "Move to position {position}",
+  "settings_listenbrainz_enter": "Enter token",
+  "settings_import_path": "Path of the settings file to import",
+  "settings_import_too_large": "That file is too large to be a settings export.",
+  "settings_show_in_folder": "Show in folder"
 }

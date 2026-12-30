@@ -336,6 +336,8 @@ impl Ui {
         let accent = readable(accent.unwrap_or(look.accent), light);
         theme.set_accent(color(accent));
         theme.set_on_accent(color(on_accent(accent)));
+        drop(look);
+        self.style_mini();
     }
 
     /// The playing cover changed.
