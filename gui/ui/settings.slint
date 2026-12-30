@@ -50,7 +50,11 @@ export component SettingsList inherits ScrollView {
                         }
                         Muted { width: 60px; horizontal-alignment: right; text: setting.display; }
                     }
-                    if setting.kind == "toggle": VerticalLayout {
+                    if setting.kind == "home" && setting.display != "": VerticalLayout {
+                        alignment: center;
+                        Button { text: setting.display; clicked => { Actions.setting(setting.key, -1); } }
+                    }
+                    if setting.kind == "toggle" || setting.kind == "home": VerticalLayout {
                         alignment: center;
                         Toggle {
                             on: setting.value > 0.5;
@@ -84,6 +88,13 @@ export component SettingsList inherits ScrollView {
                             model: setting.options;
                             current-index: round(setting.value);
                             selected => { Actions.setting(setting.key, self.current-index); }
+                        }
+                    }
+                    if setting.kind == "keys": HorizontalLayout {
+                        spacing: 8px;
+                        for caption[action] in setting.options: VerticalLayout {
+                            alignment: center;
+                            Button { text: caption; clicked => { Actions.setting(setting.key, action); } }
                         }
                     }
                     if setting.kind == "button": VerticalLayout {

@@ -31,6 +31,16 @@ pub fn wire(window: &MainWindow) {
     });
     actions.on_search_submit(|term| history::remember(&term));
     actions.on_back(|| ui().back());
+    actions
+        .on_key(|text, ctrl, alt, shift, repeat| ui().key_pressed(&text, ctrl, alt, shift, repeat));
+    actions.on_appearance_changed(|| crate::ui::on_ui(Ui::apply_look));
+    actions.on_palette_text(|text| ui().palette_text(&text));
+    actions.on_palette_move(|step| ui().palette_move(step));
+    actions.on_palette_close(|| crate::ui::on_ui(Ui::close_palette));
+    // Not from inside the row that was clicked.
+    actions.on_palette_run(|index| {
+        crate::ui::on_ui(move |ui| ui.palette_run(index.max(0) as usize));
+    });
     actions.on_search(|term| {
         let ui = ui();
         let term = term.to_string();
@@ -261,6 +271,8 @@ impl Ui {
         let german = stored.map_or_else(i18n::system_is_german, |v| v == "de");
         i18n::set_german(&self.window(), german);
         self.label_tray();
+        self.load_look();
+        self.load_shortcuts();
         if let Some(path) = database_reset {
             self.connect_state(|state| {
                 state.notice = tf("setup_database_reset", &[("path", &path)]).into();

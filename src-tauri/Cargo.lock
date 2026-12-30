@@ -6979,6 +6979,8 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "windows-registry",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

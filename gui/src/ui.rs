@@ -1,5 +1,9 @@
 //! What the UI thread owns, and the way onto it from anywhere else.
 
+use crate::keys::Bindings;
+use crate::look::Look;
+use crate::palette::Command;
+use sonarune_core::commands::SearchResults;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -56,6 +60,16 @@ pub struct Ui {
     pub history_ids: RefCell<Vec<Vec<i64>>>,
     /// Metadata is being written.
     pub writing: Cell<bool>,
+    pub look: RefCell<Look>,
+    /// Hue and saturation of the playing cover.
+    pub cover_hue: Cell<Option<(f32, f32)>>,
+    pub bindings: RefCell<Bindings>,
+    /// The action waiting for its new shortcut.
+    pub capturing: Cell<Option<usize>>,
+    pub palette_commands: RefCell<Vec<Command>>,
+    pub palette_query: RefCell<String>,
+    pub palette_results: RefCell<Option<(String, SearchResults)>>,
+    pub palette_timer: Timer,
 
     pub history: RefCell<Vec<Route>>,
     /// Counts page loads; a result for an older one is dropped.
@@ -113,6 +127,14 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         entries: RefCell::default(),
         history_ids: RefCell::default(),
         writing: Cell::new(false),
+        look: RefCell::default(),
+        cover_hue: Cell::new(None),
+        bindings: RefCell::new(crate::keys::defaults()),
+        capturing: Cell::new(None),
+        palette_commands: RefCell::default(),
+        palette_query: RefCell::default(),
+        palette_results: RefCell::default(),
+        palette_timer: Timer::default(),
         history: RefCell::new(vec![Route::Home]),
         generation: Cell::new(0),
         page_tracks: RefCell::default(),

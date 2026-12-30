@@ -14,7 +14,6 @@ use crate::ui::{run, spawn, Ui};
 use crate::MenuEntry;
 
 /// Height of a track row and of a sidebar playlist, as drawn.
-const ROW: f32 = 46.0;
 const SIDEBAR_ROW: f32 = 30.0;
 
 /// A drag of track rows in progress.
@@ -660,7 +659,7 @@ impl Ui {
             && matches!(self.route(), Route::Playlist(_))
             && !shares_entries(&self.entries.borrow())
         {
-            let moved = ((y - drag.start_y) / ROW).round() as i64;
+            let moved = ((y - drag.start_y) / self.look.borrow().row_height()).round() as i64;
             let last = self.tracks.row_count() as i64 - 1;
             let to = (drag.from as i64 + moved).clamp(0, last.max(0)) as usize;
             drag.move_to = (to != drag.from).then_some(to);

@@ -89,7 +89,7 @@ export struct QueueRow {
 
 export struct Setting {
     key: string,
-    kind: string, // header | info | toggle | choice | slider | button | bar
+    kind: string, // header | info | toggle | choice | slider | button | bar | keys | home
     label: string,
     detail: string,
     value: float,
@@ -99,7 +99,18 @@ export struct Setting {
     options: [string],
 }
 
+export struct PaletteItem {
+    label: string,
+    detail: string,
+}
+
 export global Actions {
+    callback key(string /*text*/, bool /*ctrl*/, bool /*alt*/, bool /*shift*/, bool /*repeat*/) -> bool;
+    callback appearance-changed();
+    callback palette-text(string);
+    callback palette-move(int);
+    callback palette-run(int);
+    callback palette-close();
     callback navigate(string /*kind*/, string /*id*/);
     callback back();
     callback search(string);

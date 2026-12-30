@@ -75,6 +75,33 @@ pub fn window_exists(window: &MainWindow) -> bool {
     window.window().window_handle().window_handle().is_ok()
 }
 
+/// Windows 11's Mica behind the window. Elsewhere and before build 22621 the
+/// call does nothing.
+#[cfg(windows)]
+pub fn set_mica(window: &MainWindow, mica: bool, light: bool) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    };
+    let Some(hwnd) = media_window(window) else {
+        return;
+    };
+    // The window has to exist; DWMSBT_MAINWINDOW is 2, DWMSBT_NONE is 1.
+    for (attribute, value) in [
+        (DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(!light)),
+        (DWMWA_SYSTEMBACKDROP_TYPE, if mica { 2 } else { 1 }),
+    ] {
+        // SAFETY: a live window handle, and a value of the size passed.
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd as _,
+                attribute as u32,
+                std::ptr::from_ref(&value).cast(),
+                std::mem::size_of_val(&value) as u32,
+            );
+        }
+    }
+}
+
 /// The handle SMTC hangs off. Only Windows has one the player wants.
 pub fn media_window(window: &MainWindow) -> Option<isize> {
     match window

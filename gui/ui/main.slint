@@ -1,15 +1,16 @@
-import { Theme, Icons } from "theme.slint";
-import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, MenuEntry, FormRow, Dialog, Actions, Covers } from "types.slint";
+import { Theme, Icons, LayoutSize } from "theme.slint";
+import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, PaletteItem, MenuEntry, FormRow, Dialog, Actions, Covers } from "types.slint";
 import { Label, Muted, Field, IconButton, Button, Icon } from "widgets.slint";
 import { PageHeader, CardGrid, TrackList, SectionList } from "library.slint";
 import { ConnectScreen, ConnectState } from "connect.slint";
 import { PlayerBar, QueuePanel, LyricsPanel, NowView, NowPlaying } from "player.slint";
 import { SettingsList } from "settings.slint";
 import { PopupMenu, FormDialog } from "dialog.slint";
-import { ScrollView } from "std-widgets.slint";
+import { CommandPalette } from "palette.slint";
+import { ScrollView, Palette } from "std-widgets.slint";
 import { Tr } from "tr.slint";
 
-export { Theme, Tr, Actions, Covers }
+export { Theme, LayoutSize, Tr, Actions, Covers }
 
 component NavItem inherits Rectangle {
     in property <string> text;
@@ -70,7 +71,7 @@ export component MainWindow inherits Window {
     preferred-height: 800px;
     min-width: 900px;
     min-height: 600px;
-    background: Theme.base;
+    background: Theme.mica ? transparent : Theme.base;
     default-font-size: 14px;
 
     in property <string> screen: "loading"; // loading | connect | app
@@ -121,38 +122,56 @@ export component MainWindow inherits Window {
     in property <length> drag-x;
     in property <length> drag-y;
     // Where the sidebar's playlists are, noted when a drag starts.
-    out property <length> playlists-width: 208px;
+    out property <length> playlists-width: LayoutSize.sidebar-width;
     in-out property <length> playlists-top;
     in-out property <length> playlists-scroll;
     in-out property <length> playlists-height;
     in property <int> drop-playlist: -1;
     in property <string> search-text;
 
+    in property <bool> palette-open;
+    in property <[PaletteItem]> palette-items;
+    in property <int> palette-index;
+    in property <int> queue-jump-request;
+
+    // The std widgets follow the appearance too.
+    property <int> appearance: Theme.appearance;
+    function follow-appearance() {
+        Palette.color-scheme = root.appearance == 1 ? ColorScheme.dark
+            : root.appearance == 2 ? ColorScheme.light : ColorScheme.unknown;
+    }
+    changed appearance => { root.follow-appearance(); }
+    init => { root.follow-appearance(); }
+    property <bool> light: Theme.light;
+    changed light => { Actions.appearance-changed(); }
+
+    public function grab-keys() { keys.focus(); }
+
     forward-focus: keys;
+    // Around everything, so that a key a field has no use for arrives here.
     keys := FocusScope {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
         key-pressed(e) => {
             if (e.text == Key.Escape) {
-                if (root.dialog.open) { Actions.dialog-done(false); }
+                if (root.palette-open) { Actions.palette-close(); }
+                else if (root.dialog.open) { Actions.dialog-done(false); }
                 else if (root.menu-open) { root.menu-open = false; }
                 else if (root.now-open) { Actions.now-view(false); }
                 else if (root.selection-count > 0) { Actions.selection("clear", 0, 0); }
                 else { Actions.back(); }
                 return accept;
             }
-            if (e.text == " " && root.screen == "app") {
-                Actions.player("toggle");
-                return accept;
-            }
-            if (e.modifiers.control && e.text == Key.RightArrow) { Actions.player("next"); return accept; }
-            if (e.modifiers.control && e.text == Key.LeftArrow) { Actions.player("prev"); return accept; }
             if (e.modifiers.alt && e.text == Key.LeftArrow) { Actions.back(); return accept; }
-            if (e.modifiers.control && (e.text == "k" || e.text == "f") && root.screen == "app") {
+            if (e.modifiers.control && e.text == "f" && root.screen == "app") {
                 Actions.navigate("search", "");
                 return accept;
             }
-            reject
+            Actions.key(e.text, e.modifiers.control || e.modifiers.meta, e.modifiers.alt, e.modifiers.shift, e.repeat)
+                ? accept : reject
         }
-    }
 
     if screen == "loading": Muted { text: Tr.session_restoring; horizontal-alignment: center; }
     if screen == "connect": ConnectScreen { state: root.connect-state; }
@@ -160,7 +179,7 @@ export component MainWindow inherits Window {
         HorizontalLayout {
             vertical-stretch: 1;
             Rectangle {
-                width: 208px;
+                width: LayoutSize.sidebar-width;
                 background: Theme.panel;
                 VerticalLayout {
                     padding: 10px;
@@ -238,11 +257,12 @@ export component MainWindow inherits Window {
                 width: 100%;
                 height: 300px;
                 source: root.page-backdrop;
+                visible: !Theme.mica;
                 image-fit: ImageFit.cover;
                 opacity: 0.3;
             }
             // Fades the art out into the page.
-            Rectangle {
+            if !Theme.mica: Rectangle {
                 y: 0;
                 height: 300px;
                 background: @linear-gradient(180deg, transparent 30%, Theme.base 100%);
@@ -337,6 +357,7 @@ export component MainWindow inherits Window {
                 rows: root.queue;
                 summary: root.queue-summary;
                 current-position: root.queue-position;
+                jump-request: root.queue-jump-request;
                 can-undo: root.queue-can-undo;
                 can-remove-played: root.queue-can-remove-played;
                 can-remove-duplicates: root.queue-can-remove-duplicates;
@@ -410,5 +431,8 @@ export component MainWindow inherits Window {
         border-width: 1px;
         border-color: Theme.edge;
         toast-text := Label { x: 16px; y: 9px; width: parent.width - 32px; text: root.toast; wrap: word-wrap; }
+    }
+
+    if palette-open: CommandPalette { items: root.palette-items; index: root.palette-index; }
     }
 }

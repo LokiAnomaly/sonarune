@@ -358,7 +358,8 @@ struct Content {
     days: Vec<plays::Day>,
 }
 
-async fn content(route: Route) -> AppResult<Content> {
+/// `order` is the home rows to show.
+async fn content(route: Route, order: Vec<String>) -> AppResult<Content> {
     let state = &core().state;
     let mut page = Content {
         title: route.title().into(),
@@ -372,15 +373,19 @@ async fn content(route: Route) -> AppResult<Content> {
     match route {
         Route::Home => {
             let home = library::get_home(state).await?;
-            for (key, list) in [
-                ("home_recently_played", &home.recently_played),
-                ("home_recently_added", &home.recently_added),
-                ("home_most_played", &home.most_played),
-                ("home_forgotten_favorites", &home.forgotten_favorites),
-            ] {
+            for id in &order {
+                let (key, list) = match id.as_str() {
+                    "recentlyPlayed" => ("home_recently_played", &home.recently_played),
+                    "recentlyAdded" => ("home_recently_added", &home.recently_added),
+                    "mostPlayed" => ("home_most_played", &home.most_played),
+                    _ => ("home_forgotten_favorites", &home.forgotten_favorites),
+                };
                 if !list.is_empty() {
                     sections.push((t(key), albums(list), Vec::new()));
                 }
+            }
+            if order.is_empty() {
+                page.empty = t("home_rows_hidden").into();
             }
         }
         Route::Search(term) => {
@@ -671,6 +676,12 @@ impl Ui {
         self.load();
     }
 
+    fn shown_home_rows(&self) -> Vec<String> {
+        let look = self.look.borrow();
+        let shown = look.home.iter().filter(|r| r.1);
+        shown.map(|r| r.0.clone()).collect()
+    }
+
     pub fn back(&self) {
         {
             let mut history = self.history.borrow_mut();
@@ -736,7 +747,7 @@ impl Ui {
             | Route::LongNotHeard
             | Route::Decade(_)
             | Route::SmartView(_) => self.load_more(),
-            route => spawn(content(route), move |ui, result| {
+            route => spawn(content(route, self.shown_home_rows()), move |ui, result| {
                 if ui.generation.get() == generation {
                     ui.show(result);
                 }

@@ -132,6 +132,17 @@ pub fn backdrop(key: String, then: impl FnOnce(&Ui, Image) + Send + 'static) {
     });
 }
 
+/// The color of a cover, for the accent.
+pub fn hue(key: String, then: impl FnOnce(Option<(f32, f32)>) + Send + 'static) {
+    sonarune_core::rt::spawn(async move {
+        let hue = match pixels(&key).await {
+            Some(p) => crate::look::cover_hue(p.as_bytes(), p.width() as usize),
+            None => None,
+        };
+        then(hue);
+    });
+}
+
 fn load(key: String) {
     static SLOTS: OnceLock<Arc<Semaphore>> = OnceLock::new();
     let slots = SLOTS.get_or_init(|| Arc::new(Semaphore::new(6))).clone();

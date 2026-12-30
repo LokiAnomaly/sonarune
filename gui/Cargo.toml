@@ -23,6 +23,11 @@ dirs = "6"
 # Cover art: the formats Jellyfin serves.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 
+# The Windows accent color and the Mica background.
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101.0"
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+
 [build-dependencies]
 slint-build = "1.19.1"
 serde_json = "1.0.157"

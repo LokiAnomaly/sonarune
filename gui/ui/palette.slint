@@ -1,0 +1,68 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { PaletteItem, Actions } from "types.slint";
+import { Label, Muted, Field } from "widgets.slint";
+import { Tr } from "tr.slint";
+
+export component CommandPalette inherits Rectangle {
+    in property <[PaletteItem]> items;
+    in property <int> index;
+    background: #000000a0;
+    TouchArea { clicked => { Actions.palette-close(); } }
+    Rectangle {
+        y: 70px;
+        x: (parent.width - self.width) / 2;
+        width: min(560px, parent.width - 40px);
+        height: min(440px, parent.height - 100px);
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        TouchArea { }
+        FocusScope {
+            capture-key-pressed(e) => {
+                if (e.text == Key.Escape) { Actions.palette-close(); return accept; }
+                if (e.text == Key.UpArrow) { Actions.palette-move(-1); return accept; }
+                if (e.text == Key.DownArrow) { Actions.palette-move(1); return accept; }
+                if (e.text == Key.Return) { Actions.palette-run(root.index); return accept; }
+                if (e.modifiers.control && (e.text == "k" || e.text == "p")) { Actions.palette-close(); return accept; }
+                reject
+            }
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+                Field {
+                    placeholder: Tr.palette_placeholder;
+                    init => { self.grab(); }
+                    edited => { Actions.palette-text(self.text); }
+                }
+                list := ListView {
+                    property <int> wanted: root.index;
+                    changed wanted => {
+                        if (self.wanted * 36px + self.content-y < 0px) { self.content-y = -self.wanted * 36px; }
+                        if ((self.wanted + 1) * 36px + self.content-y > self.visible-height) {
+                            self.content-y = self.visible-height - (self.wanted + 1) * 36px;
+                        }
+                    }
+                    for item[i] in root.items: Rectangle {
+                        height: 36px;
+                        border-radius: 6px;
+                        background: i == root.index ? Theme.panel-2 : transparent;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            Label { text: item.label; horizontal-stretch: 1; preferred-width: 0px; }
+                            Muted { text: item.detail; max-width: 200px; }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Actions.palette-run(i); }
+                        }
+                    }
+                }
+                if root.items.length == 0: Muted { text: Tr.palette_no_results; }
+            }
+        }
+    }
+}

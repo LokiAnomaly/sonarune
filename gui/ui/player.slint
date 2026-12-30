@@ -277,6 +277,7 @@ export component QueuePanel inherits Rectangle {
     in property <bool> can-remove-duplicates;
     in property <string> remove-played-label;
     in property <string> remove-duplicates-label;
+    in property <int> jump-request;
     callback close();
     background: Theme.panel;
     property <length> row-height: 48px;
@@ -366,6 +367,8 @@ export component QueuePanel inherits Rectangle {
             vertical-stretch: 1;
             property <length> current-top: root.current-position * root.row-height + list.content-y;
             list := ListView {
+                property <int> jump: root.jump-request;
+                changed jump => { self.show-current(); }
                 width: 100%;
                 height: 100%;
                 function show-current() {
@@ -579,7 +582,7 @@ export component NowView inherits Rectangle {
     in property <bool> screen-filled;
     background: Theme.base;
     TouchArea { }
-    Image { width: 100%; height: 100%; source: root.backdrop; image-fit: ImageFit.cover; opacity: 0.45; }
+    Image { width: 100%; height: 100%; source: root.backdrop; image-fit: ImageFit.cover; opacity: Theme.light ? 0.16 : 0.45; }
     VerticalLayout {
         padding: 24px;
         spacing: 16px;

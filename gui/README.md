@@ -27,7 +27,10 @@ a full-window lyrics view with per-track timing correction, and a blurred cover
 behind album and artist pages. Discovery:
 recently added, Discover with decades and long-not-heard albums, smart views,
 recent searches, Auto DJ with its mix seeds, sonic radio and sonic path. On the desktop: tray icon, close and start to the
-tray, one instance, media keys. History and library care: the play history by
+tray, one instance, media keys. Keyboard and look: configurable shortcuts, a command
+palette (Ctrl+K), accent colors including one taken from the cover, dark and light
+appearance, row density, card and sidebar size, the order of the home rows, and on
+Windows the Mica backdrop (not yet tried on a Windows machine). History and library care: the play history by
 day, year in review, listening stats, downloads, editing metadata (one track or
 many) and deleting tracks or albums from the server.
 
@@ -36,12 +39,10 @@ many) and deleting tracks or albums from the server.
 - Visualizer and projector window (planned: a WebView window just for these)
 - Mini player
 - Windows: taskbar preview, installer, updater
-- Command palette, configurable shortcuts
 - Dragging album tiles onto playlists (use their right-click menu), filtering
   inside a playlist, auto-scroll while dragging
-- Accent colors, Mica and light appearance, layout settings
 - Translated player and server errors (they show the backend's English text)
 - Audio profiles settings
 - Turning off the extra confirmation before deleting (it is always asked)
-- Word-by-word lyrics, automatic accent color from the cover
+- Word-by-word lyrics
 - Taking over the WebView app's data at the cutover

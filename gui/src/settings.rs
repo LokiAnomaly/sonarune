@@ -131,6 +131,22 @@ fn db(value: f32) -> String {
     format!("{value:+.1} dB")
 }
 
+impl Ui {
+    /// The whole page: the core's settings and this interface's own.
+    fn settings_rows(&self, v: &Values) -> Vec<Setting> {
+        let mut rows = build(v);
+        // In front of the language and the cache at the end.
+        let at = rows
+            .iter()
+            .position(|r| r.kind == "header" && r.label == t("settings_language").as_str())
+            .unwrap_or(rows.len());
+        let mut own = crate::look::rows(&self.look.borrow());
+        own.extend(crate::keys::rows(&self.bindings.borrow()));
+        rows.splice(at..at, own);
+        rows
+    }
+}
+
 fn build(v: &Values) -> Vec<Setting> {
     let mut rows = vec![
         header("settings_account"),
@@ -423,7 +439,7 @@ impl Ui {
             }
             match result {
                 Ok(values) => {
-                    sync(&ui.settings, build(&values));
+                    sync(&ui.settings, ui.settings_rows(&values));
                     VALUES.set(Some(values));
                 }
                 Err(e) => ui.fail(&e),
@@ -433,7 +449,10 @@ impl Ui {
 
     pub fn change_setting(&self, key: &str, value: f32) {
         let state = &core().state;
-        if self.report_button(key) {
+        if self.report_button(key)
+            || self.look_setting(key, value)
+            || self.shortcut_setting(key, value)
+        {
             return;
         }
         match key {
@@ -591,7 +610,7 @@ impl Ui {
             }
         };
         VALUES.set(Some(v.clone()));
-        sync(&self.settings, build(&v));
+        sync(&self.settings, self.settings_rows(&v));
         let scan = v.sonic.enabled;
         crate::ui::run(async move {
             match area {
@@ -612,9 +631,12 @@ impl Ui {
 
 impl Ui {
     /// Show the settings again after the presets changed.
-    fn refresh_settings(&self) {
+    pub fn refresh_settings(&self) {
+        if self.route() != Route::Settings {
+            return;
+        }
         if let Some(v) = VALUES.with_borrow(Clone::clone) {
-            sync(&self.settings, build(&v));
+            sync(&self.settings, self.settings_rows(&v));
         }
     }
 

@@ -109,7 +109,7 @@ export component FormDialog inherits Rectangle {
                             }
                             if row.kind == "info": HorizontalLayout {
                                 spacing: 10px;
-                                Muted { text: row.label; width: 120px; }
+                                Muted { text: row.label; width: 140px; wrap: word-wrap; }
                                 Label { text: row.value; wrap: word-wrap; horizontal-stretch: 1; font-size: 13px; }
                             }
                         }

@@ -186,6 +186,7 @@ impl Ui {
             return;
         }
         *self.backdrop_for.borrow_mut() = cover.clone();
+        self.follow_cover_accent(&cover);
         if cover.is_empty() {
             self.window().set_backdrop(Image::default());
             return;
@@ -248,7 +249,7 @@ impl Ui {
         });
     }
 
-    fn set_sleep(&self, minutes: Option<u32>, end_of_track: bool) {
+    pub fn set_sleep(&self, minutes: Option<u32>, end_of_track: bool) {
         let fade = self.sleep_fade.get();
         run(async move { commands::set_sleep_timer(&core().state, minutes, end_of_track, fade) });
     }

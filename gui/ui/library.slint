@@ -1,13 +1,14 @@
 import { ListView } from "std-widgets.slint";
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, LayoutSize } from "theme.slint";
 import { Card, Track, Section, Page, Actions } from "types.slint";
 import { Label, Muted, Art, IconButton, Button, Icon } from "widgets.slint";
 import { Tr } from "tr.slint";
 
 export component CardTile inherits Rectangle {
     in property <Card> card;
-    width: 168px;
-    height: 222px;
+    width: LayoutSize.card-width;
+    height: LayoutSize.card-width + 54px;
+    private property <length> art: LayoutSize.card-width - 18px;
     border-radius: 8px;
     background: area.has-hover || play.has-hover ? Theme.panel-2 : transparent;
     accessible-role: button;
@@ -26,8 +27,8 @@ export component CardTile inherits Rectangle {
     Art {
         x: 9px;
         y: 9px;
-        width: 150px;
-        height: 150px;
+        width: root.art;
+        height: root.art;
         cover: card.cover;
         round: card.kind == "artist";
         fallback: card.kind == "artist" ? Icons.artists : card.kind == "genre" ? Icons.genres
@@ -36,23 +37,23 @@ export component CardTile inherits Rectangle {
     }
     Label {
         x: 9px;
-        y: 166px;
-        width: 150px;
+        y: root.art + 16px;
+        width: root.art;
         height: 20px;
         text: card.title;
         font-weight: 600;
     }
     Muted {
         x: 9px;
-        y: 188px;
-        width: 150px;
+        y: root.art + 38px;
+        width: root.art;
         height: 18px;
         text: card.subtitle;
     }
     property <bool> playable: card.kind == "album" || card.kind == "playlist" || card.kind == "collection";
     Rectangle {
-        x: 115px;
-        y: 115px;
+        x: root.art - 35px;
+        y: root.art - 35px;
         width: 38px;
         height: 38px;
         border-radius: 19px;
@@ -74,7 +75,7 @@ export component TrackRow inherits Rectangle {
     in property <int> section;
     in property <int> index;
     callback activated();
-    height: 46px;
+    height: LayoutSize.row-height;
     border-radius: 6px;
     background: track.selected ? Theme.accent.with-alpha(0.18) : area.has-hover ? Theme.panel-2 : transparent;
     accessible-role: list-item;
@@ -122,7 +123,7 @@ export component TrackRow inherits Rectangle {
         }
         if !root.numbered: VerticalLayout {
             alignment: center;
-            Art { width: 36px; height: 36px; cover: track.cover; fallback: Icons.songs; }
+            Art { width: LayoutSize.row-height - 10px; height: self.width; cover: track.cover; fallback: Icons.songs; }
         }
         VerticalLayout {
             alignment: center;
@@ -203,15 +204,15 @@ export component PageHeader inherits VerticalLayout {
 
 export component CardGrid inherits ListView {
     in property <[Card]> cards;
-    private property <int> columns: max(1, floor(self.visible-width / 168px));
+    private property <int> columns: max(1, floor(self.visible-width / LayoutSize.card-width));
     changed content-y => {
         if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
     }
     for row in ceil(cards.length / columns): HorizontalLayout {
         alignment: start;
         for column in columns: Rectangle {
-            width: 168px;
-            height: 226px;
+            width: LayoutSize.card-width;
+            height: LayoutSize.card-width + 58px;
             if row * root.columns + column < root.cards.length: CardTile {
                 card: root.cards[row * root.columns + column];
             }
@@ -245,15 +246,15 @@ export component SectionList inherits VerticalLayout {
     in property <length> available;
     spacing: 20px;
     alignment: start;
-    private property <int> columns: max(1, floor(self.available / 168px));
+    private property <int> columns: max(1, floor(self.available / LayoutSize.card-width));
     for section[s] in sections: VerticalLayout {
         spacing: 6px;
         Label { text: section.title; font-size: 18px; font-weight: 700; }
         for row in ceil(section.cards.length / root.columns): HorizontalLayout {
             alignment: start;
             for column in root.columns: Rectangle {
-                width: 168px;
-                height: 222px;
+                width: LayoutSize.card-width;
+                height: LayoutSize.card-width + 54px;
                 if row * root.columns + column < section.cards.length: CardTile {
                     card: section.cards[row * root.columns + column];
                 }
