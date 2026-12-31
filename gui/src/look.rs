@@ -62,7 +62,7 @@ impl Default for Look {
             mica: false,
             compact: false,
             card: 1,
-            sidebar: 0,
+            sidebar: 1,
             home: home_rows(&Value::Null),
         }
     }

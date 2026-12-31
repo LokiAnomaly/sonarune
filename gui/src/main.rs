@@ -29,6 +29,7 @@ mod selection;
 mod settings;
 mod smart;
 mod sonic;
+mod sync;
 mod taskbar;
 mod ui;
 

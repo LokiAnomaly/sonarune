@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Track, QueueRow, LyricLine, Actions } from "types.slint";
-import { Label, Muted, Art, Icon, IconButton, Slider, Button, Field } from "widgets.slint";
+import { Label, Muted, Art, Icon, IconButton, Slider, Button, Field, Panel } from "widgets.slint";
 import { Tr } from "tr.slint";
 
 export struct NowPlaying {
@@ -99,18 +99,26 @@ export component SeekBar inherits Rectangle {
 
 export component SpeedButton inherits Rectangle {
     in property <NowPlaying> now;
-    width: 40px;
-    height: 34px;
-    border-radius: 17px;
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
     background: area.has-hover ? Theme.panel-2 : transparent;
     accessible-role: button;
     accessible-label: Tr.speed_title;
     accessible-action-default => { Actions.speed-menu(self.absolute-position.x, self.absolute-position.y - 380px); }
-    Text {
+    if !now.speed-changed: Image {
+        width: 18px;
+        height: 18px;
+        source: Icons.speed;
+        colorize: area.has-hover ? Theme.ink : Theme.ink-muted;
+    }
+    if now.speed-changed: Text {
         text: now.speed-label;
         font-size: 12px;
         font-weight: 700;
-        color: now.speed-changed ? Theme.accent : Theme.ink-muted;
+        color: Theme.accent;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
     area := TouchArea {
         mouse-cursor: pointer;
@@ -118,28 +126,113 @@ export component SpeedButton inherits Rectangle {
     }
 }
 
-export component PlayerBar inherits Rectangle {
+// Shuffle, previous, play, next, repeat; "large" is the now playing view's.
+export component Transport inherits HorizontalLayout {
+    in property <NowPlaying> now;
+    in property <bool> large;
+    alignment: center;
+    spacing: large ? 20px : 8px;
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.shuffle;
+            quiet: true;
+            active: now.shuffle != 0;
+            icon-size: large ? 20px : 18px;
+            label: now.shuffle == 0 ? Tr.player_shuffle_off : now.shuffle == 1 ? Tr.player_shuffle_tracks : Tr.player_shuffle_albums;
+            clicked => { Actions.player("shuffle"); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.prev;
+            quiet: true;
+            icon-size: large ? 24px : 20px;
+            label: Tr.player_previous;
+            enabled: now.present;
+            clicked => { Actions.player("prev"); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            width: large ? 56px : 36px;
+            height: large ? 56px : 36px;
+            icon-size: large ? 26px : 18px;
+            icon: now.playing ? Icons.pause : Icons.play;
+            label: now.playing ? Tr.player_pause : Tr.player_play;
+            filled: true;
+            enabled: now.present;
+            opacity: now.loading ? 0.6 : now.present ? 1 : 0.4;
+            clicked => { Actions.player("toggle"); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.next;
+            quiet: true;
+            icon-size: large ? 24px : 20px;
+            label: Tr.player_next;
+            enabled: now.present;
+            clicked => { Actions.player("next"); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: now.repeat == 2 ? Icons.repeat-one : Icons.repeat;
+            quiet: true;
+            active: now.repeat != 0;
+            icon-size: large ? 20px : 18px;
+            label: now.repeat == 0 ? Tr.player_repeat_off : now.repeat == 1 ? Tr.player_repeat_all : Tr.player_repeat_one;
+            clicked => { Actions.player("repeat"); }
+        }
+    }
+}
+
+// The seek bar between the two times.
+export component Progress inherits HorizontalLayout {
+    in property <NowPlaying> now;
+    in property <[float]> waveform;
+    in property <length> bar-height: 24px;
+    spacing: 8px;
+    Muted { width: 40px; horizontal-alignment: right; text: now.position-text; }
+    SeekBar {
+        horizontal-stretch: 1;
+        height: root.bar-height;
+        position: now.position;
+        duration: now.duration;
+        buffered-from: now.buffered-from;
+        buffered-to: now.buffered-to;
+        bars: root.waveform;
+        seek(v) => { Actions.seek(v); }
+    }
+    Muted { width: 40px; text: now.duration-text; }
+}
+
+export component PlayerBar inherits Panel {
     in property <NowPlaying> now;
     in property <[float]> waveform;
     in property <bool> queue-open;
     in property <bool> lyrics-open;
     callback toggle-queue();
     callback toggle-lyrics();
-    height: 92px;
-    background: Theme.panel;
-    Rectangle { y: 0; height: 1px; background: Theme.edge; }
-    property <length> side: max(220px, self.width * 0.27);
+    height: 88px;
+    clip: false;
+    property <length> side: max(304px, self.width * 0.25);
 
     // Track
     HorizontalLayout {
-        x: 14px;
-        width: root.side - 14px;
-        spacing: 12px;
+        x: 16px;
+        width: root.side - 16px;
+        spacing: 10px;
         if now.present: VerticalLayout {
             alignment: center;
             Art {
-                width: 60px;
-                height: 60px;
+                width: 48px;
+                height: 48px;
                 cover: now.track.cover;
                 fallback: Icons.songs;
                 TouchArea {
@@ -150,10 +243,14 @@ export component PlayerBar inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            preferred-width: 0px;
             horizontal-stretch: 1;
-            Label { text: now.present ? now.track.title : Tr.player_nothing_playing; font-weight: 600; }
-            Muted {
+            preferred-width: 0px;
+            Label {
+                text: now.present ? now.track.title : Tr.player_nothing_playing;
+                font-weight: now.present ? 500 : 400;
+                color: now.present ? Theme.ink : Theme.ink-muted;
+            }
+            if now.present: Muted {
                 text: now.track.artist;
                 TouchArea {
                     mouse-cursor: pointer;
@@ -165,97 +262,79 @@ export component PlayerBar inherits Rectangle {
         }
         if now.present: VerticalLayout {
             alignment: center;
-            IconButton { icon: Icons.info; label: Tr.track_info_title; clicked => { Actions.track-info(); } }
-        }
-        if now.present: VerticalLayout {
-            alignment: center;
             IconButton {
+                width: 30px;
                 icon: now.track.favorite ? Icons.heart-filled : Icons.heart;
+                quiet: true;
                 active: now.track.favorite;
                 label: now.track.favorite ? Tr.favorite_remove : Tr.favorite_add;
                 clicked => { Actions.track-action("favorite", now.track); }
             }
         }
+        if now.present: VerticalLayout {
+            alignment: center;
+            IconButton { width: 30px; icon: Icons.info; quiet: true; label: Tr.track_info_title; clicked => { Actions.track-info(); } }
+        }
     }
 
     // Transport and seek bar
     VerticalLayout {
-        x: root.side + 16px;
-        width: root.width - 2 * root.side - 32px;
+        x: root.side + 12px;
+        width: max(0px, root.width - 2 * root.side - 24px);
         alignment: center;
-        spacing: 8px;
+        spacing: 4px;
+        Transport { now: root.now; }
         HorizontalLayout {
             alignment: center;
-            spacing: 8px;
-            SpeedButton { now: root.now; }
-            IconButton {
-                icon: Icons.shuffle;
-                active: now.shuffle != 0;
-                label: now.shuffle == 0 ? Tr.player_shuffle_off : now.shuffle == 1 ? Tr.player_shuffle_tracks : Tr.player_shuffle_albums;
-                clicked => { Actions.player("shuffle"); }
+            Progress {
+                width: min(576px, root.width - 2 * root.side - 24px);
+                now: root.now;
+                waveform: root.waveform;
             }
-            IconButton { icon: Icons.prev; label: Tr.player_previous; enabled: now.present; clicked => { Actions.player("prev"); } }
-            IconButton {
-                icon: now.playing ? Icons.pause : Icons.play;
-                label: now.playing ? Tr.player_pause : Tr.player_play;
-                filled: true;
-                enabled: now.present;
-                opacity: now.loading ? 0.6 : 1;
-                clicked => { Actions.player("toggle"); }
-            }
-            IconButton { icon: Icons.next; label: Tr.player_next; enabled: now.present; clicked => { Actions.player("next"); } }
-            IconButton {
-                icon: now.repeat == 2 ? Icons.repeat-one : Icons.repeat;
-                active: now.repeat != 0;
-                label: now.repeat == 0 ? Tr.player_repeat_off : now.repeat == 1 ? Tr.player_repeat_all : Tr.player_repeat_one;
-                clicked => { Actions.player("repeat"); }
-            }
-            IconButton {
-                icon: Icons.sleep;
-                active: now.sleeping;
-                label: now.sleep-label;
-                width: 40px;
-                clicked => { Actions.sleep-menu(self.absolute-position.x, self.absolute-position.y - 290px); }
-            }
-        }
-        HorizontalLayout {
-            spacing: 10px;
-            Muted { width: 40px; horizontal-alignment: right; text: now.position-text; }
-            SeekBar {
-                horizontal-stretch: 1;
-                position: now.position;
-                duration: now.duration;
-                buffered-from: now.buffered-from;
-                buffered-to: now.buffered-to;
-                bars: root.waveform;
-                seek(v) => { Actions.seek(v); }
-            }
-            Muted { width: 40px; text: now.duration-text; }
         }
     }
 
-    // Volume and panels
+    // Speed, sleep timer, panels and volume
     HorizontalLayout {
         x: root.width - root.side;
-        width: root.side - 14px;
+        width: root.side - 16px;
         alignment: end;
         spacing: 4px;
         VerticalLayout {
             alignment: center;
-            IconButton { icon: Icons.mini; label: Tr.mini_open; clicked => { Actions.player("mini"); } }
-        }
-        VerticalLayout {
-            alignment: center;
-            IconButton { icon: Icons.lyrics; label: Tr.lyrics_show; active: root.lyrics-open; clicked => { root.toggle-lyrics(); } }
-        }
-        VerticalLayout {
-            alignment: center;
-            IconButton { icon: Icons.queue; label: Tr.queue_show; active: root.queue-open; clicked => { root.toggle-queue(); } }
+            SpeedButton { now: root.now; }
         }
         VerticalLayout {
             alignment: center;
             IconButton {
+                width: 30px;
+                height: 30px;
+                icon: Icons.sleep;
+                quiet: true;
+                active: now.sleeping;
+                label: now.sleep-label;
+                clicked => { Actions.sleep-menu(self.absolute-position.x, self.absolute-position.y - 290px); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { width: 30px; height: 30px; icon: Icons.mini; quiet: true; label: Tr.mini_open; clicked => { Actions.player("mini"); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { width: 30px; height: 30px; icon: Icons.lyrics; quiet: true; label: Tr.lyrics_show; active: root.lyrics-open; clicked => { root.toggle-lyrics(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { width: 30px; height: 30px; icon: Icons.queue; quiet: true; label: Tr.queue_show; active: root.queue-open; clicked => { root.toggle-queue(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                width: 30px;
+                height: 30px;
                 icon: now.volume <= 0 ? Icons.muted : Icons.volume;
+                quiet: true;
                 label: now.volume <= 0 ? Tr.player_unmute : Tr.player_mute;
                 clicked => { Actions.player("mute"); }
             }
@@ -263,7 +342,8 @@ export component PlayerBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Slider {
-                width: 100px;
+                width: root.side >= 332px ? 112px : 80px;
+                thumb: true;
                 value: now.volume;
                 live: true;
                 committed(v) => { Actions.volume(v); }
@@ -272,7 +352,7 @@ export component PlayerBar inherits Rectangle {
     }
 }
 
-export component QueuePanel inherits Rectangle {
+export component QueuePanel inherits Panel {
     in property <[QueueRow]> rows;
     in property <string> summary;
     in property <int> current-position: -1;
@@ -282,9 +362,14 @@ export component QueuePanel inherits Rectangle {
     in property <string> remove-played-label;
     in property <string> remove-duplicates-label;
     in property <int> jump-request;
-    callback close();
-    background: Theme.panel;
     property <length> row-height: 48px;
+    // The "Up next" heading above the first track after the current one.
+    property <length> heading: 28px;
+    property <int> next: current-position >= 0 && current-position + 1 < rows.length ? current-position + 1 : -1;
+    // The play position under a height in the list.
+    function position-at(y: length) -> int {
+        clamp(floor((next >= 0 && y > next * row-height + heading / 2 ? y - heading : y) / row-height), 0, rows.length - 1)
+    }
     property <int> drag-from: -1;
     property <int> drag-to: -1;
     property <bool> naming;
@@ -297,57 +382,85 @@ export component QueuePanel inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: 10px;
+        padding: 8px;
         spacing: 8px;
         HorizontalLayout {
-            spacing: 2px;
+            padding-left: 8px;
+            padding-top: 4px;
+            spacing: 4px;
             VerticalLayout {
+                alignment: center;
                 horizontal-stretch: 1;
-                Label { text: Tr.queue_title; font-size: 16px; font-weight: 700; }
+                preferred-width: 0px;
+                Label { text: Tr.queue_title; font-weight: 600; }
                 Muted { text: root.summary; }
             }
-            IconButton {
-                icon: Icons.undo;
-                label: Tr.queue_undo;
-                enabled: root.can-undo;
-                clicked => { Actions.queue-action("undo", 0); }
-            }
-            Rectangle {
-                width: 34px;
-                height: 34px;
-                more := IconButton {
-                    icon: Icons.more;
-                    label: Tr.queue_more_actions;
-                    enabled: root.rows.length > 0;
-                    clicked => { actions.show({ x: 0px, y: self.height }); }
+            if root.rows.length > 0: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 28px;
+                    height: 28px;
+                    icon: Icons.save;
+                    icon-size: 16px;
+                    quiet: true;
+                    label: Tr.queue_save_playlist;
+                    clicked => { root.naming = true; }
                 }
-                actions := ContextMenuArea {
-                    width: 0;
-                    height: 0;
-                    Menu {
-                        MenuItem {
-                            title: Tr.queue_save_playlist;
-                            activated => { root.naming = true; }
-                        }
-                        MenuItem {
-                            title: root.remove-played-label;
-                            enabled: root.can-remove-played;
-                            activated => { Actions.queue-action("remove-played", 0); }
-                        }
-                        MenuItem {
-                            title: root.remove-duplicates-label;
-                            enabled: root.can-remove-duplicates;
-                            activated => { Actions.queue-action("remove-duplicates", 0); }
-                        }
-                        MenuSeparator { }
-                        MenuItem {
-                            title: Tr.queue_clear;
-                            activated => { Actions.queue-clear(); }
+            }
+            if root.can-undo: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 28px;
+                    height: 28px;
+                    icon: Icons.undo;
+                    icon-size: 16px;
+                    active: true;
+                    label: Tr.queue_undo;
+                    clicked => { Actions.queue-action("undo", 0); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    IconButton {
+                        width: 28px;
+                        height: 28px;
+                        icon: Icons.more;
+                        icon-size: 16px;
+                        quiet: true;
+                        label: Tr.queue_more_actions;
+                        enabled: root.rows.length > 0;
+                        clicked => { actions.show({ x: 0px, y: self.height }); }
+                    }
+                    actions := ContextMenuArea {
+                        width: 0;
+                        height: 0;
+                        Menu {
+                            MenuItem {
+                                title: Tr.queue_save_playlist;
+                                activated => { root.naming = true; }
+                            }
+                            MenuItem {
+                                title: root.remove-played-label;
+                                enabled: root.can-remove-played;
+                                activated => { Actions.queue-action("remove-played", 0); }
+                            }
+                            MenuItem {
+                                title: root.remove-duplicates-label;
+                                enabled: root.can-remove-duplicates;
+                                activated => { Actions.queue-action("remove-duplicates", 0); }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: Tr.queue_clear;
+                                activated => { Actions.queue-clear(); }
+                            }
                         }
                     }
                 }
             }
-            IconButton { icon: Icons.close; label: Tr.queue_title; clicked => { root.close(); } }
         }
         if root.naming: HorizontalLayout {
             spacing: 6px;
@@ -379,12 +492,19 @@ export component QueuePanel inherits Rectangle {
                     self.content-y = -clamp(
                         root.current-position * root.row-height - (self.visible-height - root.row-height) / 2,
                         0px,
-                        max(0px, root.rows.length * root.row-height - self.visible-height));
+                        max(0px, root.rows.length * root.row-height + (root.next >= 0 ? root.heading : 0px) - self.visible-height));
                 }
-                for row in root.rows: Rectangle {
+                for row in root.rows: VerticalLayout {
+                    if row.position == root.next: HorizontalLayout {
+                        height: root.heading;
+                        padding-left: 8px;
+                        padding-bottom: 4px;
+                        Muted { text: Tr.queue_up_next; font-weight: 600; vertical-alignment: bottom; }
+                    }
+                    item := Rectangle {
                     height: root.row-height;
-                    border-radius: 6px;
-                    background: row.current || area.has-hover ? Theme.panel-2 : transparent;
+                    border-radius: 4px;
+                    background: row.current || area.has-hover || remove.hovered ? Theme.panel-2 : transparent;
                     ContextMenuArea {
                         Menu {
                             MenuItem {
@@ -420,9 +540,10 @@ export component QueuePanel inherits Rectangle {
                                 if (self.pressed && (self.dragged || abs(self.mouse-y - self.pressed-y) > 8px)) {
                                     self.dragged = true;
                                     root.drag-from = row.position;
-                                    root.drag-to = clamp(
-                                        row.position + round((self.mouse-y - self.pressed-y) / root.row-height),
-                                        0, root.rows.length - 1);
+                                    root.drag-to = root.position-at(
+                                        row.position * root.row-height
+                                        + (root.next >= 0 && row.position >= root.next ? root.heading : 0px)
+                                        + root.row-height / 2 + self.mouse-y - self.pressed-y);
                                 }
                             }
                             pointer-event(event) => {
@@ -442,7 +563,8 @@ export component QueuePanel inherits Rectangle {
                         }
                     }
                     HorizontalLayout {
-                        padding-left: 6px;
+                        padding-left: 8px;
+                        padding-right: 4px;
                         spacing: 8px;
                         VerticalLayout {
                             alignment: center;
@@ -452,19 +574,25 @@ export component QueuePanel inherits Rectangle {
                             alignment: center;
                             preferred-width: 0px;
                             horizontal-stretch: 1;
-                            Label { text: row.track.title; color: row.current ? Theme.accent : Theme.ink; font-size: 13px; }
+                            Label { text: row.track.title; color: row.current ? Theme.accent : Theme.ink; }
                             Muted { text: row.track.artist; }
                         }
                         if row.stop != 0: VerticalLayout {
                             alignment: center;
-                            Icon { source: Icons.stop; colorize: Theme.accent; width: 16px; height: 16px; }
+                            Icon { source: Icons.stop; colorize: Theme.accent; width: 14px; height: 14px; }
                         }
+                        Muted { text: row.track.duration; }
                         VerticalLayout {
                             alignment: center;
-                            IconButton {
+                            remove := IconButton {
+                                width: 24px;
+                                height: 24px;
                                 icon: Icons.close;
-                                icon-size: 13px;
+                                icon-size: 14px;
+                                quiet: true;
                                 label: Tr.queue_remove;
+                                // Only under the pointer, but the room stays.
+                                opacity: area.has-hover || self.hovered ? 1 : 0;
                                 clicked => { Actions.queue-remove(row.index); }
                             }
                         }
@@ -474,6 +602,7 @@ export component QueuePanel inherits Rectangle {
                         y: root.drag-to < root.drag-from ? 0px : parent.height - self.height;
                         height: 2px;
                         background: Theme.accent;
+                    }
                     }
                 }
             }
@@ -498,6 +627,8 @@ export component LyricsList inherits Flickable {
     in property <[LyricLine]> lines;
     in property <int> active;
     in property <length> text-size: 18px;
+    in property <length> gap: 12px;
+    in property <bool> fade; // lines dim out towards the top and bottom
     content-width: self.width;
     content-height: max(self.height, column.preferred-height);
     function follow(y: length) {
@@ -508,23 +639,46 @@ export component LyricsList inherits Flickable {
         width: root.width;
         for line[i] in root.lines: Rectangle {
             property <bool> current: i == root.active;
+            property <length> in-view: self.y + root.content-y + self.height / 2;
             changed current => { if (current) { root.follow(self.y); } }
-            height: text.preferred-height + 14px;
+            height: text.preferred-height + root.gap;
+            opacity: root.fade ? clamp(min(in-view, root.height - in-view) / max(1px, root.height * 0.14), 0.1, 1) : 1;
             text := Text {
-                x: 6px;
-                width: parent.width - 12px;
+                x: 4px;
+                width: parent.width - 8px;
                 text: line.text == "" ? "♪" : line.text;
                 wrap: word-wrap;
                 font-size: root.text-size;
-                font-weight: 700;
-                color: current || line.start-ms < 0 ? Theme.ink : Theme.ink-muted;
+                font-weight: 600;
+                color: current || area.has-hover ? Theme.ink
+                    : line.start-ms >= 0 && i < root.active ? Theme.ink-muted.with-alpha(0.5)
+                    : Theme.ink-muted.with-alpha(0.8);
             }
-            TouchArea {
+            area := TouchArea {
                 enabled: line.start-ms >= 0;
                 mouse-cursor: pointer;
                 clicked => { Actions.lyric-seek(line.start-ms); }
             }
         }
+    }
+}
+
+// A flat one-line button.
+component IconButtonText inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    callback clicked();
+    width: max(24px, caption.preferred-width + 12px);
+    height: 24px;
+    border-radius: 4px;
+    background: area.has-hover ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    caption := Muted { text: root.text; horizontal-alignment: center; font-weight: 600; }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
     }
 }
 
@@ -534,22 +688,29 @@ export component LyricsOffset inherits HorizontalLayout {
     in property <bool> changed-by-user;
     alignment: center;
     spacing: 6px;
-    VerticalLayout {
-        alignment: center;
-        Button { text: "−"; clicked => { Actions.lyrics-offset(-1); } }
-    }
+    IconButtonText { text: "−"; label: Tr.lyrics_sync_later; clicked => { Actions.lyrics-offset(-1); } }
     Muted { text: root.label; width: 56px; horizontal-alignment: center; }
-    VerticalLayout {
-        alignment: center;
-        Button { text: "+"; clicked => { Actions.lyrics-offset(1); } }
-    }
-    if root.changed-by-user: VerticalLayout {
-        alignment: center;
-        Button { text: Tr.lyrics_sync_reset; clicked => { Actions.lyrics-offset(0); } }
+    IconButtonText { text: "+"; label: Tr.lyrics_sync_earlier; clicked => { Actions.lyrics-offset(1); } }
+    if root.changed-by-user: IconButtonText {
+        text: Tr.lyrics_sync_reset;
+        label: Tr.lyrics_sync_reset;
+        clicked => { Actions.lyrics-offset(0); }
     }
 }
 
-export component LyricsPanel inherits Rectangle {
+// Under the lines: where they came from, and the sync.
+component LyricsFooter inherits VerticalLayout {
+    in property <string> status;
+    in property <bool> synced;
+    in property <string> offset-label;
+    in property <bool> offset-changed;
+    spacing: 4px;
+    if root.status != "": Muted { text: root.status; horizontal-alignment: center; wrap: word-wrap; }
+    if root.synced: Rectangle { height: 1px; background: Theme.edge; }
+    if root.synced: LyricsOffset { label: root.offset-label; changed-by-user: root.offset-changed; }
+}
+
+export component LyricsPanel inherits Panel {
     in property <[LyricLine]> lines;
     in property <int> active;
     in property <string> status;
@@ -557,22 +718,51 @@ export component LyricsPanel inherits Rectangle {
     in property <string> offset-label;
     in property <bool> offset-changed;
     callback close();
-    background: Theme.panel;
     VerticalLayout {
-        padding: 10px;
+        padding: 12px;
         spacing: 8px;
         HorizontalLayout {
-            Label { text: Tr.lyrics_title; font-size: 16px; font-weight: 700; horizontal-stretch: 1; }
-            IconButton { icon: Icons.expand; label: Tr.lyrics_fullscreen; clicked => { Actions.now-view(true); } }
-            IconButton { icon: Icons.close; label: Tr.lyrics_title; clicked => { root.close(); } }
+            Label { text: Tr.lyrics_title; font-weight: 600; horizontal-stretch: 1; }
+            IconButton { icon: Icons.expand; icon-size: 16px; quiet: true; label: Tr.lyrics_fullscreen; clicked => { Actions.now-view(true); } }
+            IconButton { icon: Icons.close; icon-size: 16px; quiet: true; label: Tr.lyrics_title; clicked => { root.close(); } }
         }
-        if root.status != "": Muted { text: root.status; wrap: word-wrap; }
         LyricsList { vertical-stretch: 1; lines: root.lines; active: root.active; }
-        if root.synced: LyricsOffset { label: root.offset-label; changed-by-user: root.offset-changed; }
+        LyricsFooter {
+            status: root.status;
+            synced: root.synced;
+            offset-label: root.offset-label;
+            offset-changed: root.offset-changed;
+        }
     }
 }
 
-// Cover, lyrics and transport over the whole window.
+// The square buttons in the corner of the now playing view.
+component CornerButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> active;
+    in property <string> label;
+    callback clicked();
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: #00000080;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 20px;
+        height: 20px;
+        source: root.icon;
+        colorize: root.active ? Theme.accent : area.has-hover ? #ffffff : #ffffffb3;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Cover, transport and lyrics: inside the main panel, or over the whole window
+// when it fills the screen.
 export component NowView inherits Rectangle {
     in property <NowPlaying> now;
     in property <[float]> waveform;
@@ -584,76 +774,103 @@ export component NowView inherits Rectangle {
     in property <string> offset-label;
     in property <bool> offset-changed;
     in property <bool> screen-filled;
-    background: Theme.base;
+    background: Theme.light ? Theme.base : #101012;
+    clip: true;
+
+    property <bool> has-lyrics: lines.length > 0;
+    // Side by side where there is room, else the lyrics go below.
+    property <bool> wide: has-lyrics && self.width >= 896px;
+    property <length> column: wide ? min(448px, (self.width - 120px) / 2) : min(672px, self.width - 64px);
+    property <length> words: wide ? min(576px, self.width - column - 120px) : column;
+    property <length> art: max(96px, wide ? min(416px, column, self.height - 330px)
+        : has-lyrics ? min(256px, self.height * 0.28) : min(512px, column, self.height - 330px));
+
     TouchArea { }
-    Image { width: 100%; height: 100%; source: root.backdrop; image-fit: ImageFit.cover; opacity: Theme.light ? 0.16 : 0.45; }
-    VerticalLayout {
-        padding: 24px;
-        spacing: 16px;
-        HorizontalLayout {
-            alignment: end;
-            spacing: 6px;
-            IconButton {
-                icon: Icons.expand;
-                active: root.screen-filled;
-                label: Tr.lyrics_fullscreen;
-                clicked => { Actions.fill-screen(!root.screen-filled); }
-            }
-            IconButton { icon: Icons.close; label: Tr.cancel; clicked => { Actions.now-view(false); } }
-        }
-        HorizontalLayout {
-            vertical-stretch: 1;
-            spacing: 40px;
-            padding-left: 24px;
-            padding-right: 24px;
-            VerticalLayout {
-                alignment: center;
-                spacing: 12px;
-                width: min(root.width * 0.38, root.height - 300px);
-                Art {
-                    width: parent.width;
-                    height: self.width;
-                    cover: root.now.track.cover;
-                    fallback: Icons.songs;
-                }
-                Label { text: root.now.present ? root.now.track.title : Tr.player_nothing_playing; font-size: 22px; font-weight: 800; }
-                Muted { text: root.now.track.artist; font-size: 15px; }
-                Muted { text: root.now.track.album; }
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                spacing: 8px;
-                if root.status != "": Muted { text: root.status; wrap: word-wrap; }
-                LyricsList { vertical-stretch: 1; lines: root.lines; active: root.active; text-size: 26px; }
-                if root.synced: LyricsOffset { label: root.offset-label; changed-by-user: root.offset-changed; }
-            }
-        }
-        HorizontalLayout {
-            spacing: 10px;
-            Muted { width: 44px; horizontal-alignment: right; text: root.now.position-text; }
-            SeekBar {
-                horizontal-stretch: 1;
-                height: 40px;
-                position: root.now.position;
-                duration: root.now.duration;
-                buffered-from: root.now.buffered-from;
-                buffered-to: root.now.buffered-to;
-                bars: root.waveform;
-                seek(v) => { Actions.seek(v); }
-            }
-            Muted { width: 44px; text: root.now.duration-text; }
-        }
+    Image { width: 100%; height: 100%; source: root.backdrop; image-fit: ImageFit.cover; opacity: Theme.light ? 0.16 : 1; }
+    if !Theme.light: Rectangle { background: #00000073; }
+
+    player := VerticalLayout {
+        x: root.wide ? (root.width - root.column - 56px - root.words) / 2 : (root.width - root.column) / 2;
+        y: root.wide || !root.has-lyrics ? max(56px, (root.height - self.height) / 2) : 32px;
+        width: root.column;
+        height: self.preferred-height;
+        spacing: 8px;
         HorizontalLayout {
             alignment: center;
-            spacing: 10px;
-            IconButton { icon: Icons.prev; label: Tr.player_previous; clicked => { Actions.player("prev"); } }
-            IconButton {
-                icon: root.now.playing ? Icons.pause : Icons.play;
-                label: root.now.playing ? Tr.player_pause : Tr.player_play;
-                filled: true;
-                clicked => { Actions.player("toggle"); }
+            padding-bottom: 12px;
+            Art {
+                width: root.art;
+                height: root.art;
+                cover: root.now.track.cover;
+                fallback: Icons.songs;
             }
-            IconButton { icon: Icons.next; label: Tr.player_next; clicked => { Actions.player("next"); } }
         }
+        Label {
+            text: root.now.present ? root.now.track.title : Tr.player_nothing_playing;
+            font-size: root.has-lyrics ? 24px : 30px;
+            font-weight: 800;
+            horizontal-alignment: center;
+        }
+        if root.now.present: Label {
+            text: root.now.track.artist + (root.now.track.album == "" ? "" : " · " + root.now.track.album);
+            font-size: root.has-lyrics ? 16px : 18px;
+            font-weight: 500;
+            color: Theme.ink.with-alpha(0.7);
+            horizontal-alignment: center;
+        }
+        if root.now.present: HorizontalLayout {
+            alignment: center;
+            IconButton {
+                width: 36px;
+                height: 36px;
+                icon-size: 24px;
+                icon: root.now.track.favorite ? Icons.heart-filled : Icons.heart;
+                quiet: true;
+                active: root.now.track.favorite;
+                label: root.now.track.favorite ? Tr.favorite_remove : Tr.favorite_add;
+                clicked => { Actions.track-action("favorite", root.now.track); }
+            }
+        }
+        Progress { now: root.now; waveform: root.waveform; bar-height: 40px; }
+        Transport { now: root.now; large: true; height: 56px; }
+    }
+
+    if root.has-lyrics: VerticalLayout {
+        x: root.wide ? player.x + root.column + 56px : player.x;
+        y: root.wide ? 56px : player.y + player.height + 16px;
+        width: root.words;
+        height: max(0px, root.height - self.y - 16px);
+        spacing: 8px;
+        LyricsList {
+            vertical-stretch: 1;
+            min-height: 0px;
+            lines: root.lines;
+            active: root.active;
+            text-size: 24px;
+            gap: 20px;
+            fade: true;
+        }
+        LyricsFooter {
+            status: root.status;
+            synced: root.synced;
+            offset-label: root.offset-label;
+            offset-changed: root.offset-changed;
+        }
+    }
+
+    CornerButton {
+        x: root.width - 96px;
+        y: 16px;
+        icon: Icons.expand;
+        active: root.screen-filled;
+        label: Tr.lyrics_fullscreen;
+        clicked => { Actions.fill-screen(!root.screen-filled); }
+    }
+    CornerButton {
+        x: root.width - 52px;
+        y: 16px;
+        icon: Icons.chevron-down;
+        label: Tr.nowplaying_close;
+        clicked => { Actions.now-view(false); }
     }
 }

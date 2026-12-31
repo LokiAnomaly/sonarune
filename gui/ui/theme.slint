@@ -5,15 +5,17 @@ export global Theme {
     in property <int> appearance: 1;
     in property <bool> mica;
     out property <bool> light: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.light);
-    out property <color> base: light ? #f3f3f3 : #000000;
-    // Under Mica the chrome lets the system's material through.
+    // Under Mica the dark values are WinUI's, and the chrome and cards are
+    // translucent, so the system's material shows through.
+    private property <bool> glass: mica && !light;
+    out property <color> base: light ? #f3f3f3 : mica ? #202020 : #000000;
     out property <color> panel: mica ? (light ? #ffffff80 : #3a3a3a4d) : light ? #f9f9f9 : #0a0a0c;
-    out property <color> card: light ? #ffffff : #101013;
-    out property <color> panel-2: light ? #eaeaea : #141417;
-    out property <color> overlay: light ? #f9f9f9f5 : #16161af5;
-    out property <color> edge: light ? #00000017 : #ffffff1a;
-    out property <color> ink: light ? #1a1a1a : #f2f2f4;
-    out property <color> ink-muted: light ? #5d5d5d : #8a8a93;
+    out property <color> card: mica ? (light ? #ffffffb3 : #ffffff0d) : light ? #ffffff : #101013;
+    out property <color> panel-2: light ? #eaeaea : glass ? #ffffff14 : #141417;
+    out property <color> overlay: light ? #f9f9f9f5 : glass ? #2c2c2cf5 : #16161af5;
+    out property <color> edge: light ? #00000017 : glass ? #ffffff14 : #ffffff1a;
+    out property <color> ink: light ? #1a1a1a : glass ? #ffffff : #f2f2f4;
+    out property <color> ink-muted: light ? #5d5d5d : glass ? #c5c5c5 : #8a8a93;
     in property <color> accent: #1db954;
     out property <color> accent-hover: light ? accent.darker(10%) : accent.brighter(12%);
     in property <color> on-accent: #000000;
@@ -26,25 +28,36 @@ export global Theme {
 export global LayoutSize {
     in property <length> row-height: 46px;
     in property <length> card-width: 168px;
-    in property <length> sidebar-width: 208px;
+    in property <length> sidebar-width: 240px;
 }
 
 export global Icons {
     out property <image> mini: @image-url("icons/mini.svg");
     out property <image> history: @image-url("icons/history.svg");
+    out property <image> history-filled: @image-url("icons/history-filled.svg");
     out property <image> stats: @image-url("icons/stats.svg");
+    out property <image> stats-filled: @image-url("icons/stats-filled.svg");
     out property <image> download: @image-url("icons/download.svg");
     out property <image> home: @image-url("icons/home.svg");
+    out property <image> home-filled: @image-url("icons/home-filled.svg");
     out property <image> albums: @image-url("icons/albums.svg");
+    out property <image> albums-filled: @image-url("icons/albums-filled.svg");
     out property <image> artists: @image-url("icons/artists.svg");
+    out property <image> artists-filled: @image-url("icons/artists-filled.svg");
     out property <image> songs: @image-url("icons/songs.svg");
+    out property <image> songs-filled: @image-url("icons/songs-filled.svg");
     out property <image> playlists: @image-url("icons/playlists.svg");
+    out property <image> playlists-filled: @image-url("icons/playlists-filled.svg");
     out property <image> collections: @image-url("icons/collections.svg");
+    out property <image> collections-filled: @image-url("icons/collections-filled.svg");
     out property <image> genres: @image-url("icons/genres.svg");
+    out property <image> genres-filled: @image-url("icons/genres-filled.svg");
     out property <image> heart: @image-url("icons/heart.svg");
     out property <image> heart-filled: @image-url("icons/heart-filled.svg");
     out property <image> search: @image-url("icons/search.svg");
+    out property <image> search-filled: @image-url("icons/search-filled.svg");
     out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> settings-filled: @image-url("icons/settings-filled.svg");
     out property <image> play: @image-url("icons/play.svg");
     out property <image> pause: @image-url("icons/pause.svg");
     out property <image> next: @image-url("icons/next.svg");
@@ -57,6 +70,7 @@ export global Icons {
     out property <image> queue: @image-url("icons/queue.svg");
     out property <image> lyrics: @image-url("icons/lyrics.svg");
     out property <image> back: @image-url("icons/back.svg");
+    out property <image> forward: @image-url("icons/forward.svg");
     out property <image> more: @image-url("icons/more.svg");
     out property <image> undo: @image-url("icons/undo.svg");
     out property <image> stop: @image-url("icons/stop.svg");
@@ -65,6 +79,13 @@ export global Icons {
     out property <image> expand: @image-url("icons/expand.svg");
     out property <image> info: @image-url("icons/info.svg");
     out property <image> recent: @image-url("icons/recent.svg");
+    out property <image> recent-filled: @image-url("icons/recent-filled.svg");
     out property <image> discover: @image-url("icons/discover.svg");
+    out property <image> discover-filled: @image-url("icons/discover-filled.svg");
     out property <image> smart: @image-url("icons/smart.svg");
+    out property <image> smart-filled: @image-url("icons/smart-filled.svg");
+    out property <image> chevron-down: @image-url("icons/chevron-down.svg");
+    out property <image> save: @image-url("icons/save.svg");
+    out property <image> speed: @image-url("icons/speed.svg");
+    out property <image> sync: @image-url("icons/sync.svg");
 }

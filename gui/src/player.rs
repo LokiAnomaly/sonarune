@@ -288,7 +288,14 @@ impl Ui {
         window.set_lyrics_status(
             lyrics
                 .source
-                .map(|provider| tf("lyrics_source", &[("provider", provider)]))
+                .map(|source| {
+                    let provider = if source == "lrclib" {
+                        "LRCLIB"
+                    } else {
+                        "NetEase"
+                    };
+                    tf("lyrics_source", &[("provider", provider)])
+                })
                 .unwrap_or_default()
                 .into(),
         );

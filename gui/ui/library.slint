@@ -6,11 +6,14 @@ import { Tr } from "tr.slint";
 
 export component CardTile inherits Rectangle {
     in property <Card> card;
-    width: LayoutSize.card-width;
-    height: LayoutSize.card-width + 54px;
-    private property <length> art: LayoutSize.card-width - 18px;
+    in property <length> tile: LayoutSize.card-width;
+    width: tile;
+    height: tile + 50px;
+    private property <length> art: tile - 24px;
     border-radius: 8px;
-    background: area.has-hover || play.has-hover ? Theme.panel-2 : transparent;
+    background: area.has-hover || play.has-hover ? Theme.panel-2 : Theme.card;
+    border-width: 1px;
+    border-color: Theme.edge;
     accessible-role: button;
     accessible-label: card.title;
     accessible-action-default => { Actions.navigate(card.kind, card.id); }
@@ -25,8 +28,8 @@ export component CardTile inherits Rectangle {
         }
     }
     Art {
-        x: 9px;
-        y: 9px;
+        x: 12px;
+        y: 12px;
         width: root.art;
         height: root.art;
         cover: card.cover;
@@ -36,24 +39,24 @@ export component CardTile inherits Rectangle {
             : card.kind == "decade" ? Icons.recent : Icons.albums;
     }
     Label {
-        x: 9px;
-        y: root.art + 16px;
+        x: 12px;
+        y: root.art + 22px;
         width: root.art;
         height: 20px;
         text: card.title;
         font-weight: 600;
     }
     Muted {
-        x: 9px;
-        y: root.art + 38px;
+        x: 12px;
+        y: root.art + 44px;
         width: root.art;
         height: 18px;
         text: card.subtitle;
     }
     property <bool> playable: card.kind == "album" || card.kind == "playlist" || card.kind == "collection";
     Rectangle {
-        x: root.art - 35px;
-        y: root.art - 35px;
+        x: root.art - 34px;
+        y: root.art - 34px;
         width: 38px;
         height: 38px;
         border-radius: 19px;
@@ -180,7 +183,7 @@ export component PageHeader inherits VerticalLayout {
             alignment: end;
             spacing: 6px;
             if page.eyebrow != "": Muted { text: page.eyebrow; font-weight: 700; }
-            Label { text: page.title; font-size: 28px; font-weight: 800; }
+            Label { text: page.title; font-size: 24px; font-weight: 600; }
             if page.subtitle != "": Muted { text: page.subtitle; font-size: 13px; wrap: word-wrap; }
             // Scrolls sideways when a side panel leaves too little room.
             if page.actions.length > 0: Flickable {
@@ -204,18 +207,70 @@ export component PageHeader inherits VerticalLayout {
 
 export component CardGrid inherits ListView {
     in property <[Card]> cards;
-    private property <int> columns: max(1, floor(self.visible-width / LayoutSize.card-width));
+    // The cards widen to fill the row.
+    private property <int> columns: max(1, floor((self.visible-width - 24px + 16px) / (LayoutSize.card-width + 16px)));
+    private property <length> tile: max(LayoutSize.card-width, (self.visible-width - 24px - (columns - 1) * 16px) / columns);
     changed content-y => {
         if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
     }
     for row in ceil(cards.length / columns): HorizontalLayout {
         alignment: start;
+        spacing: 16px;
+        padding-bottom: 16px;
         for column in columns: Rectangle {
-            width: LayoutSize.card-width;
-            height: LayoutSize.card-width + 58px;
+            width: root.tile;
+            height: root.tile + 50px;
             if row * root.columns + column < root.cards.length: CardTile {
+                tile: root.tile;
                 card: root.cards[row * root.columns + column];
             }
+        }
+    }
+}
+
+// One row of cards that scrolls sideways, with arrows when it does not fit.
+component CardRow inherits VerticalLayout {
+    in property <string> title;
+    in property <[Card]> cards;
+    in property <length> available;
+    property <length> step: LayoutSize.card-width + 16px;
+    property <length> content: max(0px, cards.length * step - 16px);
+    property <bool> overflowing: content > available;
+    spacing: 12px;
+    function scroll(cards: int) {
+        flick.content-x = clamp(flick.content-x - cards * self.step, min(0px, self.available - self.content), 0px);
+    }
+    HorizontalLayout {
+        spacing: 4px;
+        height: 28px;
+        Label { text: root.title; font-size: 18px; font-weight: 600; horizontal-stretch: 1; }
+        if root.overflowing: IconButton {
+            height: 28px;
+            width: 28px;
+            icon: Icons.back;
+            icon-size: 16px;
+            quiet: true;
+            label: root.title + " ←";
+            clicked => { root.scroll(-max(1, floor(root.available / root.step))); }
+        }
+        if root.overflowing: IconButton {
+            height: 28px;
+            width: 28px;
+            icon: Icons.forward;
+            icon-size: 16px;
+            quiet: true;
+            label: root.title + " →";
+            clicked => { root.scroll(max(1, floor(root.available / root.step))); }
+        }
+    }
+    flick := Flickable {
+        height: LayoutSize.card-width + 50px;
+        width: root.available;
+        content-width: max(self.width, root.content);
+        for card[i] in root.cards: CardTile {
+            x: i * root.step;
+            y: 0;
+            card: card;
         }
     }
 }
@@ -244,28 +299,40 @@ export component SectionList inherits VerticalLayout {
     in property <[Section]> sections;
     in property <string> playing-id;
     in property <length> available;
-    spacing: 20px;
+    in property <bool> rows; // one scrolling row of cards per section
+    spacing: 32px;
     alignment: start;
-    private property <int> columns: max(1, floor(self.available / LayoutSize.card-width));
+    private property <int> columns: max(1, floor((self.available + 16px) / (LayoutSize.card-width + 16px)));
     for section[s] in sections: VerticalLayout {
-        spacing: 6px;
-        Label { text: section.title; font-size: 18px; font-weight: 700; }
-        for row in ceil(section.cards.length / root.columns): HorizontalLayout {
-            alignment: start;
-            for column in root.columns: Rectangle {
-                width: LayoutSize.card-width;
-                height: LayoutSize.card-width + 54px;
-                if row * root.columns + column < section.cards.length: CardTile {
-                    card: section.cards[row * root.columns + column];
+        spacing: 12px;
+        if root.rows && section.cards.length > 0: CardRow {
+            title: section.title;
+            cards: section.cards;
+            available: root.available;
+        }
+        if !root.rows || section.cards.length == 0: Label { text: section.title; font-size: 18px; font-weight: 600; }
+        if !root.rows: VerticalLayout {
+            spacing: 16px;
+            for row in ceil(section.cards.length / root.columns): HorizontalLayout {
+                alignment: start;
+                spacing: 16px;
+                for column in root.columns: Rectangle {
+                    width: LayoutSize.card-width;
+                    height: LayoutSize.card-width + 50px;
+                    if row * root.columns + column < section.cards.length: CardTile {
+                        card: section.cards[row * root.columns + column];
+                    }
                 }
             }
         }
-        for track[i] in section.tracks: TrackRow {
-            track: track;
-            playing: track.id == root.playing-id;
-            section: s;
-            index: i;
-            activated => { Actions.track-activate(s, i); }
+        if section.tracks.length > 0: VerticalLayout {
+            for track[i] in section.tracks: TrackRow {
+                track: track;
+                playing: track.id == root.playing-id;
+                section: s;
+                index: i;
+                activated => { Actions.track-activate(s, i); }
+            }
         }
     }
 }

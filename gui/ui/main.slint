@@ -1,6 +1,6 @@
 import { Theme, Icons, LayoutSize } from "theme.slint";
 import { Card, Track, Section, Action, Page, LyricLine, QueueRow, Setting, PaletteItem, MenuEntry, FormRow, Dialog, Actions, Covers } from "types.slint";
-import { Label, Muted, Field, IconButton, Button, Icon } from "widgets.slint";
+import { Label, Muted, Field, IconButton, Button, Icon, Panel } from "widgets.slint";
 import { PageHeader, CardGrid, TrackList, SectionList } from "library.slint";
 import { ConnectScreen, ConnectState } from "connect.slint";
 import { PlayerBar, QueuePanel, LyricsPanel, NowView, NowPlaying } from "player.slint";
@@ -16,27 +16,81 @@ export { MiniWindow, Theme, LayoutSize, Tr, Actions, Covers }
 component NavItem inherits Rectangle {
     in property <string> text;
     in property <image> icon;
+    in property <image> active-icon;
     in property <string> kind;
     in property <string> current;
     property <bool> active: current == kind;
-    height: 32px;
-    border-radius: 8px;
-    background: active || area.has-hover ? Theme.panel-2 : transparent;
+    height: 36px;
+    border-radius: 4px;
+    background: active ? Theme.ink.with-alpha(0.1) : area.has-hover ? Theme.ink.with-alpha(0.05) : transparent;
     accessible-role: button;
     accessible-label: text;
     accessible-action-default => { Actions.navigate(root.kind, ""); }
+    if active: Rectangle {
+        x: 0;
+        width: 3px;
+        height: 16px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
     HorizontalLayout {
         padding-left: 12px;
+        padding-right: 8px;
         spacing: 12px;
         VerticalLayout {
             alignment: center;
-            Icon { source: root.icon; colorize: root.active ? Theme.accent : Theme.ink-muted; }
+            Image {
+                width: 20px;
+                height: 20px;
+                source: root.active ? root.active-icon : root.icon;
+                colorize: root.active || area.has-hover ? Theme.ink : Theme.ink-muted;
+            }
         }
-        Label { text: root.text; color: root.active ? Theme.ink : Theme.ink-muted; font-weight: 600; }
+        Label {
+            text: root.text;
+            color: root.active || area.has-hover ? Theme.ink : Theme.ink-muted;
+            font-weight: root.active ? 600 : 400;
+        }
     }
     area := TouchArea {
         mouse-cursor: pointer;
         clicked => { Actions.navigate(root.kind, ""); }
+    }
+}
+
+component Divider inherits Rectangle {
+    height: 5px;
+    Rectangle { y: 0; height: 1px; background: Theme.edge; }
+}
+
+// The library watcher's state at the foot of the sidebar; a click asks again.
+component SyncRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> problem;
+    height: 36px;
+    border-radius: 4px;
+    background: area.has-hover ? Theme.ink.with-alpha(0.05) : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { Actions.sync-now(); }
+    Image {
+        x: 14px;
+        width: 16px;
+        height: 16px;
+        source: Icons.sync;
+        colorize: root.problem ? Theme.warning : area.has-hover ? Theme.ink : Theme.ink-muted;
+    }
+    Muted {
+        x: 44px;
+        width: parent.width - 52px;
+        height: parent.height;
+        text: root.text;
+        font-weight: 500;
+        color: area.has-hover ? Theme.ink : Theme.ink-muted;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Actions.sync-now(); }
     }
 }
 
@@ -123,12 +177,14 @@ export component MainWindow inherits Window {
     in property <length> drag-x;
     in property <length> drag-y;
     // Where the sidebar's playlists are, noted when a drag starts.
-    out property <length> playlists-width: LayoutSize.sidebar-width;
+    out property <length> playlists-width: LayoutSize.sidebar-width + 8px;
     in-out property <length> playlists-top;
     in-out property <length> playlists-scroll;
     in-out property <length> playlists-height;
     in property <int> drop-playlist: -1;
     in property <string> search-text;
+    in property <string> sync-label;
+    in property <bool> sync-problem;
 
     in property <bool> palette-open;
     in property <[PaletteItem]> palette-items;
@@ -177,173 +233,219 @@ export component MainWindow inherits Window {
     if screen == "loading": Muted { text: Tr.session_restoring; horizontal-alignment: center; }
     if screen == "connect": ConnectScreen { state: root.connect-state; }
     if screen == "app": VerticalLayout {
+        padding: 8px;
+        spacing: 8px;
         HorizontalLayout {
             vertical-stretch: 1;
-            Rectangle {
+            spacing: 8px;
+            sidebar := Panel {
                 width: LayoutSize.sidebar-width;
-                background: Theme.panel;
                 VerticalLayout {
-                    padding: 10px;
-                    spacing: 2px;
-                    Label { text: "Sonarune"; font-size: 18px; font-weight: 800; height: 40px; }
-                    // Scrolls when the window is too low for every entry.
-                    Flickable {
-                        vertical-stretch: 0;
-                        min-height: min(nav-items.preferred-height, 220px);
-                        preferred-height: nav-items.preferred-height;
-                        max-height: nav-items.preferred-height;
-                        content-height: nav-items.preferred-height;
-                        nav-items := VerticalLayout {
-                            width: parent.width;
-                            spacing: 2px;
-                            NavItem { text: Tr.nav_home; icon: Icons.home; kind: "home"; current: root.nav; }
-                            NavItem { text: Tr.nav_search; icon: Icons.search; kind: "search"; current: root.nav; }
-                            NavItem { text: Tr.nav_recently_added; icon: Icons.recent; kind: "recent"; current: root.nav; }
-                            NavItem { text: Tr.nav_discover; icon: Icons.discover; kind: "discover"; current: root.nav; }
-                            NavItem { text: Tr.nav_albums; icon: Icons.albums; kind: "albums"; current: root.nav; }
-                            NavItem { text: Tr.nav_artists; icon: Icons.artists; kind: "artists"; current: root.nav; }
-                            NavItem { text: Tr.nav_songs; icon: Icons.songs; kind: "songs"; current: root.nav; }
-                            NavItem { text: Tr.nav_playlists; icon: Icons.playlists; kind: "playlists"; current: root.nav; }
-                            NavItem { text: Tr.nav_collections; icon: Icons.collections; kind: "collections"; current: root.nav; }
-                            NavItem { text: Tr.nav_genres; icon: Icons.genres; kind: "genres"; current: root.nav; }
-                            NavItem { text: Tr.nav_favorites; icon: Icons.heart; kind: "favorites"; current: root.nav; }
-                            NavItem { text: Tr.nav_smart_views; icon: Icons.smart; kind: "smart-views"; current: root.nav; }
-                            NavItem { text: Tr.nav_history; icon: Icons.history; kind: "history"; current: root.nav; }
-                            NavItem { text: Tr.nav_stats; icon: Icons.stats; kind: "stats"; current: root.nav; }
-                            NavItem { text: Tr.downloads_title; icon: Icons.download; kind: "downloads"; current: root.nav; }
-                            NavItem { text: Tr.nav_settings; icon: Icons.settings; kind: "settings"; current: root.nav; }
-                        }
-                    }
-                    Rectangle { height: 11px; Rectangle { height: 1px; background: Theme.edge; } }
-                    playlist-list := Flickable {
+                    padding: 8px;
+                    spacing: 4px;
+                    NavItem { text: Tr.nav_search; icon: Icons.search; active-icon: Icons.search-filled; kind: "search"; current: root.nav; }
+                    // Search stays on top and Settings at the bottom; the rest scrolls.
+                    scroller := Flickable {
                         vertical-stretch: 1;
                         min-height: 90px;
-                        content-height: max(self.height, root.playlists.length * 30px);
+                        content-height: max(self.height, nav-items.preferred-height);
+                        // Where the playlists' rows start in the window.
+                        property <length> rows-at: nav-items.preferred-height - root.playlists.length * 30px + self.content-y;
                         property <bool> carrying: root.drag-label != "";
                         changed carrying => {
-                            root.playlists-top = self.absolute-position.y;
-                            root.playlists-scroll = self.content-y;
-                            root.playlists-height = self.height;
+                            root.playlists-top = self.absolute-position.y + max(0px, self.rows-at);
+                            root.playlists-scroll = min(0px, self.rows-at);
+                            root.playlists-height = self.height - max(0px, self.rows-at);
                         }
-                        for playlist[i] in root.playlists: Rectangle {
-                            y: i * 30px;
-                            height: 30px;
+                        nav-items := VerticalLayout {
+                            y: 0;
                             width: parent.width;
-                            border-radius: 6px;
-                            border-width: root.drop-playlist == i ? 1px : 0px;
-                            border-color: Theme.accent;
-                            background: entry.has-hover || root.drop-playlist == i ? Theme.panel-2 : transparent;
-                            Muted { x: 10px; width: parent.width - 20px; height: parent.height; text: playlist.title; font-size: 13px; }
-                            entry := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { Actions.navigate("playlist", playlist.id); }
-                                pointer-event(e) => {
-                                    if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
-                                        Actions.card-menu("playlist", playlist.id,
-                                            self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            height: self.preferred-height;
+                            spacing: 2px;
+                            alignment: start;
+                            NavItem { text: Tr.nav_home; icon: Icons.home; active-icon: Icons.home-filled; kind: "home"; current: root.nav; }
+                            NavItem { text: Tr.nav_albums; icon: Icons.albums; active-icon: Icons.albums-filled; kind: "albums"; current: root.nav; }
+                            NavItem { text: Tr.nav_recently_added; icon: Icons.recent; active-icon: Icons.recent-filled; kind: "recent"; current: root.nav; }
+                            NavItem { text: Tr.nav_artists; icon: Icons.artists; active-icon: Icons.artists-filled; kind: "artists"; current: root.nav; }
+                            NavItem { text: Tr.nav_songs; icon: Icons.songs; active-icon: Icons.songs-filled; kind: "songs"; current: root.nav; }
+                            NavItem { text: Tr.nav_playlists; icon: Icons.playlists; active-icon: Icons.playlists-filled; kind: "playlists"; current: root.nav; }
+                            NavItem { text: Tr.nav_collections; icon: Icons.collections; active-icon: Icons.collections-filled; kind: "collections"; current: root.nav; }
+                            NavItem { text: Tr.nav_favorites; icon: Icons.heart; active-icon: Icons.heart-filled; kind: "favorites"; current: root.nav; }
+                            NavItem { text: Tr.nav_genres; icon: Icons.genres; active-icon: Icons.genres-filled; kind: "genres"; current: root.nav; }
+                            Divider { }
+                            NavItem { text: Tr.nav_discover; icon: Icons.discover; active-icon: Icons.discover-filled; kind: "discover"; current: root.nav; }
+                            NavItem { text: Tr.nav_smart_views; icon: Icons.smart; active-icon: Icons.smart-filled; kind: "smart-views"; current: root.nav; }
+                            Divider { }
+                            NavItem { text: Tr.nav_stats; icon: Icons.stats; active-icon: Icons.stats-filled; kind: "stats"; current: root.nav; }
+                            NavItem { text: Tr.nav_history; icon: Icons.history; active-icon: Icons.history-filled; kind: "history"; current: root.nav; }
+                            NavItem { text: Tr.downloads_title; icon: Icons.download; active-icon: Icons.download; kind: "downloads"; current: root.nav; }
+                            if root.playlists.length > 0: Divider { }
+                            if root.playlists.length > 0: HorizontalLayout {
+                                height: 24px;
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                Muted { text: Tr.nav_playlists; font-weight: 600; horizontal-stretch: 1; }
+                                Muted { text: root.playlists.length; font-weight: 600; }
+                            }
+                            if root.playlists.length > 0: Rectangle {
+                                height: root.playlists.length * 30px;
+                                for playlist[i] in root.playlists: Rectangle {
+                                    y: i * 30px;
+                                    height: 30px;
+                                    width: parent.width;
+                                    border-radius: 4px;
+                                    border-width: root.drop-playlist == i ? 1px : 0px;
+                                    border-color: Theme.accent;
+                                    background: entry.has-hover || root.drop-playlist == i ? Theme.ink.with-alpha(0.05) : transparent;
+                                    Label {
+                                        x: 12px;
+                                        width: parent.width - 24px;
+                                        height: parent.height;
+                                        text: playlist.title;
+                                        color: entry.has-hover ? Theme.ink : Theme.ink-muted;
+                                    }
+                                    entry := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { Actions.navigate("playlist", playlist.id); }
+                                        pointer-event(e) => {
+                                            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                                                Actions.card-menu("playlist", playlist.id,
+                                                    self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                    Divider { }
+                    SyncRow { text: root.sync-label; problem: root.sync-problem; }
+                    NavItem { text: Tr.nav_settings; icon: Icons.settings; active-icon: Icons.settings-filled; kind: "settings"; current: root.nav; }
                 }
             }
-            Rectangle { width: 1px; background: Theme.edge; }
 
-            content-box := Rectangle {
-            horizontal-stretch: 1;
-            clip: true;
-            Image {
-                y: 0;
-                width: 100%;
-                height: 300px;
-                source: root.page-backdrop;
-                visible: !Theme.mica;
-                image-fit: ImageFit.cover;
-                opacity: 0.3;
-            }
-            // Fades the art out into the page.
-            if !Theme.mica: Rectangle {
-                y: 0;
-                height: 300px;
-                background: @linear-gradient(180deg, transparent 30%, Theme.base 100%);
-            }
-            content := VerticalLayout {
+            content-box := Panel {
                 horizontal-stretch: 1;
-                preferred-width: 0px;
-                padding-left: 18px;
-                padding-top: 12px;
-                spacing: 10px;
-                HorizontalLayout {
-                    spacing: 10px;
-                    padding-right: 18px;
-                    IconButton { icon: Icons.back; label: Tr.nav_back; enabled: root.can-back; clicked => { Actions.back(); } }
-                    if root.nav == "search": Field {
-                        horizontal-stretch: 1;
-                        placeholder: Tr.search_placeholder;
-                        property <string> wanted: root.search-text;
-                        changed wanted => { self.text = self.wanted; }
-                        init => { self.grab(); }
-                        edited => { Actions.search(self.text); }
-                        accepted => { Actions.search-submit(self.text); }
-                    }
-                    // Keeps the column as wide as the window when there is no field.
-                    if root.nav != "search": Rectangle { horizontal-stretch: 1; }
+                Image {
+                    y: 0;
+                    width: 100%;
+                    height: 300px;
+                    source: root.page-backdrop;
+                    visible: !Theme.mica;
+                    image-fit: ImageFit.cover;
+                    opacity: 0.3;
                 }
-                if page.layout != "settings" && page.title != "": PageHeader { page: root.page; }
-                if page.layout == "settings": Label { text: page.title; font-size: 28px; font-weight: 800; }
-                if page.error != "": VerticalLayout {
-                    spacing: 8px;
-                    Label { text: page.error; color: Theme.danger; wrap: word-wrap; }
-                    HorizontalLayout {
-                        alignment: start;
-                        Button { text: Tr.retry; clicked => { Actions.header-action("retry"); } }
-                    }
+                // Fades the art out into the page.
+                if !Theme.mica: Rectangle {
+                    y: 0;
+                    height: 300px;
+                    background: @linear-gradient(180deg, transparent 30%, Theme.panel 100%);
                 }
-                if page.loading: Muted { text: "…"; font-size: 22px; }
-                if page.empty != "": Muted { text: page.empty; wrap: word-wrap; }
-                if page.layout == "grid": CardGrid { cards: root.cards; vertical-stretch: 1; }
-                if page.layout == "tracks": TrackList {
-                    vertical-stretch: 1;
-                    tracks: root.tracks;
-                    numbered: root.page.numbered;
-                    playing-id: root.now.track.id;
-                }
-                if page.layout == "sections": sections-scroll := ScrollView {
-                    vertical-stretch: 1;
-                    content-height: max(self.visible-height, section-list.preferred-height);
-                    section-list := SectionList {
-                        sections: root.sections;
-                        playing-id: root.now.track.id;
-                        available: sections-scroll.visible-width;
-                    }
-                }
-                if page.layout == "settings" || page.layout == "report": SettingsList { settings: root.settings; vertical-stretch: 1; }
-                if page.layout == "": Rectangle { vertical-stretch: 1; }
-                if root.selection-count > 0: Rectangle {
-                    height: 48px;
-                    background: Theme.overlay;
-                    border-radius: 8px;
-                    HorizontalLayout {
-                        padding: 7px;
-                        padding-left: 14px;
-                        spacing: 8px;
-                        Label { text: root.selection-label; horizontal-stretch: 1; }
-                        Button { text: Tr.album_play_next; clicked => { Actions.selection("play-next", 0, 0); } }
-                        Button { text: Tr.album_add_to_queue; clicked => { Actions.selection("play-last", 0, 0); } }
-                        IconButton {
-                            icon: Icons.more;
-                            label: Tr.queue_more_actions;
-                            clicked => { Actions.selection("menu", self.absolute-position.x, self.absolute-position.y - 200px); }
+                content := VerticalLayout {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    padding-left: 24px;
+                    padding-top: 20px;
+                    padding-bottom: root.selection-count > 0 ? 8px : 1px;
+                    spacing: 12px;
+                    if (root.page.detail && root.can-back) || root.nav == "search": HorizontalLayout {
+                        spacing: 10px;
+                        padding-right: 24px;
+                        if root.page.detail && root.can-back: IconButton { icon: Icons.back; label: Tr.nav_back; clicked => { Actions.back(); } }
+                        if root.nav == "search": Field {
+                            horizontal-stretch: 1;
+                            placeholder: Tr.search_placeholder;
+                            property <string> wanted: root.search-text;
+                            changed wanted => { self.text = self.wanted; }
+                            init => { self.grab(); }
+                            edited => { Actions.search(self.text); }
+                            accepted => { Actions.search-submit(self.text); }
                         }
-                        IconButton { icon: Icons.close; label: Tr.cancel; clicked => { Actions.selection("clear", 0, 0); } }
+                        // Keeps the column as wide as the panel when there is no field.
+                        if root.nav != "search": Rectangle { horizontal-stretch: 1; }
+                    }
+                    if page.layout != "settings" && page.title != "": PageHeader { page: root.page; }
+                    if page.error != "": VerticalLayout {
+                        spacing: 8px;
+                        Label { text: page.error; color: Theme.danger; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: Tr.retry; clicked => { Actions.header-action("retry"); } }
+                        }
+                    }
+                    if page.loading: Muted { text: "…"; font-size: 22px; }
+                    if page.empty != "": Muted { text: page.empty; wrap: word-wrap; }
+                    if page.layout == "grid": CardGrid { cards: root.cards; vertical-stretch: 1; }
+                    if page.layout == "tracks": TrackList {
+                        vertical-stretch: 1;
+                        tracks: root.tracks;
+                        numbered: root.page.numbered;
+                        playing-id: root.now.track.id;
+                    }
+                    if page.layout == "sections": sections-scroll := ScrollView {
+                        vertical-stretch: 1;
+                        content-height: max(self.visible-height, section-list.preferred-height + 24px);
+                        section-list := SectionList {
+                            y: 0;
+                            x: 0;
+                            width: sections-scroll.visible-width - 24px;
+                            height: self.preferred-height;
+                            sections: root.sections;
+                            playing-id: root.now.track.id;
+                            available: sections-scroll.visible-width - 24px;
+                            rows: root.nav == "home" || root.nav == "discover";
+                        }
+                    }
+                    if page.layout == "settings" || page.layout == "report": SettingsList {
+                        settings: root.settings;
+                        title: page.layout == "settings" ? page.title : "";
+                        vertical-stretch: 1;
+                    }
+                    if page.layout == "": Rectangle { vertical-stretch: 1; }
+                    // Keeps the right edge's gap where nothing else does.
+                    if root.selection-count > 0: HorizontalLayout {
+                        padding-right: 24px;
+                        Rectangle {
+                            height: 48px;
+                            background: Theme.overlay;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.edge;
+                            HorizontalLayout {
+                                padding: 7px;
+                                padding-left: 14px;
+                                spacing: 8px;
+                                Label { text: root.selection-label; horizontal-stretch: 1; }
+                                Button { text: Tr.album_play_next; clicked => { Actions.selection("play-next", 0, 0); } }
+                                Button { text: Tr.album_add_to_queue; clicked => { Actions.selection("play-last", 0, 0); } }
+                                IconButton {
+                                    icon: Icons.more;
+                                    label: Tr.queue_more_actions;
+                                    clicked => { Actions.selection("menu", self.absolute-position.x, self.absolute-position.y - 200px); }
+                                }
+                                IconButton { icon: Icons.close; label: Tr.cancel; clicked => { Actions.selection("clear", 0, 0); } }
+                            }
+                        }
                     }
                 }
+
+                if root.now-open && !root.screen-filled: NowView {
+                    now: root.now;
+                    waveform: root.waveform;
+                    backdrop: root.backdrop;
+                    lines: root.lyrics;
+                    active: root.lyric-active;
+                    status: root.lyrics-status;
+                    synced: root.lyrics-synced;
+                    offset-label: root.lyrics-offset-label;
+                    offset-changed: root.lyrics-offset-changed;
+                    border-radius: 8px;
+                }
+                // The hairline again, above art that reaches the edges.
+                Rectangle { border-width: 1px; border-color: Theme.edge; border-radius: 8px; }
             }
 
-            }
-
-            if root.lyrics-open: LyricsPanel {
+            if root.lyrics-open && !root.now-open: LyricsPanel {
                 width: 320px;
                 lines: root.lyrics;
                 active: root.lyric-active;
@@ -364,7 +466,6 @@ export component MainWindow inherits Window {
                 can-remove-duplicates: root.queue-can-remove-duplicates;
                 remove-played-label: root.queue-remove-played-label;
                 remove-duplicates-label: root.queue-remove-duplicates-label;
-                close => { root.queue-open = false; }
             }
         }
         PlayerBar {
@@ -386,7 +487,7 @@ export component MainWindow inherits Window {
         }
     }
 
-    if now-open && screen == "app": NowView {
+    if now-open && screen-filled && screen == "app": NowView {
         now: root.now;
         waveform: root.waveform;
         backdrop: root.backdrop;
@@ -396,7 +497,7 @@ export component MainWindow inherits Window {
         synced: root.lyrics-synced;
         offset-label: root.lyrics-offset-label;
         offset-changed: root.lyrics-offset-changed;
-        screen-filled: root.screen-filled;
+        screen-filled: true;
     }
 
     if drag-label != "": Rectangle {

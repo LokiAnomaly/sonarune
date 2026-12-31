@@ -111,6 +111,7 @@ pub fn wire(window: &MainWindow) {
     actions.on_track_info(|| ui().current_track_info());
     actions.on_lyrics_offset(|step| ui().change_lyrics_offset(step));
     actions.on_now_view(|open| ui().now_view(open));
+    actions.on_sync_now(|| ui().sync_now());
     actions.on_fill_screen(|on| ui().fill_screen(on));
     actions.on_menu_chosen(|id| {
         // The menu goes away; not from inside one of its own rows.

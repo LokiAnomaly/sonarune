@@ -90,6 +90,10 @@ pub struct Ui {
     pub search_timer: Timer,
     pub toast_timer: Timer,
     pub quick_connect: Timer,
+
+    pub sync: Cell<crate::sync::Sync>,
+    /// Ages the "synced … ago" line.
+    pub sync_timer: Timer,
 }
 
 thread_local! {
@@ -150,7 +154,13 @@ pub fn install(window: &MainWindow, tray: &Tray) {
         toast_timer: Timer::default(),
         quick_connect: Timer::default(),
         mini: RefCell::default(),
+        sync: Cell::default(),
+        sync_timer: Timer::default(),
     });
+    ui.sync_timer
+        .start(TimerMode::Repeated, Duration::from_secs(20), || {
+            crate::ui::ui().show_sync()
+        });
     window.set_cards(ModelRc::from(ui.cards.clone()));
     window.set_tracks(ModelRc::from(ui.tracks.clone()));
     window.set_sections(ModelRc::from(ui.sections.clone()));

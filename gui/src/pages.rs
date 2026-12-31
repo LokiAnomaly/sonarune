@@ -123,6 +123,22 @@ impl Route {
         }
     }
 
+    /// Opened from another page rather than from the sidebar.
+    fn is_detail(&self) -> bool {
+        matches!(
+            self,
+            Route::Album(_)
+                | Route::Artist(_)
+                | Route::Playlist(_)
+                | Route::Collection(_)
+                | Route::Genre(..)
+                | Route::Decade(_)
+                | Route::SmartView(_)
+                | Route::LongNotHeard
+                | Route::Year(_)
+        )
+    }
+
     fn layout(&self) -> &'static str {
         match self {
             Route::Albums
@@ -673,6 +689,9 @@ impl Ui {
             }
             history.push(route);
         }
+        if self.window().get_now_open() {
+            self.now_view(false);
+        }
         self.load();
     }
 
@@ -707,6 +726,7 @@ impl Ui {
         self.generation.set(generation);
         let window = self.window();
         window.set_nav(route.section().into());
+        self.show_sync();
         if route == Route::Search(String::new()) {
             window.set_search_text("".into());
         }
@@ -730,6 +750,7 @@ impl Ui {
             layout: route.layout().into(),
             title: route.title().into(),
             loading: route != Route::Settings,
+            detail: route.is_detail(),
             ..Page::default()
         };
         let mut page = page;

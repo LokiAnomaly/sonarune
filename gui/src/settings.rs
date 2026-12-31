@@ -30,10 +30,6 @@ const SEEDS: [(AutoDjSeedMode, &str); 6] = [
     (AutoDjSeedMode::Playlist, "settings_autodj_seed_playlist"),
     (AutoDjSeedMode::Sonic, "settings_autodj_seed_sonic"),
 ];
-const EQ_BANDS: [&str; 10] = [
-    "31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz",
-];
-
 #[derive(Clone)]
 struct Values {
     account: String,
@@ -214,7 +210,6 @@ fn build(v: &Values) -> Vec<Setting> {
         .map_or(0, |i| i + 1);
     rows.push(choice("device", "settings_output_device", names, selected));
 
-    rows.push(header("settings_equalizer"));
     rows.push(toggle(
         "normalization",
         "settings_normalization",
@@ -237,47 +232,8 @@ fn build(v: &Values) -> Vec<Setting> {
             db(v.dsp.preamp_db),
         ));
     }
-    rows.push(toggle("eq", "settings_eq_enable", "", v.dsp.eq_enabled));
-    if v.dsp.eq_enabled {
-        let custom = eq::custom();
-        let presets = eq::all(&custom);
-        let selected = eq::matching(&presets, &v.dsp.eq_gains_db);
-        let mut names: Vec<String> = presets.iter().map(|p| p.name.clone()).collect();
-        if selected.is_none() {
-            names.push("—".into());
-        }
-        rows.push(choice(
-            "eq-preset",
-            "settings_eq_preset",
-            names,
-            selected.unwrap_or(presets.len()),
-        ));
-        rows.push(button(
-            "eq-save",
-            t("settings_eq_save_preset"),
-            String::new(),
-            "settings_save",
-        ));
-        if let Some(own) = selected.filter(|i| *i >= eq::BUILT_IN_COUNT) {
-            rows.push(button(
-                "eq-delete",
-                tf("settings_eq_delete_preset", &[("name", &presets[own].name)]),
-                String::new(),
-                "settings_eq_delete_action",
-            ));
-        }
-        for (band, name) in EQ_BANDS.iter().enumerate() {
-            let gain = v.dsp.eq_gains_db[band];
-            rows.push(slider(
-                &format!("eq-{band}"),
-                (*name).to_string(),
-                gain,
-                -12.0,
-                12.0,
-                db(gain),
-            ));
-        }
-    }
+
+    rows.extend(equalizer(&v.dsp, &eq::custom()));
 
     rows.push(header("settings_autodj"));
     rows.push(toggle(
@@ -405,6 +361,39 @@ fn build(v: &Values) -> Vec<Setting> {
     rows
 }
 
+/// The equalizer's card: the switch in its title, the presets and the bands.
+/// Both stay in view, greyed, while it is off.
+fn equalizer(dsp: &DspParams, custom: &[eq::Preset]) -> [Setting; 3] {
+    let presets = eq::all(custom);
+    let selected = eq::matching(&presets, &dsp.eq_gains_db);
+    let mut names: Vec<SharedString> = presets.iter().map(|p| p.name.as_str().into()).collect();
+    names.push(t("settings_eq_save_preset").into());
+    if selected.is_some_and(|i| i >= eq::BUILT_IN_COUNT) {
+        names.push(t("settings_eq_delete_action").into());
+    }
+    let off = if dsp.eq_enabled { "" } else { "off" };
+    [
+        Setting {
+            display: t("settings_eq_enable").into(),
+            value: f32::from(u8::from(dsp.eq_enabled)),
+            ..row("header", "eq", t("settings_equalizer"))
+        },
+        Setting {
+            options: ModelRc::new(VecModel::from(names)),
+            value: selected.map_or(-1.0, |i| i as f32),
+            // How many of the chips are presets; the rest are actions.
+            max: presets.len() as f32,
+            display: off.into(),
+            ..row("chips", "eq-preset", t("settings_eq_preset"))
+        },
+        Setting {
+            values: ModelRc::new(VecModel::from(dsp.eq_gains_db.to_vec())),
+            display: off.into(),
+            ..row("bands", "eq-bands", String::new())
+        },
+    ]
+}
+
 /// Brings the shown rows up to date without rebuilding the list, so the page
 /// keeps its scroll position: only rows that appeared or went away are touched.
 pub fn sync(model: &VecModel<Setting>, mut rows: Vec<Setting>) {
@@ -436,6 +425,9 @@ pub fn sync(model: &VecModel<Setting>, mut rows: Vec<Setting>) {
         };
         if shown.options.iter().eq(row.options.iter()) {
             row.options = shown.options.clone();
+        }
+        if shown.values.iter().eq(row.values.iter()) {
+            row.values = shown.values.clone();
         }
         if shown != *row {
             model.set_row_data(i, row.clone());

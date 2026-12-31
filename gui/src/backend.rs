@@ -67,6 +67,7 @@ impl Host for SlintHost {
                 on_ui(|ui| ui.downloads_changed());
             }
             Event::LibraryChanged(_) => on_ui(|ui| ui.library_changed()),
+            Event::LibrarySync(state) => on_ui(move |ui| ui.library_sync(state)),
             Event::SonicScan(status) => {
                 let status = status.clone();
                 on_ui(move |ui| ui.sonic_progress(status));
