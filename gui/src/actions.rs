@@ -112,6 +112,7 @@ pub fn wire(window: &MainWindow) {
     actions.on_lyrics_offset(|step| ui().change_lyrics_offset(step));
     actions.on_now_view(|open| ui().now_view(open));
     actions.on_sync_now(|| ui().sync_now());
+    actions.on_sync_opened(|| ui().check_server());
     actions.on_fill_screen(|on| ui().fill_screen(on));
     actions.on_menu_chosen(|id| {
         // The menu goes away; not from inside one of its own rows.
@@ -319,6 +320,7 @@ impl Ui {
         let store = &core().state.store;
         let window = self.window();
         window.set_screen("connect".into());
+        window.set_sync_open(false);
         window.set_queue_open(false);
         window.set_lyrics_open(false);
         let server = store.get(sonarune_core::store::keys::SERVER_URL);

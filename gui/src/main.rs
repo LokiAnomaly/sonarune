@@ -62,6 +62,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let window = MainWindow::new()?;
+    desktop::follow_menu_theme();
     let tray = Tray::new()?;
     ui::install(&window, &tray);
     actions::wire(&window);

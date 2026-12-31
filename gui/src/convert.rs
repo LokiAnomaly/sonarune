@@ -7,7 +7,7 @@ use sonarune_core::player::QueueTrack;
 use crate::i18n::plural;
 use crate::{Card, Track};
 
-fn cover(item: Option<&str>, tag: Option<&str>) -> SharedString {
+pub fn cover(item: Option<&str>, tag: Option<&str>) -> SharedString {
     match (item, tag) {
         (Some(item), Some(tag)) => format!("{item}/{tag}").into(),
         _ => SharedString::default(),

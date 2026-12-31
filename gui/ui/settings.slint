@@ -1,5 +1,5 @@
 import { ScrollView, ComboBox } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, LayoutSize } from "theme.slint";
 import { Setting, Actions } from "types.slint";
 import { Label, Muted, Toggle, Slider, VSlider, Button } from "widgets.slint";
 
@@ -113,8 +113,8 @@ export component SettingsList inherits ScrollView {
                         spacing: 16px;
                         padding-left: 20px;
                         padding-right: 20px;
-                        padding-top: first ? 18px : 8px;
-                        padding-bottom: last ? 18px : 8px;
+                        padding-top: first ? 18px : LayoutSize.setting-pad;
+                        padding-bottom: last ? 18px : LayoutSize.setting-pad;
                         if setting.kind == "chips": HorizontalLayout {
                             spacing: 16px;
                             opacity: 1;

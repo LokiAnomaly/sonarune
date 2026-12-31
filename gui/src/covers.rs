@@ -102,6 +102,18 @@ async fn pixels(key: &str) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     }
 }
 
+/// A cover's size and RGBA pixels, for what draws outside the window. The
+/// answer comes on the UI thread.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn rgba(key: String, then: impl FnOnce(Option<(u32, u32, Vec<u8>)>) + Send + 'static) {
+    sonarune_core::rt::spawn(async move {
+        let loaded = pixels(&key)
+            .await
+            .map(|p| (p.width(), p.height(), p.as_bytes().to_vec()));
+        on_ui(move |_| then(loaded));
+    });
+}
+
 /// A small, heavily blurred copy: stretched behind a view, it is a wash of
 /// the artwork's colours.
 fn blur(pixels: &SharedPixelBuffer<Rgba8Pixel>) -> Option<SharedPixelBuffer<Rgba8Pixel>> {

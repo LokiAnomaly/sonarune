@@ -12,7 +12,7 @@ export global Theme {
     out property <color> panel: mica ? (light ? #ffffff80 : #3a3a3a4d) : light ? #f9f9f9 : #0a0a0c;
     out property <color> card: mica ? (light ? #ffffffb3 : #ffffff0d) : light ? #ffffff : #101013;
     out property <color> panel-2: light ? #eaeaea : glass ? #ffffff14 : #141417;
-    out property <color> overlay: light ? #f9f9f9f5 : glass ? #2c2c2cf5 : #16161af5;
+    out property <color> overlay: light ? #f9f9f9 : glass ? #2c2c2c : #16161a;
     out property <color> edge: light ? #00000017 : glass ? #ffffff14 : #ffffff1a;
     out property <color> ink: light ? #1a1a1a : glass ? #ffffff : #f2f2f4;
     out property <color> ink-muted: light ? #5d5d5d : glass ? #c5c5c5 : #8a8a93;
@@ -26,6 +26,11 @@ export global Theme {
 }
 
 export global LayoutSize {
+    in property <bool> compact;
+    // The space between cards, between a page's sections and above a settings row.
+    out property <length> gap: compact ? 10px : 16px;
+    out property <length> section-gap: compact ? 18px : 32px;
+    out property <length> setting-pad: compact ? 3px : 8px;
     in property <length> row-height: 46px;
     in property <length> card-width: 168px;
     in property <length> sidebar-width: 240px;

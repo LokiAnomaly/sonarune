@@ -83,6 +83,10 @@ impl Ui {
                 None => "Sonarune".to_string(),
             };
             tray.set_now_playing(tooltip.into());
+            let item = state.current.as_ref().map_or_else(String::new, |track| {
+                crate::desktop::menu_title(&track.name, &track.artist)
+            });
+            tray.set_track(item.into());
         }
         crate::taskbar::update(&state);
         let now = NowPlaying {

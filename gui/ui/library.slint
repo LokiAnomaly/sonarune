@@ -208,15 +208,15 @@ export component PageHeader inherits VerticalLayout {
 export component CardGrid inherits ListView {
     in property <[Card]> cards;
     // The cards widen to fill the row.
-    private property <int> columns: max(1, floor((self.visible-width - 24px + 16px) / (LayoutSize.card-width + 16px)));
-    private property <length> tile: max(LayoutSize.card-width, (self.visible-width - 24px - (columns - 1) * 16px) / columns);
+    private property <int> columns: max(1, floor((self.visible-width - 24px + LayoutSize.gap) / (LayoutSize.card-width + LayoutSize.gap)));
+    private property <length> tile: max(LayoutSize.card-width, (self.visible-width - 24px - (columns - 1) * LayoutSize.gap) / columns);
     changed content-y => {
         if (-self.content-y + self.visible-height > self.content-height - 600px) { Actions.load-more(); }
     }
     for row in ceil(cards.length / columns): HorizontalLayout {
         alignment: start;
-        spacing: 16px;
-        padding-bottom: 16px;
+        spacing: LayoutSize.gap;
+        padding-bottom: LayoutSize.gap;
         for column in columns: Rectangle {
             width: root.tile;
             height: root.tile + 50px;
@@ -233,8 +233,8 @@ component CardRow inherits VerticalLayout {
     in property <string> title;
     in property <[Card]> cards;
     in property <length> available;
-    property <length> step: LayoutSize.card-width + 16px;
-    property <length> content: max(0px, cards.length * step - 16px);
+    property <length> step: LayoutSize.card-width + LayoutSize.gap;
+    property <length> content: max(0px, cards.length * step - LayoutSize.gap);
     property <bool> overflowing: content > available;
     spacing: 12px;
     function scroll(cards: int) {
@@ -300,9 +300,9 @@ export component SectionList inherits VerticalLayout {
     in property <string> playing-id;
     in property <length> available;
     in property <bool> rows; // one scrolling row of cards per section
-    spacing: 32px;
+    spacing: LayoutSize.section-gap;
     alignment: start;
-    private property <int> columns: max(1, floor((self.available + 16px) / (LayoutSize.card-width + 16px)));
+    private property <int> columns: max(1, floor((self.available + LayoutSize.gap) / (LayoutSize.card-width + LayoutSize.gap)));
     for section[s] in sections: VerticalLayout {
         spacing: 12px;
         if root.rows && section.cards.length > 0: CardRow {
@@ -312,10 +312,10 @@ export component SectionList inherits VerticalLayout {
         }
         if !root.rows || section.cards.length == 0: Label { text: section.title; font-size: 18px; font-weight: 600; }
         if !root.rows: VerticalLayout {
-            spacing: 16px;
+            spacing: LayoutSize.gap;
             for row in ceil(section.cards.length / root.columns): HorizontalLayout {
                 alignment: start;
-                spacing: 16px;
+                spacing: LayoutSize.gap;
                 for column in root.columns: Rectangle {
                     width: LayoutSize.card-width;
                     height: LayoutSize.card-width + 50px;

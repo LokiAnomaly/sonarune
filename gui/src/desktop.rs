@@ -102,6 +102,88 @@ pub fn set_mica(window: &MainWindow, mica: bool, light: bool) {
     }
 }
 
+/// Draw the tray menu dark when Windows is. Win32 menus stay light unless the
+/// process asks, and the only way to ask is uxtheme's unnamed exports 135
+/// (`SetPreferredAppMode`) and 136 (`FlushMenuThemes`), which Microsoft does
+/// not document. Call before the tray exists.
+#[cfg(windows)]
+pub fn follow_menu_theme() {
+    if let Some(set_mode) = uxtheme(135) {
+        // SAFETY: since Windows 10 1809 export 135 takes one integer; 1 is
+        // "dark if the system is".
+        unsafe {
+            let set_mode: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set_mode);
+            set_mode(1);
+        }
+        refresh_menu_theme();
+    }
+}
+
+/// Windows changed its theme: the menus forget the colors they cached.
+#[cfg(windows)]
+pub fn refresh_menu_theme() {
+    if let Some(flush) = uxtheme(136) {
+        // SAFETY: export 136 takes no arguments and returns nothing.
+        unsafe {
+            let flush: unsafe extern "system" fn() = std::mem::transmute(flush);
+            flush();
+        }
+    }
+}
+
+/// An export of uxtheme.dll by number, on the builds that have it.
+#[cfg(windows)]
+fn uxtheme(ordinal: u16) -> Option<unsafe extern "system" fn() -> isize> {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32,
+    };
+    let build: u32 = windows_registry::LOCAL_MACHINE
+        .open(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+        .and_then(|key| key.get_string("CurrentBuildNumber"))
+        .ok()?
+        .parse()
+        .ok()?;
+    // Before 1809 these numbers are something else.
+    if build < 17763 {
+        return None;
+    }
+    let name: Vec<u16> = "uxtheme.dll".encode_utf16().chain(Some(0)).collect();
+    // SAFETY: a terminated name, looked up in System32 only. The library stays
+    // loaded, so the address stays good.
+    unsafe {
+        let library = LoadLibraryExW(
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        );
+        if library.is_null() {
+            return None;
+        }
+        GetProcAddress(library, usize::from(ordinal) as *const u8)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn follow_menu_theme() {}
+
+/// The playing track as a menu item: shortened, and on Windows with `&` doubled
+/// so that it is not read as the mark of an access key.
+pub fn menu_title(title: &str, artist: &str) -> String {
+    const MAX: usize = 60;
+    let mut text = if artist.is_empty() {
+        title.to_string()
+    } else {
+        format!("{title} — {artist}")
+    };
+    if text.chars().count() > MAX {
+        text = text.chars().take(MAX - 1).collect::<String>() + "…";
+    }
+    if cfg!(windows) {
+        text = text.replace('&', "&&");
+    }
+    text
+}
+
 /// The handle SMTC hangs off. Only Windows has one the player wants.
 pub fn media_window(window: &MainWindow) -> Option<isize> {
     match window

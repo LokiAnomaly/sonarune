@@ -311,6 +311,7 @@ impl Ui {
         let look = self.look.borrow().clone();
         let window = self.window();
         let size = window.global::<LayoutSize>();
+        size.set_compact(look.compact);
         size.set_row_height(look.row_height());
         size.set_card_width(CARD_WIDTHS[look.card]);
         size.set_sidebar_width(SIDEBAR_WIDTHS[look.sidebar] as f32);

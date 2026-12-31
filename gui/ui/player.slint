@@ -228,36 +228,40 @@ export component PlayerBar inherits Panel {
         x: 16px;
         width: root.side - 16px;
         spacing: 10px;
-        if now.present: VerticalLayout {
-            alignment: center;
-            Art {
-                width: 48px;
-                height: 48px;
-                cover: now.track.cover;
-                fallback: Icons.songs;
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Actions.now-view(true); }
-                }
-            }
-        }
-        VerticalLayout {
-            alignment: center;
+        Rectangle {
             horizontal-stretch: 1;
             preferred-width: 0px;
-            Label {
-                text: now.present ? now.track.title : Tr.player_nothing_playing;
-                font-weight: now.present ? 500 : 400;
-                color: now.present ? Theme.ink : Theme.ink-muted;
-            }
-            if now.present: Muted {
-                text: now.track.artist;
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        if (now.track.artist-id != "") { Actions.navigate("artist", now.track.artist-id); }
+            accessible-role: button;
+            accessible-enabled: now.present;
+            accessible-label: now.present ? now.track.title + ", " + now.track.artist : Tr.player_nothing_playing;
+            accessible-action-default => { if (now.present) { Actions.now-view(true); } }
+            HorizontalLayout {
+                spacing: 10px;
+                if now.present: VerticalLayout {
+                    alignment: center;
+                    Art {
+                        width: 48px;
+                        height: 48px;
+                        cover: now.track.cover;
+                        fallback: Icons.songs;
                     }
                 }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    Label {
+                        text: now.present ? now.track.title : Tr.player_nothing_playing;
+                        font-weight: now.present ? 500 : 400;
+                        color: now.present ? Theme.ink : Theme.ink-muted;
+                    }
+                    if now.present: Muted { text: now.track.artist; }
+                }
+            }
+            TouchArea {
+                enabled: now.present;
+                mouse-cursor: self.enabled ? pointer : default;
+                clicked => { Actions.now-view(true); }
             }
         }
         if now.present: VerticalLayout {

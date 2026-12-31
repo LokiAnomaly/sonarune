@@ -1,6 +1,7 @@
-//! The Windows taskbar button: playback progress drawn over the icon, and
-//! Previous / Play-Pause / Next under its hover preview. The same as the
-//! WebView app's (`src-tauri/src/taskbar.rs`) without the cover preview.
+//! The Windows taskbar button: playback progress drawn over the icon,
+//! Previous / Play-Pause / Next under its hover preview, and the current
+//! track's cover as that preview. As the WebView app's
+//! (`src-tauri/src/taskbar.rs`), which has the cover behind a setting.
 //! Elsewhere this does nothing.
 
 // The model is shared and tested everywhere; only Windows draws it.
@@ -50,10 +51,67 @@ fn view(state: &PlayerState) -> View {
     }
 }
 
+/// A cover as decoded pixels: RGBA, top row first.
+struct Art {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+/// The cover to picture: the current track's, until playback ends.
+fn cover_key(state: &PlayerState) -> Option<String> {
+    let track = state.current.as_ref()?;
+    if state.status == PlaybackStatus::Idle {
+        return None;
+    }
+    let key = crate::convert::cover(track.image_item_id.as_deref(), track.image_tag.as_deref());
+    (!key.is_empty()).then(|| key.to_string())
+}
+
+/// `width`x`height` shrunk or grown to fit the box, keeping its shape.
+fn fit(width: u32, height: u32, max_width: u32, max_height: u32) -> (u32, u32) {
+    let (w, h) = (u64::from(width.max(1)), u64::from(height.max(1)));
+    let (mw, mh) = (u64::from(max_width), u64::from(max_height));
+    let (fw, fh) = if w * mh > h * mw {
+        (mw, h * mw / w)
+    } else {
+        (w * mh / h, mh)
+    };
+    (fw.max(1) as u32, fh.max(1) as u32)
+}
+
+/// The art fitted into the box, as the premultiplied BGRA Windows draws.
+fn bgra(art: &Art, max_width: u32, max_height: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let source = image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(
+        art.width,
+        art.height,
+        art.rgba.as_slice(),
+    )?;
+    let (width, height) = fit(art.width, art.height, max_width, max_height);
+    let scaled = image::imageops::resize(
+        &source,
+        width,
+        height,
+        image::imageops::FilterType::Triangle,
+    );
+    let mut pixels = scaled.into_raw();
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        let alpha = u16::from(pixel[3]);
+        pixel.swap(0, 2);
+        for channel in &mut pixel[..3] {
+            *channel = (u16::from(*channel) * alpha / 255) as u8;
+        }
+    }
+    Some((width, height, pixels))
+}
+
 /// Follow the player. UI thread.
 pub fn update(state: &PlayerState) {
     #[cfg(windows)]
-    windows_impl::show(view(state));
+    {
+        windows_impl::show(view(state));
+        windows_impl::follow(cover_key(state));
+    }
     #[cfg(not(windows))]
     let _ = state;
 }
@@ -121,10 +179,21 @@ fn draw(glyph: Glyph, size: usize, dark_ink: bool) -> Vec<u8> {
 #[cfg(windows)]
 mod windows_impl {
     use std::cell::{Cell, RefCell};
+    use std::sync::Arc;
 
     use sonarune_core::player::PlayerCommand;
     use windows::core::w;
-    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+    use windows::Win32::Graphics::Dwm::{
+        DwmInvalidateIconicBitmaps, DwmSetIconicLivePreviewBitmap, DwmSetIconicThumbnail,
+        DwmSetWindowAttribute, DWMWA_FORCE_ICONIC_REPRESENTATION, DWMWA_HAS_ICONIC_BITMAP,
+    };
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, SelectObject, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
+    };
+    use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
     };
@@ -135,14 +204,20 @@ mod windows_impl {
         THB_FLAGS, THB_ICON, THB_TOOLTIP, THUMBBUTTON,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateIcon, DestroyIcon, RegisterWindowMessageW, HICON, SM_CXSMICON, WM_COMMAND,
-        WM_NCDESTROY, WM_SETTINGCHANGE,
+        CreateIcon, DestroyIcon, GetClientRect, RegisterWindowMessageW, HICON, SM_CXSMICON,
+        WM_COMMAND, WM_DWMSENDICONICLIVEPREVIEWBITMAP, WM_DWMSENDICONICTHUMBNAIL, WM_NCDESTROY,
+        WM_SETTINGCHANGE,
     };
 
-    use super::{draw, Glyph, Progress, View, SCALE};
+    use super::{bgra, draw, Art, Glyph, Progress, View, SCALE};
     use crate::i18n::t;
 
     const SUBCLASS_ID: usize = 0x534E_5442;
+    /// How long a cover that would not load is left alone.
+    const RETRY: std::time::Duration = std::time::Duration::from_secs(10);
+    /// PW_CLIENTONLY with PW_RENDERFULLCONTENT, without which what the GPU
+    /// drew is left out.
+    const PRINT_CLIENT_CONTENT: PRINT_WINDOW_FLAGS = PRINT_WINDOW_FLAGS(3);
     const PREVIOUS: u32 = 1;
     const PLAY_PAUSE: u32 = 2;
     const NEXT: u32 = 3;
@@ -156,6 +231,8 @@ mod windows_impl {
         view: View,
         /// The buttons exist on the current taskbar button.
         added: bool,
+        /// The cover shown as the preview; the window's picture without one.
+        art: Option<Arc<Art>>,
     }
 
     // Everything here runs on the UI thread. The borrow is never held across a
@@ -164,6 +241,8 @@ mod windows_impl {
     thread_local! {
         static TASKBAR: RefCell<Option<Taskbar>> = const { RefCell::new(None) };
         static BUTTON_CREATED: Cell<u32> = const { Cell::new(0) };
+        /// The cover last asked for, so a late answer for another is dropped.
+        static WANTED: RefCell<Option<String>> = const { RefCell::new(None) };
     }
 
     pub fn install(window: isize) {
@@ -193,6 +272,7 @@ mod windows_impl {
                 icons: icons(hwnd),
                 view: View::default(),
                 added: false,
+                art: None,
             }));
             if !SetWindowSubclass(hwnd, Some(procedure), SUBCLASS_ID, 0).as_bool() {
                 tracing::warn!("taskbar buttons will not respond");
@@ -212,6 +292,170 @@ mod windows_impl {
         });
         if changed {
             apply();
+        }
+    }
+
+    /// Load the cover of a new track.
+    pub fn follow(key: Option<String>) {
+        let same = WANTED.with_borrow(|wanted| *wanted == key);
+        if same || TASKBAR.with_borrow(Option::is_none) {
+            return;
+        }
+        WANTED.set(key.clone());
+        let Some(key) = key else {
+            return set_art(None);
+        };
+        // The previous cover stays up until this one is there.
+        crate::covers::rgba(key.clone(), move |loaded| {
+            if !WANTED.with_borrow(|wanted| wanted.as_ref() == Some(&key)) {
+                return;
+            }
+            if loaded.is_none() {
+                // Ask again, but not at every tick while the server is away.
+                slint::Timer::single_shot(RETRY, move || {
+                    if WANTED.with_borrow(|wanted| wanted.as_ref() == Some(&key)) {
+                        WANTED.set(None);
+                    }
+                });
+            }
+            set_art(loaded.map(|(width, height, rgba)| {
+                Arc::new(Art {
+                    width,
+                    height,
+                    rgba,
+                })
+            }));
+        });
+    }
+
+    fn set_art(art: Option<Arc<Art>>) {
+        let on = art.is_some();
+        let Some(hwnd) = TASKBAR.with_borrow_mut(|taskbar| {
+            taskbar.as_mut().map(|t| {
+                t.art = art;
+                t.hwnd
+            })
+        }) else {
+            return;
+        };
+        iconic(hwnd, on);
+        // SAFETY: a live window. Drops the pictures the compositor cached.
+        let _ = unsafe { DwmInvalidateIconicBitmaps(hwnd) };
+    }
+
+    fn preview() -> Option<(HWND, Arc<Art>)> {
+        TASKBAR.with_borrow(|taskbar| {
+            let t = taskbar.as_ref()?;
+            Some((t.hwnd, t.art.clone()?))
+        })
+    }
+
+    /// Ask the desktop compositor to take its preview from us, or to go back to
+    /// picturing the window.
+    fn iconic(hwnd: HWND, on: bool) {
+        let value = BOOL::from(on);
+        for attribute in [DWMWA_FORCE_ICONIC_REPRESENTATION, DWMWA_HAS_ICONIC_BITMAP] {
+            // SAFETY: a live window, and a value of the size passed.
+            let _ = unsafe {
+                DwmSetWindowAttribute(
+                    hwnd,
+                    attribute,
+                    std::ptr::from_ref(&value).cast(),
+                    std::mem::size_of_val(&value) as u32,
+                )
+            };
+        }
+    }
+
+    /// A top-down 32-bit bitmap for `draw` to fill.
+    fn bitmap(width: u32, height: u32, draw: impl FnOnce(HBITMAP, &mut [u8])) -> Option<HBITMAP> {
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width as i32,
+                biHeight: -(height as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits = std::ptr::null_mut();
+        // SAFETY: a complete header; `bits` receives the pixel memory.
+        let handle = unsafe { CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0) };
+        let handle = handle.ok()?;
+        if bits.is_null() {
+            return None;
+        }
+        // SAFETY: 4 bytes a pixel, owned by the bitmap, which outlives this.
+        let pixels = unsafe {
+            std::slice::from_raw_parts_mut(bits.cast::<u8>(), (width * height * 4) as usize)
+        };
+        draw(handle, pixels);
+        Some(handle)
+    }
+
+    fn cover_bitmap(art: &Art, max_width: u32, max_height: u32) -> Option<HBITMAP> {
+        let (width, height, source) = bgra(art, max_width, max_height)?;
+        bitmap(width, height, |_, pixels| pixels.copy_from_slice(&source))
+    }
+
+    fn send_thumbnail(max_width: u32, max_height: u32) {
+        let Some((hwnd, art)) = preview() else {
+            return;
+        };
+        let Some(handle) = cover_bitmap(&art, max_width, max_height) else {
+            // Better the window's picture than an empty box.
+            return iconic(hwnd, false);
+        };
+        // SAFETY: a live window and bitmap; the compositor copies it.
+        unsafe {
+            if let Err(e) = DwmSetIconicThumbnail(hwnd, handle, 0) {
+                tracing::debug!("taskbar cover: {e}");
+            }
+            let _ = DeleteObject(handle.into());
+        }
+    }
+
+    /// The full-size picture shown while the pointer rests on the preview:
+    /// still the window, which we now have to supply ourselves.
+    fn send_live_preview() {
+        let Some((hwnd, art)) = preview() else {
+            return;
+        };
+        let mut client = RECT::default();
+        // SAFETY: a live window.
+        if unsafe { GetClientRect(hwnd, &mut client) }.is_err() {
+            return;
+        }
+        let (width, height) = (client.right.max(0) as u32, client.bottom.max(0) as u32);
+        let handle = if width == 0 || height == 0 {
+            // Minimized: there is no window to picture.
+            cover_bitmap(&art, 480, 480)
+        } else {
+            bitmap(width, height, |handle, pixels| {
+                // SAFETY: a memory context holding our bitmap while the window
+                // draws into it, released before returning.
+                unsafe {
+                    let context = CreateCompatibleDC(None);
+                    let previous = SelectObject(context, handle.into());
+                    let _ = PrintWindow(hwnd, context, PRINT_CLIENT_CONTENT);
+                    SelectObject(context, previous);
+                    let _ = DeleteDC(context);
+                }
+                let (pixels, _) = pixels.as_chunks_mut::<4>();
+                for pixel in pixels {
+                    pixel[3] = 255;
+                }
+            })
+        };
+        if let Some(handle) = handle {
+            // SAFETY: a live window and bitmap; the compositor copies it.
+            unsafe {
+                let _ = DwmSetIconicLivePreviewBitmap(hwnd, handle, None, 0);
+                let _ = DeleteObject(handle.into());
+            }
         }
     }
 
@@ -239,6 +483,7 @@ mod windows_impl {
             icons,
             view,
             added,
+            ..
         }) = TASKBAR.with_borrow(Clone::clone)
         else {
             return;
@@ -356,8 +601,16 @@ mod windows_impl {
         } else if message == WM_COMMAND && (wparam.0 >> 16) as u32 == THBN_CLICKED {
             click((wparam.0 & 0xffff) as u32);
             return LRESULT(0);
+        } else if message == WM_DWMSENDICONICTHUMBNAIL {
+            // The largest size wanted: width high, height low.
+            send_thumbnail((lparam.0 >> 16) as u32 & 0xffff, lparam.0 as u32 & 0xffff);
+            return LRESULT(0);
+        } else if message == WM_DWMSENDICONICLIVEPREVIEWBITMAP && preview().is_some() {
+            send_live_preview();
+            return LRESULT(0);
         } else if message == WM_SETTINGCHANGE {
             redraw_icons();
+            crate::desktop::refresh_menu_theme();
         } else if message == WM_NCDESTROY {
             // SAFETY: removes exactly what `install` added.
             let _ = unsafe { RemoveWindowSubclass(hwnd, Some(procedure), SUBCLASS_ID) };
@@ -369,7 +622,7 @@ mod windows_impl {
 
 #[cfg(test)]
 mod tests {
-    use super::{draw, view, Glyph, Progress, View};
+    use super::{bgra, cover_key, draw, fit, view, Art, Glyph, Progress, View};
     use sonarune_core::player::{PlaybackStatus, PlayerState};
 
     fn state(status: PlaybackStatus) -> PlayerState {
@@ -380,6 +633,27 @@ mod tests {
             queue_len: 3,
             ..PlayerState::default()
         }
+    }
+
+    #[test]
+    fn nothing_loaded_has_no_cover() {
+        assert_eq!(cover_key(&state(PlaybackStatus::Playing)), None);
+    }
+
+    #[test]
+    fn a_cover_keeps_its_shape_in_the_preview_box() {
+        assert_eq!(fit(300, 300, 200, 120), (120, 120));
+        assert_eq!(fit(300, 150, 200, 120), (200, 100));
+    }
+
+    #[test]
+    fn the_preview_is_premultiplied_bgra() {
+        let art = Art {
+            width: 1,
+            height: 1,
+            rgba: vec![200, 100, 50, 127],
+        };
+        assert_eq!(bgra(&art, 1, 1), Some((1, 1, vec![24, 49, 99, 127])));
     }
 
     #[test]

@@ -692,6 +692,7 @@ impl Ui {
         if self.window().get_now_open() {
             self.now_view(false);
         }
+        self.window().set_sync_open(false);
         self.load();
     }
 

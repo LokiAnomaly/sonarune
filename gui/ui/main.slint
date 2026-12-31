@@ -63,16 +63,17 @@ component Divider inherits Rectangle {
     Rectangle { y: 0; height: 1px; background: Theme.edge; }
 }
 
-// The library watcher's state at the foot of the sidebar; a click asks again.
+// The library watcher's state at the foot of the sidebar; a click tells more.
 component SyncRow inherits Rectangle {
     in property <string> text;
     in property <bool> problem;
+    callback clicked(length /* top edge in the window */);
     height: 36px;
     border-radius: 4px;
     background: area.has-hover ? Theme.ink.with-alpha(0.05) : transparent;
     accessible-role: button;
     accessible-label: text;
-    accessible-action-default => { Actions.sync-now(); }
+    accessible-action-default => { root.clicked(self.absolute-position.y); }
     Image {
         x: 14px;
         width: 16px;
@@ -90,12 +91,59 @@ component SyncRow inherits Rectangle {
     }
     area := TouchArea {
         mouse-cursor: pointer;
-        clicked => { Actions.sync-now(); }
+        clicked => { root.clicked(root.absolute-position.y); }
+    }
+}
+
+export struct SyncStatus {
+    server: string,
+    url: string,
+    user: string,
+    library: string,
+    failed: string,
+    offline: bool,
+    busy: bool,
+}
+
+component SyncPopover inherits Rectangle {
+    in property <SyncStatus> status;
+    width: 256px;
+    height: body.preferred-height;
+    background: Theme.overlay;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #00000060;
+    // A click on the panel itself must not dismiss it.
+    TouchArea { }
+    body := VerticalLayout {
+        padding: 16px;
+        spacing: 2px;
+        Label { text: Tr.sync_title; font-weight: 600; }
+        Rectangle { height: 8px; }
+        Muted { text: Tr.sync_server; }
+        Label { text: root.status.server; color: root.status.offline ? Theme.warning : Theme.ink; }
+        Muted { text: root.status.url; }
+        Muted { text: root.status.user; }
+        Rectangle { height: 8px; }
+        Muted { text: Tr.sync_library; }
+        if root.status.failed != "": Label { text: root.status.failed; color: Theme.warning; }
+        Label { text: root.status.library; }
+        Rectangle { height: 8px; }
+        Muted { text: Tr.sync_interval; wrap: word-wrap; }
+        Rectangle { height: 8px; }
+        Button {
+            text: Tr.sync_check_now;
+            enabled: !root.status.busy;
+            clicked => { Actions.sync-now(); }
+        }
     }
 }
 
 export component Tray inherits SystemTrayIcon {
     in property <string> now-playing: "Sonarune";
+    in property <string> track; // the menu's first entry; empty when nothing is
     in property <string> show-label;
     in property <string> play-label;
     in property <string> previous-label;
@@ -109,6 +157,8 @@ export component Tray inherits SystemTrayIcon {
     tooltip: now-playing;
     clicked => { root.show-window(); }
     Menu {
+        if root.track != "": MenuItem { title: root.track; activated => { root.show-window(); } }
+        if root.track != "": MenuSeparator { }
         MenuItem { title: root.show-label; activated => { root.show-window(); } }
         MenuSeparator { }
         MenuItem { title: root.play-label; activated => { root.player("toggle"); } }
@@ -185,6 +235,9 @@ export component MainWindow inherits Window {
     in property <string> search-text;
     in property <string> sync-label;
     in property <bool> sync-problem;
+    in property <SyncStatus> sync-status;
+    in-out property <bool> sync-open;
+    property <length> sync-anchor;
 
     in property <bool> palette-open;
     in property <[PaletteItem]> palette-items;
@@ -214,6 +267,7 @@ export component MainWindow inherits Window {
         key-pressed(e) => {
             if (e.text == Key.Escape) {
                 if (root.palette-open) { Actions.palette-close(); }
+                else if (root.sync-open) { root.sync-open = false; }
                 else if (root.dialog.open) { Actions.dialog-done(false); }
                 else if (root.menu-open) { root.menu-open = false; }
                 else if (root.now-open) { Actions.now-view(false); }
@@ -319,7 +373,15 @@ export component MainWindow inherits Window {
                         }
                     }
                     Divider { }
-                    SyncRow { text: root.sync-label; problem: root.sync-problem; }
+                    SyncRow {
+                        text: root.sync-label;
+                        problem: root.sync-problem;
+                        clicked(top) => {
+                            root.sync-anchor = top;
+                            root.sync-open = true;
+                            Actions.sync-opened();
+                        }
+                    }
                     NavItem { text: Tr.nav_settings; icon: Icons.settings; active-icon: Icons.settings-filled; kind: "settings"; current: root.nav; }
                 }
             }
@@ -345,9 +407,9 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 1;
                     preferred-width: 0px;
                     padding-left: 24px;
-                    padding-top: 20px;
+                    padding-top: LayoutSize.compact ? 12px : 20px;
                     padding-bottom: root.selection-count > 0 ? 8px : 1px;
-                    spacing: 12px;
+                    spacing: LayoutSize.compact ? 8px : 12px;
                     if (root.page.detail && root.can-back) || root.nav == "search": HorizontalLayout {
                         spacing: 10px;
                         padding-right: 24px;
@@ -510,6 +572,15 @@ export component MainWindow inherits Window {
         border-width: 1px;
         border-color: Theme.accent;
         drag-text := Label { x: 12px; width: parent.width - 24px; height: parent.height; text: root.drag-label; font-size: 13px; }
+    }
+
+    if sync-open && screen == "app": TouchArea {
+        clicked => { root.sync-open = false; }
+    }
+    if sync-open && screen == "app": SyncPopover {
+        status: root.sync-status;
+        x: 16px;
+        y: max(8px, root.sync-anchor - self.height - 6px);
     }
 
     if menu-open: PopupMenu {
